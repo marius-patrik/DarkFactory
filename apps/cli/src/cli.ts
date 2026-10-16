@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
+import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -61,11 +61,7 @@ import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.t
 import { buildQuotaReport } from "../../../packages/harness/src/limits/quota-report.ts";
 import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
 import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
-import {
-	type CatalogResult,
-	isRunnableCatalogModel,
-	ModelCatalog,
-} from "../../../packages/harness/src/models/catalog.ts";
+import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../../packages/harness/src/models/catalog.ts";
 import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
 import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
 import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
@@ -1141,7 +1137,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
