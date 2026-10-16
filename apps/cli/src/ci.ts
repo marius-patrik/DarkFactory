@@ -56,6 +56,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "matrix": {
+			const native = await reconcileNativeConfigs(repoPath);
 			const state = await resolveDetectedQuality(repoPath, getOption(args, "--capabilities-root"));
 			log(
 				JSON.stringify(
@@ -77,10 +78,21 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
 			}
+			const drift = native.filter((item) => item.state !== "in_sync");
+			if (drift.length > 0) {
+				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
+				return 1;
+			}
 			return 0;
 		}
 
 		case "quality": {
+			const native = await reconcileNativeConfigs(repoPath);
+			const drift = native.filter((item) => item.state !== "in_sync");
+			if (drift.length > 0) {
+				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
+				return 1;
+			}
 			const state = await resolveDetectedQuality(repoPath, getOption(args, "--capabilities-root"));
 			try {
 				assertQualityCoverage(state);
@@ -369,7 +381,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 		default:
 			log(`df ci commands:
-  df ci matrix  [--repo <path>] [--capabilities-root <path>]
+  df ci native-config [--repo <path>] [--write]\n  df ci matrix  [--repo <path>] [--capabilities-root <path>]
   df ci quality [--repo <path>] [--capabilities-root <path>] [--workers 1..32] [--json]
   df ci install [--repo <path>] [--dry-run] [--force]
   df ci update  [--repo <path>] [--dry-run] [--force]
