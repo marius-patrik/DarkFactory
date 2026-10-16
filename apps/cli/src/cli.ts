@@ -32,8 +32,8 @@ import { loginProviderAccount } from "../../keychain/src/login.ts";
 import { runPluginCli } from "../../plugins/src/index.ts";
 import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
-import { applyLicence } from "../../github/src/ci/licensing.ts";
-import { observeWorkflowCompletion } from "../../github/src/ci/report-failure.ts";
+import { applyLicence } from "../../harness/src/ci/licensing.ts";
+import { failureActionForConclusion, reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -1431,20 +1431,25 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	const log = (message: string) => console.log(message);
 
 	try {
-		await observeWorkflowCompletion({
-			repo,
-			workflow,
-			runUrl: process.env.RUN_URL ?? "",
-			runId: process.env.RUN_ID ?? "",
-			conclusion: process.env.CONCLUSION,
-			reader: new GitHubClient({ token: readToken }),
-			invocation: {
-				eventName: process.env.GITHUB_EVENT_NAME ?? "",
-				ref: process.env.GITHUB_REF ?? "",
-				triggerRunId: process.env.TRIGGER_RUN_ID ?? "",
-			},
-			log,
-		});
+		const action = failureActionForConclusion(process.env.CONCLUSION);
+		if (action === "report") {
+			const outcome = await reportFailure({
+				repo,
+				workflow,
+				runUrl: process.env.RUN_URL ?? "",
+				runId: process.env.RUN_ID ?? "",
+				log,
+			});
+			if (outcome.number === null) {
+				// Reporting a failure is itself a pipeline step. A step that swallows its own errors
+				// is the thing this exists to surface, so a report that could not be filed fails the
+				// run rather than logging and moving on.
+				throw new Error(`could not file a failure issue for ${workflow}`);
+			}
+			return;
+		}
+		if (action === "resolve") await resolveFailure(repo, workflow, log);
+		else log(`Ignoring non-recovery workflow conclusion: ${process.env.CONCLUSION ?? "missing"}`);
 	} catch (error) {
 		console.error(`Error: ${(error as Error).message}`);
 		process.exitCode = 1;
