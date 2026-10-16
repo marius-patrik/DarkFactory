@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { RUNNER_COMMANDS } from "../../../packages/harness/src/pipeline/main.ts";
+import { RUNNER_COMMANDS } from "../src/pipeline/main.ts";
 
 // Paths come from this file, never from process.cwd(): the suite runs from packages/harness/ and from the repository root.
 const harnessDir = join(import.meta.dir, "..");
 const repoDir = join(harnessDir, "..", "..");
 
 /** Directories whose markdown is a canonical source or ships to consumers. */
-// `.agents` is the canonical directory;
+// `.agents` is a symlink to `.darkfactory`; a walker does not descend it, so the canonical
 // directories are named on the real path.
-const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins")];
+const CANONICAL_DIRECTORIES = [join(".darkfactory"), join(".darkfactory", "plugins")];
 // CONTRIBUTING.md is a symlink to the product document, which is the root README itself.
-const CANONICAL_FILES = [".agents/PRD.md"];
+const CANONICAL_FILES = ["README.md"];
 
 /** Code spans that are a claim about the tree rather than a name, pattern or placeholder. */
 const NOT_A_PATH = /[*?<>|{}[\]$"'`~(]|^\.{1,2}$|^\//u;
@@ -71,7 +71,7 @@ function pathClaims(markdown: string): string[] {
 		// A directory-shaped span naming a first segment that is not a current top-level entry
 		// is still a claim about this repository. Without this, a document could name a
 		// top-level directory that no longer exists and the scan would discard it as not-a-path
-		// rather than report it -- which is how `capabilities/` survived #1297 in .agents/PRD.md and
+		// rather than report it -- which is how `capabilities/` survived #1297 in README.md and
 		// in accepted ADR-0018.
 		if (!span.endsWith("/")) return false;
 		return !SKILL_LOCAL_DIRECTORIES.has(span);
@@ -80,7 +80,7 @@ function pathClaims(markdown: string): string[] {
 
 /** `df` subcommands the CLI's usage() text declares. */
 function usageCommands(): Set<string> {
-	const source = readFileSync(join(repoDir, "apps", "cli", "src", "cli.ts"), "utf8");
+	const source = readFileSync(join(repoDir, "packages", "cli", "src", "cli.ts"), "utf8");
 	const start = source.indexOf("function usage(): string {");
 	const body = source.slice(start, source.indexOf("\n}\n", start));
 	return new Set([...body.matchAll(/\bdf ([a-z][a-z-]*)/gu)].map((match) => match[1] as string));
@@ -88,7 +88,7 @@ function usageCommands(): Set<string> {
 
 /** `df` subcommands the CLI dispatches, for the commands usage() does not advertise. */
 function dispatchedCommands(): Set<string> {
-	const source = readFileSync(join(repoDir, "apps", "cli", "src", "cli.ts"), "utf8");
+	const source = readFileSync(join(repoDir, "packages", "cli", "src", "cli.ts"), "utf8");
 	return new Set([...source.matchAll(/^\t\tcase "([a-z][a-z-]*)":/gmu)].map((match) => match[1] as string));
 }
 
@@ -108,7 +108,7 @@ const missing = (document: string, claims: string[]): string =>
 describe("canonical documentation truth", () => {
 	test("the canonical document set is discovered rather than empty", () => {
 		expect(DOCUMENTS.length).toBeGreaterThan(20);
-		expect(DOCUMENTS).toContain(".agents/PRD.md");
+		expect(DOCUMENTS).toContain("README.md");
 		expect(DOCUMENTS).toContain(".agents/plugins/df-rules/skills/unit-tests/SKILL.md");
 		expect(DOCUMENTS).toContain(".agents/plugins/df-operations/skills/darkfactory-auth/SKILL.md");
 	});
@@ -131,10 +131,10 @@ describe("canonical documentation truth", () => {
 	});
 
 	test("the path scan recognises a path that does not exist", () => {
-		expect(pathClaims("run `bun test` and read `packages/absent_governance.py` now")).toEqual([
-			"packages/absent_governance.py",
+		expect(pathClaims("run `bun test` and read `tests/absent_governance.py` now")).toEqual([
+			"tests/absent_governance.py",
 		]);
-		expect(existsSync(join(repoDir, "packages/absent_governance.py"))).toBe(false);
+		expect(existsSync(join(repoDir, "tests/absent_governance.py"))).toBe(false);
 	});
 
 	test("the path scan ignores globs, placeholders and non-path code spans", () => {
@@ -144,7 +144,7 @@ describe("canonical documentation truth", () => {
 
 	test("the path scan reports a directory claim naming a top-level that no longer exists", () => {
 		// `capabilities/` is not a top-level entry, so the known-top-level filter used to discard
-		// it instead of reporting it. That is how it survived #1297 in .agents/PRD.md and ADR-0018.
+		// it instead of reporting it. That is how it survived #1297 in README.md and ADR-0018.
 		expect(topLevelNames().has("capabilities")).toBe(false);
 		expect(pathClaims("behavior belongs under `capabilities/` today")).toEqual(["capabilities/"]);
 	});
@@ -159,7 +159,7 @@ describe("canonical documentation truth", () => {
 		// The section once named fourteen capabilities, nine of which have never existed, so this
 		// compares the list against the directory rather than trusting the prose. A plugin added
 		// without a README entry, or an entry without a plugin, fails here.
-		const readme = readFileSync(join(repoDir, ".agents/PRD.md"), "utf8");
+		const readme = readFileSync(join(repoDir, "README.md"), "utf8");
 		const heading = "The first-party plugins that exist today are:";
 		const start = readme.indexOf(heading);
 		expect(start, "README no longer declares a first-party plugin list").toBeGreaterThan(-1);
@@ -180,10 +180,12 @@ describe("canonical documentation truth", () => {
 			if (listing || line.trim() !== "") break;
 		}
 		expect(declared.length).toBeGreaterThan(0);
-		const onDisk = readdirSync(join(repoDir, ".agents", "plugins"), { withFileTypes: true })
+		const onDisk = readdirSync(join(repoDir, ".darkfactory", "plugins"), { withFileTypes: true })
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => entry.name);
-		expect([...declared].sort(), "README capability list does not match .agents/plugins").toEqual([...onDisk].sort());
+		expect([...declared].sort(), "README capability list does not match .agents/plugins").toEqual(
+			[...onDisk].sort(),
+		);
 	});
 
 	test("the subcommand scan recognises a command the CLI does not have", () => {

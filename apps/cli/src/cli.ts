@@ -30,10 +30,10 @@ import {
 } from "../../keychain/src/index.ts";
 import { loginProviderAccount } from "../../keychain/src/login.ts";
 import { runPluginCli } from "../../plugins/src/index.ts";
-import { runCiCli } from "./ci.ts";
+import { runCiCli } from "../../harness/src/ci/cli.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
-import { applyLicence } from "../../github/src/ci/licensing.ts";
-import { observeWorkflowCompletion } from "../../github/src/ci/report-failure.ts";
+import { applyLicence } from "../../harness/src/ci/licensing.ts";
+import { reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../harness/src/config.ts";
 import type { Candidate } from "../../harness/src/failover.ts";
-import { GitHubClient } from "../../github/src/client.ts";
-import { GitHubRepository } from "../../github/src/repository.ts";
+import { GitHubClient } from "../../harness/src/github/client.ts";
+import { GitHubRepository } from "../../harness/src/github/repository.ts";
 import { bundledGraphPath } from "../../harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../harness/src/harness/routing.ts";
@@ -1137,7 +1137,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1420,27 +1420,28 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
-	const readToken = process.env.ACTIONS_READ_TOKEN;
-	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
 
 	try {
-		await observeWorkflowCompletion({
-			repo,
-			workflow,
-			runUrl: process.env.RUN_URL ?? "",
-			runId: process.env.RUN_ID ?? "",
-			conclusion: process.env.CONCLUSION,
-			reader: new GitHubClient({ token: readToken }),
-			invocation: {
-				eventName: process.env.GITHUB_EVENT_NAME ?? "",
-				ref: process.env.GITHUB_REF ?? "",
-				triggerRunId: process.env.TRIGGER_RUN_ID ?? "",
-			},
-			log,
-		});
+		if (process.env.CONCLUSION === "failure") {
+			const outcome = await reportFailure({
+				repo,
+				workflow,
+				runUrl: process.env.RUN_URL ?? "",
+				runId: process.env.RUN_ID ?? "",
+				log,
+			});
+			if (outcome.number === null) {
+				// Reporting a failure is itself a pipeline step. A step that swallows its own errors
+				// is the thing this exists to surface, so a report that could not be filed fails the
+				// run rather than logging and moving on.
+				throw new Error(`could not file a failure issue for ${workflow}`);
+			}
+			return;
+		}
+		await resolveFailure(repo, workflow, log);
 	} catch (error) {
 		console.error(`Error: ${(error as Error).message}`);
 		process.exitCode = 1;
