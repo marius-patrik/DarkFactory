@@ -5,11 +5,7 @@
 import type { Dirent } from "node:fs";
 import { access, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import {
-	configBlock,
-	parseConfigDocument,
-	resolveConfigDocumentPath,
-} from "../../../packages/protocol/src/config-document.ts";
+import { configBlock, parseConfigDocument, resolveConfigDocumentPath } from "../../protocol/src/config-document.ts";
 
 type RepositoryEcosystem = "node" | "python" | "rust" | "go" | "deno" | "typst" | "latex" | "lean";
 type PackageManager =
@@ -377,13 +373,12 @@ async function scan(
 	}
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
-		// Agent plugin bundles vendor installed packages into their runtime payload.
-		// These are not source packages of the consumer and must never get CI jobs.
+		// Packaged Codex extension dependencies are not consumer source packages.
 		if (rel === ".codex-plugin" && entry.name === "runtime") continue;
 		if (
 			[
 				".git",
-				".agents",
+				".darkfactory",
 				// Where `ci.yml` and `install.yml` check the pinned pipeline out beside the repository
 				// being built. It is the pipeline's own source, so a consumer's matrix must not acquire
 				// the pipeline's packages as its own. Unpruned, detection walked into it and emitted
