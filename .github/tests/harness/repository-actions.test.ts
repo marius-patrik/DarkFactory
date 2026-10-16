@@ -100,7 +100,7 @@ describe("repository evidence and capability actions", () => {
 	test("tool-only Python metadata installs declared dev tools, not a nonexistent editable package", async () => {
 		const root = await mkdtemp(join(tmpdir(), "df-python-tool-config-"));
 		roots.push(root);
-		await writeFile(join(root, "pyproject.toml"), '[tool.pytest.ini_options]\ntestpaths = [".dev/tests"]\n');
+		await writeFile(join(root, "pyproject.toml"), '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n');
 		await writeFile(join(root, "requirements-dev.txt"), "pytest>=8\nblack>=24\n");
 		const detected = await detectRepositoryEvidence(root);
 		const entry = detected.packages.find((pkg) => pkg.id === "python:.")!;
