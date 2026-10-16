@@ -42,6 +42,26 @@ on:
         required: false
         type: string
         default: "marius-patrik/DarkFactory"
+      workflow-name:
+        description: "Failed or recovered workflow name for callers without workflow_run context."
+        required: false
+        type: string
+        default: ""
+      conclusion:
+        description: "Observed conclusion: failure, success, cancelled, timed_out, skipped or neutral."
+        required: false
+        type: string
+        default: ""
+      run-url:
+        description: "URL of the observed completed workflow run."
+        required: false
+        type: string
+        default: ""
+      run-id:
+        description: "Identifier of the observed completed workflow run."
+        required: false
+        type: string
+        default: ""
     secrets:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
 
