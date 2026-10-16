@@ -4,6 +4,7 @@ import { GitHubClient } from "../github/client.ts";
 import { GitHubRepository } from "../github/repository.ts";
 import { assertQualityCoverage, resolveDetectedQuality } from "./detected.ts";
 import { runCiDoctor } from "./doctor.ts";
+import { reconcileNativeConfigs } from "./native-config.ts";
 import { installWorkflows, updateWorkflows } from "./installer.ts";
 import { reconcileNativeConfigs } from "./native-config.ts";
 import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "./protection.ts";
