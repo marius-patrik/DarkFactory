@@ -33,11 +33,7 @@ import { runPluginCli } from "../../plugins/src/index.ts";
 import { runCiCli } from "../../harness/src/ci/cli.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
 import { applyLicence } from "../../harness/src/ci/licensing.ts";
-<<<<<<<< HEAD:apps/cli/src/cli.ts
 import { failureActionForConclusion, reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
-========
-import { reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
->>>>>>>> 99eba8ac (refactor(cli): consolidate df entrypoint and current architecture):apps/cli/src/cli.ts
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
