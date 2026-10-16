@@ -76,6 +76,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			);
 			try {
 				assertQualityCoverage(state);
+				return 0;
 			} catch (cause) {
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
