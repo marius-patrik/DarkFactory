@@ -40,8 +40,8 @@ import { loginProviderAccount } from "../../keychain/src/login.ts";
 import { runPluginCli } from "../../plugins/src/index.ts";
 import { runCiCli } from "../../harness/src/ci/cli.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
-import { applyLicence } from "../../github/src/ci/licensing.ts";
-import { observeWorkflowCompletion } from "../../github/src/ci/report-failure.ts";
+import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -1149,7 +1149,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
