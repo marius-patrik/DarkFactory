@@ -1,12 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-	REQUEST_BINDING_REQUIRED_CHECK,
-	requiredChecksForDetectedQuality,
-} from "../../../../packages/capability/src/actions.ts";
-import { MANIFEST_PATH } from "../../../../packages/harness/src/install/manifest.ts";
-import { plan } from "../../../../packages/harness/src/install/plan.ts";
+import { REQUEST_BINDING_REQUIRED_CHECK, requiredChecksForDetectedQuality } from "../../../capability/src/actions.ts";
+import { MANIFEST_PATH } from "../../src/install/manifest.ts";
+import { plan } from "../../src/install/plan.ts";
 import type { Workflow } from "./pipeline-source.ts";
 import {
 	allSteps,
@@ -80,7 +77,6 @@ const NOT_CALLABLE = [
 	// Self-hosted event bridges are producer-only, not reusable consumer workflows.
 	"darkfactory-self.yml",
 	"self-install.yml",
-	// The Nix container verification matrix tests producer source and is not a consumer workflow.
 ];
 
 /** Workflows that write to GitHub on the pipeline's behalf and must therefore authenticate as the App. */
@@ -201,13 +197,12 @@ describe("ci.yml", () => {
 	const ci = parseWorkflow("ci.yml");
 
 	it("test_ci_quality_matrix_is_detector_driven: quality comes from repository evidence", () => {
-		const detect = steps(ci, "detect").map((step) => step.name);
-		expect(detect).toContain("Resolve detected quality matrix");
-		expect(ci.jobs["quality-run"]?.strategy).toEqual({
-			"fail-fast": false,
-			matrix: { include: expression("fromJSON(needs.detect.outputs.matrix)") },
-		});
-		expect(steps(ci, "quality-run").map((step) => step.name)).toContain("Run detected quality action");
+		const tasks = steps(ci, "quality").map((step) => step.name);
+		expect(tasks).toContain("Resolve complete detected quality plan");
+		expect(tasks).toContain("Execute quality actions in one runner");
+		expect(ci.jobs.quality?.strategy).toBeUndefined();
+		expect(ci.jobs["quality-run"]).toBeUndefined();
+		expect(ci.jobs.detect).toBeUndefined();
 		const serialized = JSON.stringify(ci);
 		expect(serialized).not.toContain("hashFiles('Cargo.toml')");
 		for (const handwritten of ["rust", "harness", "pipeline", "paper", "math", "web", "docs"]) {
@@ -218,32 +213,17 @@ describe("ci.yml", () => {
 	it("test_ci_has_one_aggregate_quality_context: branch protection consumes one stable result", () => {
 		expect(ci.jobs.quality).toBeDefined();
 		expect(ci.jobs.quality?.name).toBe("quality");
-		expect(ci.jobs.quality?.needs).toEqual(["detect", "quality-run", "docs-check", "nix-agent"]);
-	});
-
-	it("test_production_nix_image_is_in_aggregate_quality_on_both_architectures", () => {
-		const image = ci.jobs["nix-agent"];
-		expect(image?.if).toBe("github.repository == 'marius-patrik/DarkFactory'");
-		expect(image?.strategy?.matrix?.include).toEqual([
-			{ system: "x86_64-linux", runner: "ubuntu-24.04" },
-			{ system: "aarch64-linux", runner: "ubuntu-24.04-arm" },
-		]);
-		expect(
-			steps(ci, "nix-agent").find((step) => step.name === "Build and exercise the production agent image")?.run,
-		).toContain(".github/scripts/verify-nix-agent.sh");
-		const enforcement = jobScripts(ci, "quality");
-		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "success"');
-		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "skipped"');
+		expect(ci.jobs.quality?.needs).toEqual(["docs-check"]);
 	});
 
 	it("test_python_actions_and_docs_have_separate_final_owners: capability actions versus the native compiler", () => {
 		const scripts = workflowScripts(ci);
 		expect(scripts).not.toContain("pytest -v tests");
-		expect(steps(ci, "quality-run").find((step) => step.name === "Run detected quality action")?.env).toHaveProperty(
-			"DF_ACTION_COMMAND",
+		expect(steps(ci, "quality").find((step) => step.name === "Execute quality actions in one runner")?.run).toContain(
+			"ci quality",
 		);
 		expect(workflowSource("ci.yml")).toContain("repo.dfconfig");
-		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
 	});
 
 	it("test_ci_is_a_direct_detector_driven_workflow: installed directly, never caller-prefixed", () => {
@@ -260,7 +240,7 @@ describe("ci.yml", () => {
 	});
 
 	it("test_consumer_ci_uses_a_pinned_darkfactory_runtime_checkout: detector code from the pinned checkout", () => {
-		const runtime = steps(ci, "detect").find((step) => step.with?.path === ".darkfactory-runtime");
+		const runtime = steps(ci, "quality").find((step) => step.with?.path === ".darkfactory-runtime");
 		expect(runtime?.with?.repository).toBe(declaredSlug());
 		expect(workflowSource("ci.yml")).not.toContain("PYTHONPATH");
 	});
@@ -282,9 +262,9 @@ describe("ci.yml", () => {
 		expect(scripts).not.toContain('"repo.df"');
 		expect(scripts).not.toContain('"config.df"');
 		expect(scripts).toContain("DF_CONFIG_DIR");
-		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
 		expect(scripts).not.toContain("packages/docs");
-		expect(scripts).not.toContain("apps/web");
+		expect(scripts).not.toContain("packages/web");
 	});
 
 	it("test_the_docs_job_tolerates_a_repository_with_no_documentation: a no-op is a successful check", () => {
@@ -296,7 +276,7 @@ describe("ci.yml", () => {
 		const scripts = jobScripts(ci, "docs-check");
 		expect(stepsUsing(ci, "oven-sh/setup-bun").length).toBeGreaterThan(0);
 		expect(scripts).toContain("bun install --frozen-lockfile");
-		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
 	});
 });
 
@@ -423,12 +403,10 @@ describe("agent.yml", () => {
 		}
 	});
 
-	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same Nix image", () => {
-		const build = steps(agent, "run-agent").find((step) => step.name === "Build and load Nix agent image");
-		expect(build?.run).toContain('CONTEXT="./.darkfactory-pipeline"');
-		expect(build?.run).toContain('nix build "$CONTEXT#agentImage"');
-		expect(build?.run).toContain("docker load -i");
-		expect(build?.run).not.toContain("Dockerfile.agent");
+	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same runner", () => {
+		const build = steps(agent, "run-agent").find((step) => step.name === "Build agent container");
+		expect(build?.run).toContain('CONTEXT=".darkfactory-pipeline"');
+		expect(build?.run).toContain("$CONTEXT/docker/Dockerfile.agent");
 	});
 
 	it("test_bot_comments_do_not_start_an_agent_container: a bot comment is dropped before the build", () => {
@@ -576,7 +554,7 @@ describe("documentation publishing", () => {
 			expect(existsSync(join(repoRoot, ".darkfactory", legacy))).toBe(false);
 		}
 		expect(existsSync(join(repoRoot, "packages", "docs", "src", "content.ts"))).toBe(true);
-		expect(existsSync(join(repoRoot, "apps", "web", "src", "docs.ts"))).toBe(true);
+		expect(existsSync(join(repoRoot, "packages", "web", "src", "docs.ts"))).toBe(true);
 	});
 
 	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
@@ -673,7 +651,7 @@ describe("release.yml", () => {
 		// gate, which reported `warranted=true`, and then nothing was resolved, `notes.md` was never
 		// written, and the run failed on `No files were found with the provided path`.
 		//
-		// Manual mode must also honour an explicit version without requiring a VERSION file.
+		// `manual` mode hid it, because it resolves from `VERSION` and never consults the request.
 		// Switching this repository to `zerover` made the request matter and the gap visible.
 		const resolveSteps = steps(release, "resolve").filter((s) => /^Resolve /.test(s.name ?? ""));
 		expect(resolveSteps.length).toBeGreaterThanOrEqual(2);
@@ -682,19 +660,24 @@ describe("release.yml", () => {
 		}
 	});
 
-	it("test_the_publish_job_uses_the_App_token: release publication prefers scoped credentials", () => {
-		// The App credential is used for the tag and release, not an obsolete
-		// post-publication version-record pull request.
+	it("test_the_publish_job_uses_the_App_token: GITHUB_TOKEN cannot open a pull request", () => {
+		// `Record the released version` opens a pull request to record the release. GitHub withholds
+		// `pull_requests: write` from the token a workflow gets for itself, so with `GITHUB_TOKEN` the
+		// step died on every release with `GraphQL: Resource not accessible by integration
+		// (createPullRequest)` — after the tag, the release and every asset were already published.
+		// The App has `Pull requests: Read and write`; its installation token can.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
-		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
-		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
+		const record = publish.find((s) => s.name === "Record the released version");
+		expect(record?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 
-		const mint = publish.findIndex((step) => step.uses?.includes("create-github-app-token"));
+		// And the step that mints it has to exist in this job, with the key test hoisted so a
+		// step-level `if` can read it.
+		const mint = publish.findIndex((s) => s.uses?.includes("create-github-app-token"));
 		expect(mint, "the publish job must mint an installation token").toBeGreaterThan(-1);
 		expect(release.jobs["publish"]?.env?.HAS_APP_KEY, "HAS_APP_KEY must be readable from a step `if`").toBeDefined();
 		expect(publish[mint]?.if).toContain("HAS_APP_KEY");
-		expect(mint).toBeLessThan(publish.indexOf(create as never));
+		// Minting must precede the use.
+		expect(mint).toBeLessThan(publish.indexOf(record as never));
 	});
 
 	it("test_release_workflow_tolerates_a_repository_with_no_build: a tag and notes, not a failure", () => {
@@ -740,7 +723,7 @@ describe("shared workflow contracts", () => {
 	it("test_agent_job_has_a_single_if_condition: duplicate YAML job keys invalidate workflow_call", () => {
 		const job = workflowSource("agent.yml").split("\n  run-agent:\n")[1] ?? "";
 		expect(job).not.toBe("");
-		expect([...job.matchAll(/^ {4}if:/gm)]).toHaveLength(1);
+		expect([...job.matchAll(/^    if:/gm)]).toHaveLength(1);
 	});
 
 	it("test_every_shared_workflow_is_callable: a workflow a consumer cannot call is one it copies", () => {
@@ -786,7 +769,7 @@ describe("the pipeline's GitHub identity", () => {
 	});
 
 	it("test_repository_documents_name_the_native_docs_contract: normative text points at the current owners", () => {
-		const prd = readFileSync(join(repoRoot, ".agents", "PRD.md"), "utf8");
+		const prd = readFileSync(join(repoRoot, "README.md"), "utf8");
 		expect(prd).toContain("`docs` block");
 		expect(prd).toContain("@darkfactory/docs");
 		expect(prd).toContain("@darkfactory/web");
