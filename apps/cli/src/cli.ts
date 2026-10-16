@@ -10,14 +10,14 @@ import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { formatCaptureSchema } from "./capture-schema.ts";
-import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
-import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
-import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
-import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
-import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
-import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
-import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
-import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
+import { importAntigravityAccount, OsKeyringAdapter } from "../../keychain/src/import/antigravity.ts";
+import { importClaudeAccount } from "../../keychain/src/import/claude.ts";
+import { importCodexAccount } from "../../keychain/src/import/codex.ts";
+import { importGrokAccount } from "../../keychain/src/import/grok.ts";
+import { OsClaudeKeyringAdapter } from "../../keychain/src/import/keyring.ts";
+import { importKimiAccount } from "../../keychain/src/import/kimi.ts";
+import { OsHomeReader } from "../../keychain/src/import/reader.ts";
+import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../keychain/src/index.ts";
 import {
 	ConfiguredBorrowedCredentialCoordinator,
 	defaultDfHome,
@@ -30,10 +30,10 @@ import {
 } from "../../keychain/src/index.ts";
 import { loginProviderAccount } from "../../keychain/src/login.ts";
 import { runPluginCli } from "../../plugins/src/index.ts";
-import { runCiCli } from "./ci.ts";
+import { runCiCli } from "../../harness/src/ci/cli.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
-import { applyLicence } from "../../github/src/ci/licensing.ts";
-import { observeWorkflowCompletion } from "../../github/src/ci/report-failure.ts";
+import { applyLicence } from "../../harness/src/ci/licensing.ts";
+import { reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../harness/src/config.ts";
 import type { Candidate } from "../../harness/src/failover.ts";
-import { GitHubClient } from "../../github/src/client.ts";
-import { GitHubRepository } from "../../github/src/repository.ts";
+import { GitHubClient } from "../../harness/src/github/client.ts";
+import { GitHubRepository } from "../../harness/src/github/repository.ts";
 import { bundledGraphPath } from "../../harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../harness/src/harness/routing.ts";
@@ -54,28 +54,24 @@ import {
 	type HarnessEvent,
 	type RunDeadline,
 	RunTimeoutError,
-} from "../../../packages/harness/src/harness/supervisor.ts";
-import { runDoctorIdentities } from "../../../packages/harness/src/identities/index.ts";
-import { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
-import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.ts";
-import { buildQuotaReport } from "../../../packages/harness/src/limits/quota-report.ts";
-import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
-import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
-import {
-	type CatalogResult,
-	isRunnableCatalogModel,
-	ModelCatalog,
-} from "../../../packages/harness/src/models/catalog.ts";
-import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
-import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
-import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
-import { loadProviderConfig } from "../../../packages/harness/src/providers/schema.ts";
-import { classifyFailure } from "../../../packages/harness/src/quota.ts";
-import { redactErrorMessage } from "../../../packages/harness/src/redaction.ts";
-import { buildRouterCatalog } from "../../../packages/harness/src/router/catalog.ts";
-import { OutcomeStore } from "../../../packages/harness/src/router/outcomes.ts";
-import { routeTask } from "../../../packages/harness/src/router/router.ts";
-import { type CapabilityEscalationPolicy, candidateTierKey } from "../../../packages/harness/src/router/tiers.ts";
+} from "../../harness/src/harness/supervisor.ts";
+import { runDoctorIdentities } from "../../harness/src/identities/index.ts";
+import { LimitLedger } from "../../harness/src/limits/ledger.ts";
+import { QuotaEngine } from "../../harness/src/limits/quota-engine.ts";
+import { buildQuotaReport } from "../../harness/src/limits/quota-report.ts";
+import { sweepQuotaResumes } from "../../harness/src/limits/resume-sweep.ts";
+import { estimateTask } from "../../harness/src/limits/routing.ts";
+import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../harness/src/models/catalog.ts";
+import { ModelPoller } from "../../harness/src/models/poller.ts";
+import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../harness/src/pipeline/main.ts";
+import { ProviderRegistry } from "../../harness/src/providers/runtime.ts";
+import { loadProviderConfig } from "../../harness/src/providers/schema.ts";
+import { classifyFailure } from "../../harness/src/quota.ts";
+import { redactErrorMessage } from "../../harness/src/redaction.ts";
+import { buildRouterCatalog } from "../../harness/src/router/catalog.ts";
+import { OutcomeStore } from "../../harness/src/router/outcomes.ts";
+import { routeTask } from "../../harness/src/router/router.ts";
+import { type CapabilityEscalationPolicy, candidateTierKey } from "../../harness/src/router/tiers.ts";
 import type {
 	Difficulty,
 	ModelCapability,
@@ -84,14 +80,14 @@ import type {
 	TaskSize as RouterTaskSize,
 	TaskKind,
 	TaskNeed,
-} from "../../../packages/harness/src/router/types.ts";
-import { secretsCommand } from "../../../packages/harness/src/secrets/cli.ts";
-import { runWorkspaceCli } from "../../../packages/harness/src/workspace/cli.ts";
+} from "../../harness/src/router/types.ts";
+import { secretsCommand } from "../../harness/src/secrets/cli.ts";
+import { runWorkspaceCli } from "../../harness/src/workspace/cli.ts";
 import {
 	describeSubmoduleMovement,
 	pinSubmoduleBranches,
 	updateSubmodules,
-} from "../../../packages/harness/src/workspace/submodules.ts";
+} from "../../harness/src/workspace/submodules.ts";
 
 function usage(): string {
 	return [
@@ -120,7 +116,7 @@ function usage(): string {
 		"  df logout <provider> --account <label>",
 		"  df ask --chain <provider/model[@account]>,... [--json] <prompt>",
 		"  df doctor [identities] [--config <path>] [--manifest <path>] [--repo <path>]",
-		"  df plugin <list|describe|validate> [options]   # agent plugins in .agents/plugins/",
+		"  df plugin <list|describe|validate> [options]   # agent plugins in .darkfactory/plugins/",
 		"  df ci <install|update|status|runs|logs|rerun|protect|doctor> [options]",
 		"  df graph validate [path]",
 		"  df graph plan --event <file> --state <file> [--graph <path>]",
@@ -360,7 +356,7 @@ async function modelsCommand(
 		const capturingCatalog = {
 			get: async (providerId: string, options?: { account?: string; refresh?: boolean }) => {
 				const result = await catalog.get(providerId, { ...(options ?? {}), refresh: options?.refresh ?? refresh });
-				sources.set(`${providerId}\^@${options?.account ?? ""}`, result.source);
+				sources.set(`${providerId}\u0000${options?.account ?? ""}`, result.source);
 				return result;
 			},
 		} as ModelCatalog;
@@ -375,7 +371,7 @@ async function modelsCommand(
 			const account = resolveAccount(provider.id);
 			try {
 				const { usable, stale, excluded } = await poller.poll(provider.id, account);
-				const source = sources.get(`${provider.id}\^@${account}`) ?? "live";
+				const source = sources.get(`${provider.id}\u0000${account}`) ?? "live";
 				if (usableFlag) {
 					for (const model of usable)
 						rows.push({ provider: provider.id, model: model.id, account, source, reason: "" });
@@ -1141,7 +1137,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1424,27 +1420,28 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
-	const readToken = process.env.ACTIONS_READ_TOKEN;
-	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
 
 	try {
-		await observeWorkflowCompletion({
-			repo,
-			workflow,
-			runUrl: process.env.RUN_URL ?? "",
-			runId: process.env.RUN_ID ?? "",
-			conclusion: process.env.CONCLUSION,
-			reader: new GitHubClient({ token: readToken }),
-			invocation: {
-				eventName: process.env.GITHUB_EVENT_NAME ?? "",
-				ref: process.env.GITHUB_REF ?? "",
-				triggerRunId: process.env.TRIGGER_RUN_ID ?? "",
-			},
-			log,
-		});
+		if (process.env.CONCLUSION === "failure") {
+			const outcome = await reportFailure({
+				repo,
+				workflow,
+				runUrl: process.env.RUN_URL ?? "",
+				runId: process.env.RUN_ID ?? "",
+				log,
+			});
+			if (outcome.number === null) {
+				// Reporting a failure is itself a pipeline step. A step that swallows its own errors
+				// is the thing this exists to surface, so a report that could not be filed fails the
+				// run rather than logging and moving on.
+				throw new Error(`could not file a failure issue for ${workflow}`);
+			}
+			return;
+		}
+		await resolveFailure(repo, workflow, log);
 	} catch (error) {
 		console.error(`Error: ${(error as Error).message}`);
 		process.exitCode = 1;
@@ -1629,7 +1626,7 @@ async function graphCommand(args: string[]): Promise<void> {
 		return;
 	}
 	if (subcommand === "dispatch") {
-		const { dispatch } = await import("../../../packages/harness/src/graph/dispatch.ts");
+		const { dispatch } = await import("../../harness/src/graph/dispatch.ts");
 		await dispatch(args.slice(1));
 		return;
 	}
