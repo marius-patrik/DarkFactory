@@ -1,13 +1,13 @@
-import { requiredChecksForDetectedQuality } from "../../../packages/capability/src/actions.ts";
-import { executeQualityPlan } from "../../../packages/harness/src/ci/quality-runner.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
-import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
-import { runCiDoctor } from "../../../packages/github/src/ci/doctor.ts";
-import { installWorkflows, updateWorkflows } from "../../../packages/github/src/ci/installer.ts";
-import { reconcileNativeConfigs } from "../../../packages/harness/src/ci/native-config.ts";
-import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "../../../packages/github/src/ci/protection.ts";
-import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../../packages/github/src/ci/status.ts";
+import { requiredChecksForDetectedQuality } from "../../../../packages/capability/src/actions.ts";
+import { executeQualityPlan } from "./quality-runner.ts";
+import { GitHubClient } from "../github/client.ts";
+import { GitHubRepository } from "../github/repository.ts";
+import { assertQualityCoverage, resolveDetectedQuality } from "./detected.ts";
+import { runCiDoctor } from "./doctor.ts";
+import { installWorkflows, updateWorkflows } from "./installer.ts";
+import { reconcileNativeConfigs } from "./native-config.ts";
+import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "./protection.ts";
+import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "./status.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
@@ -76,6 +76,11 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				assertQualityCoverage(state);
 			} catch (cause) {
 				error(cause instanceof Error ? cause.message : String(cause));
+				return 1;
+			}
+			const drift = native.filter((item) => item.state !== "in_sync");
+			if (drift.length > 0) {
+				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
 				return 1;
 			}
 			return 0;
