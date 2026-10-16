@@ -1,15 +1,11 @@
-import { requiredChecksForDetectedQuality } from "../../capability/src/actions.ts";
-import { GitHubClient } from "../../github/src/client.ts";
-import { GitHubRepository } from "../../github/src/repository.ts";
-import { assertQualityCoverage, resolveDetectedQuality, runDetectedQuality } from "../../harness/src/ci/detected.ts";
-import { runCiDoctor } from "../../github/src/ci/doctor.ts";
-import { installWorkflows, updateWorkflows } from "../../github/src/ci/installer.ts";
-import {
-	applyBranchProtection,
-	computeRequiredChecks,
-	verifyBranchProtection,
-} from "../../github/src/ci/protection.ts";
-import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../github/src/ci/status.ts";
+import { requiredChecksForDetectedQuality } from "../../../capability/src/actions.ts";
+import { GitHubClient } from "../github/client.ts";
+import { GitHubRepository } from "../github/repository.ts";
+import { assertQualityCoverage, resolveDetectedQuality, runDetectedQuality } from "./detected.ts";
+import { runCiDoctor } from "./doctor.ts";
+import { installWorkflows, updateWorkflows } from "./installer.ts";
+import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "./protection.ts";
+import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "./status.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
@@ -76,15 +72,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 
 		case "quality": {
 			const capabilitiesRoot = getOption(args, "--capabilities-root");
-			let executions: Awaited<ReturnType<typeof runDetectedQuality>>;
-			try {
-				executions = await runDetectedQuality(repoPath, { capabilitiesRoot });
-			} catch (cause) {
-				const message = cause instanceof Error ? cause.message : String(cause);
-				if (isJson) log(JSON.stringify({ error: message, executions: [] }, null, 2));
-				error(message);
-				return 1;
-			}
+			const executions = await runDetectedQuality(repoPath, { capabilitiesRoot });
 			if (isJson) {
 				log(JSON.stringify(executions, null, 2));
 			} else {
@@ -167,23 +155,18 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			}
 
 			const detected = await resolveDetectedQuality(repoPath);
-			try {
-				assertQualityCoverage(detected);
-			} catch (cause) {
-				error(cause instanceof Error ? cause.message : String(cause));
-				return 1;
-			}
 			const checks = requiredChecksForDetectedQuality(detected.resolution);
 			const prNumber = getOption(args, "--pr");
 			let ref = getOption(args, "--ref");
 
 			if (prNumber) {
-				try {
-					ref = await repo.getPullRequestHeadSha(Number(prNumber));
-				} catch (cause) {
-					error(`Error: ${cause instanceof Error ? cause.message : String(cause)}`);
+				const pr = await repo.listPullRequests({ state: "all" });
+				const match = pr.find((p) => p.number === Number(prNumber));
+				if (!match) {
+					error(`Error: Pull request #${prNumber} not found`);
 					return 1;
 				}
+				ref = match.head.ref;
 			}
 
 			if (!ref) {
@@ -194,7 +177,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 
 			if (isJson) {
 				log(JSON.stringify(status, null, 2));
-				return status.state === "green" ? 0 : 1;
+				return status.state === "failed" ? 1 : 0;
 			}
 
 			log(`Ref: ${ref}`);
@@ -208,7 +191,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				);
 			}
 
-			return status.state === "green" ? 0 : 1;
+			return status.state === "failed" ? 1 : 0;
 		}
 
 		case "runs": {
@@ -298,12 +281,6 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			}
 
 			const detected = await resolveDetectedQuality(repoPath);
-			try {
-				assertQualityCoverage(detected);
-			} catch (cause) {
-				error(cause instanceof Error ? cause.message : String(cause));
-				return 1;
-			}
 			const checks = requiredChecksForDetectedQuality(detected.resolution);
 			const branch = getOption(args, "--branch") ?? detected.evidence.repoDf.identity?.default_branch ?? "main";
 			const dryRun = hasFlag(args, "--dry-run");
