@@ -4,7 +4,11 @@ import { GitHubRepository } from "../../../packages/harness/src/github/repositor
 import { assertQualityCoverage, resolveDetectedQuality, runDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
 import { runCiDoctor } from "../../../packages/harness/src/ci/doctor.ts";
 import { installWorkflows, updateWorkflows } from "../../../packages/harness/src/ci/installer.ts";
-import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "../../../packages/harness/src/ci/protection.ts";
+import {
+	applyBranchProtection,
+	computeRequiredChecks,
+	verifyBranchProtection,
+} from "../../../packages/harness/src/ci/protection.ts";
 import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../../packages/harness/src/ci/status.ts";
 
 interface CiCliContext {
