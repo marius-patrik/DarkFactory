@@ -30,7 +30,7 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "../../../packages/harness/src/ci/cli.ts";
+import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { applyLicence } from "../../../packages/harness/src/ci/licensing.ts";
 import { observeWorkflowCompletion } from "../../../packages/harness/src/ci/report-failure.ts";
