@@ -30,10 +30,18 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "../../../packages/harness/src/ci/cli.ts";
+import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { applyLicence } from "../../../packages/harness/src/ci/licensing.ts";
 import { observeWorkflowCompletion } from "../../../packages/harness/src/ci/report-failure.ts";
+||||||| parent of 245f3ca6 (refactor(cli): move CI commands and their tests into CLI package):packages/cli/src/cli.ts
+} from "../../keychain/src/index.ts";
+import { loginProviderAccount } from "../../keychain/src/login.ts";
+import { runPluginCli } from "../../plugins/src/index.ts";
+import { runCiCli } from "../../harness/src/ci/cli.ts";
+import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
+import { applyLicence } from "../../harness/src/ci/licensing.ts";
+import { observeWorkflowCompletion } from "../../harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
