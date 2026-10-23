@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { REQUEST_BINDING_REQUIRED_CHECK, requiredChecksForDetectedQuality } from "../../../capability/src/actions.ts";
-import { MANIFEST_PATH } from "../../src/install/manifest.ts";
-import { plan } from "../../src/install/plan.ts";
+import {
+	REQUEST_BINDING_REQUIRED_CHECK,
+	requiredChecksForDetectedQuality,
+} from "../../../../packages/capability/src/actions.ts";
+import { MANIFEST_PATH } from "../../../../packages/harness/src/install/manifest.ts";
+import { plan } from "../../../../packages/harness/src/install/plan.ts";
 import type { Workflow } from "./pipeline-source.ts";
 import {
 	allSteps,
@@ -49,9 +52,6 @@ const EXPECTED_WORKFLOWS = [
 	// Producer-only event bridges and verification workflows are never called by consumers.
 	"darkfactory-self.yml",
 	"self-install.yml",
-	// Candidate builds are intentionally producer/PR-local; consumers must use released assets.
-	"candidate-release.yml",
-	"quality-python-versions.yml",
 ];
 
 /** Issue chooser and templates. */
@@ -80,9 +80,7 @@ const NOT_CALLABLE = [
 	// Self-hosted event bridges are producer-only, not reusable consumer workflows.
 	"darkfactory-self.yml",
 	"self-install.yml",
-	// Producer-only release-candidate checks are not part of consumer workflow APIs.
-	"candidate-release.yml",
-	"quality-python-versions.yml",
+	// The Nix container verification matrix tests producer source and is not a consumer workflow.
 ];
 
 /** Workflows that write to GitHub on the pipeline's behalf and must therefore authenticate as the App. */
@@ -202,13 +200,19 @@ describe("workflow inventory", () => {
 describe("ci.yml", () => {
 	const ci = parseWorkflow("ci.yml");
 
-	it("test_ci_quality_matrix_is_detector_driven: quality comes from repository evidence", () => {
-		const tasks = steps(ci, "quality").map((step) => step.name);
-		expect(tasks).toContain("Resolve complete detected quality plan");
-		expect(tasks).toContain("Execute quality actions in one runner");
-		expect(ci.jobs.quality?.strategy).toBeUndefined();
+	it("executes all detected quality actions in one bounded runner, without a GitHub matrix", () => {
+		const quality = steps(ci, "quality");
+		const names = quality.map((step) => step.name);
+		expect(names).toContain("Resolve complete detected quality plan");
+		expect(names).toContain("Execute quality actions in one runner");
+		expect(ci.jobs["detect"]).toBeUndefined();
 		expect(ci.jobs["quality-run"]).toBeUndefined();
-		expect(ci.jobs.detect).toBeUndefined();
+		expect(ci.jobs.quality?.strategy).toBeUndefined();
+		const scripts = jobScripts(ci, "quality");
+		expect(scripts).toContain("ci matrix");
+		expect(scripts).toContain("ci quality");
+		expect(scripts).toContain("--workers 4");
+		expect(scripts).toContain("set -euo pipefail");
 		const serialized = JSON.stringify(ci);
 		expect(serialized).not.toContain("hashFiles('Cargo.toml')");
 		for (const handwritten of ["rust", "harness", "pipeline", "paper", "math", "web", "docs"]) {
@@ -216,10 +220,26 @@ describe("ci.yml", () => {
 		}
 	});
 
-	it("test_ci_has_one_aggregate_quality_context: branch protection consumes one stable result", () => {
+	it("has one aggregate quality context that rejects failed or skipped companion checks", () => {
 		expect(ci.jobs.quality).toBeDefined();
 		expect(ci.jobs.quality?.name).toBe("quality");
-		expect(ci.jobs.quality?.needs).toEqual(["docs-check"]);
+		expect(ci.jobs.quality?.needs).toEqual(["docs-check", "nix-agent"]);
+		expect(jobScripts(ci, "quality")).toContain('test "$DF_DOCS_RESULT" = "success"');
+	});
+
+	it("test_production_nix_image_is_in_aggregate_quality_on_both_architectures", () => {
+		const image = ci.jobs["nix-agent"];
+		expect(image?.if).toBe("github.repository == 'marius-patrik/DarkFactory'");
+		expect(image?.strategy?.matrix?.include).toEqual([
+			{ system: "x86_64-linux", runner: "ubuntu-24.04" },
+			{ system: "aarch64-linux", runner: "ubuntu-24.04-arm" },
+		]);
+		expect(
+			steps(ci, "nix-agent").find((step) => step.name === "Build and exercise the production agent image")?.run,
+		).toContain(".github/scripts/verify-nix-agent.sh");
+		const enforcement = jobScripts(ci, "quality");
+		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "success"');
+		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "skipped"');
 	});
 
 	it("test_python_actions_and_docs_have_separate_final_owners: capability actions versus the native compiler", () => {
@@ -409,10 +429,12 @@ describe("agent.yml", () => {
 		}
 	});
 
-	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same runner", () => {
-		const build = steps(agent, "run-agent").find((step) => step.name === "Build agent container");
-		expect(build?.run).toContain('CONTEXT=".darkfactory-pipeline"');
-		expect(build?.run).toContain("$CONTEXT/docker/Dockerfile.agent");
+	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same Nix image", () => {
+		const build = steps(agent, "run-agent").find((step) => step.name === "Build and load Nix agent image");
+		expect(build?.run).toContain('CONTEXT="./.darkfactory-pipeline"');
+		expect(build?.run).toContain('nix build "$CONTEXT#agentImage"');
+		expect(build?.run).toContain("docker load -i");
+		expect(build?.run).not.toContain("Dockerfile.agent");
 	});
 
 	it("test_bot_comments_do_not_start_an_agent_container: a bot comment is dropped before the build", () => {
