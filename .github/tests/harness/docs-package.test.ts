@@ -8,7 +8,7 @@ import {
 	loadDocsConfig,
 	parseDocsConfig,
 	resolveDocsConfigPath,
-} from "../../docs/src/index.ts";
+} from "../../../packages/docs/src/index.ts";
 import { renderDocsSite } from "../../../apps/web/src/docs.ts";
 
 const roots: string[] = [];
