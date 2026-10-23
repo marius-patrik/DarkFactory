@@ -1,6 +1,8 @@
 # DarkFactory
 
-Self-hosting autonomous software delivery built around a declarable workflow graph, versioned capabilities and GitHub as the durable control plane.
+**Status: NORMATIVE PRODUCT CONTRACT — NOT A CLAIM THAT EVERY FEATURE IS SHIPPED.**
+
+The single living finish/master Request is [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070). Its linked, non-overlapping child issues own precise implementation and acceptance work. The project is production-complete only when its exact-head reviewed release, real operator surfaces and approved consumer fleet pass the release gate; earlier published version tags are not evidence of that final acceptance. Source history and closed predecessor PRs are provenance, not competing active specifications.
 
 The product requirements document is [`.agents/PRD.md`](.agents/PRD.md). Architecture decisions live in [`.agents/ADRs.md`](.agents/ADRs.md), and agent capabilities and rules live under [`.agents/plugins/`](.agents/plugins/).
 
