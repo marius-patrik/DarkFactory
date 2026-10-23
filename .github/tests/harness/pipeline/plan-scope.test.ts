@@ -83,14 +83,10 @@ describe("the scope partition", () => {
 	});
 
 	test("a new test file is never out of scope", () => {
-		// #267's plan named .dev/tests/test_commands.py and the implementation added
-		// .dev/tests/test_footers.py. Tests accompany every change (DF-RULE-001).
-		const planFiles = new Set([".github/scripts/commands.py", ".dev/tests/test_commands.py"]);
-		const changed = [
-			".github/scripts/commands.py",
-			".dev/tests/test_footers.py",
-			"packages/harness/test/router.test.ts",
-		];
+		// #267's plan named tests/test_commands.py and the implementation added
+		// tests/test_footers.py. Tests accompany every change (DF-RULE-001).
+		const planFiles = new Set([".github/scripts/commands.py", "tests/test_commands.py"]);
+		const changed = [".github/scripts/commands.py", "tests/test_footers.py", ".github/tests/harness/router.test.ts"];
 		expect(checkScope(changed, planFiles)).toEqual({ inScope: changed, outOfScope: [] });
 	});
 
@@ -127,12 +123,12 @@ describe("matching a change against a plan", () => {
 
 describe("recognising a test", () => {
 	test.each([
-		".dev/tests/test_footers.py",
-		"packages/harness/test/router.test.ts",
+		"tests/test_footers.py",
+		".github/tests/harness/router.test.ts",
 		"src/__tests__/thing.js",
 		"test_module.py",
 		"conftest.py",
-		"apps/web/test/web-shell.test.tsx",
+		".github/tests/web/web-shell.test.tsx",
 	])("%p is a test", (path) => {
 		expect(isTestFile(path)).toBe(true);
 	});
