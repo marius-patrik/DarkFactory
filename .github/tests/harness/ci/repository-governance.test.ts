@@ -217,10 +217,11 @@ describe("ci.yml", () => {
 		}
 	});
 
-	it("test_ci_has_one_aggregate_quality_context: branch protection consumes one stable result", () => {
+	it("has one aggregate quality context that rejects failed or skipped companion checks", () => {
 		expect(ci.jobs.quality).toBeDefined();
 		expect(ci.jobs.quality?.name).toBe("quality");
-		expect(ci.jobs.quality?.needs).toEqual(["detect", "quality-run", "docs-check", "nix-agent"]);
+		expect(ci.jobs.quality?.needs).toEqual(["docs-check", "nix-agent"]);
+		expect(jobScripts(ci, "quality")).toContain('test "$DF_DOCS_RESULT" = "success"');
 	});
 
 	it("test_production_nix_image_is_in_aggregate_quality_on_both_architectures", () => {
