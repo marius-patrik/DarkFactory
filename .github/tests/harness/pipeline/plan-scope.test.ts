@@ -128,11 +128,11 @@ describe("matching a change against a plan", () => {
 describe("recognising a test", () => {
 	test.each([
 		".dev/tests/test_footers.py",
-		"packages/harness/test/router.test.ts",
+		".dev/tests/harness/router.test.ts",
 		"src/__tests__/thing.js",
 		"test_module.py",
 		"conftest.py",
-		"apps/web/test/web-shell.test.tsx",
+		".dev/tests/web/web-shell.test.tsx",
 	])("%p is a test", (path) => {
 		expect(isTestFile(path)).toBe(true);
 	});
