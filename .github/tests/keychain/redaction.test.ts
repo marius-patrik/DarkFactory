@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
-import { accountId, CredentialRedactor, FileCredentialStore } from "../src/index.ts";
+import { accountId, CredentialRedactor, FileCredentialStore } from "../../../packages/keychain/src/index.ts";
 
 const roots: string[] = [];
 
