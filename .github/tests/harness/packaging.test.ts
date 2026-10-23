@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { nativeAssetCandidates } from "../scripts/package-assets.ts";
+import { nativeAssetCandidates } from "../../../packages/harness/scripts/package-assets.ts";
 
 const repoRoot = join(import.meta.dir, "..", "..", "..");
 
@@ -36,7 +36,7 @@ describe("packageAssets without a native pi-tui module", () => {
 		const { tmpdir } = await import("node:os");
 		const { join } = await import("node:path");
 		const { existsSync } = await import("node:fs");
-		const { packageAssets } = await import("../scripts/package-assets.ts");
+		const { packageAssets } = await import("../../../packages/harness/scripts/package-assets.ts");
 		const root = await mkdtemp(join(tmpdir(), "df-pack-"));
 		try {
 			await makeDir(join(root, "node_modules", "@silvia-odwyer", "photon-node"), { recursive: true });
