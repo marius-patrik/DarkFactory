@@ -159,18 +159,14 @@ jobs:
           [ -f "$GITHUB_WORKSPACE/.dfconfig" ] && ROOT_EMPTY=true
           CONFIG_DIR="${DF_CONFIG_DIR:-.agents}"
           case "$CONFIG_DIR" in
-            /*) FOLDER="$(realpath -m "$CONFIG_DIR")" ;;
-            *) FOLDER="$(realpath -m "$GITHUB_WORKSPACE/$CONFIG_DIR")" ;;
+            /*) FOLDER="$(normpath "$CONFIG_DIR")" ;;
+            *) FOLDER="$(normpath "$WORKSPACE/$CONFIG_DIR")" ;;
           esac
-          if [ "$FOLDER" != "$GITHUB_WORKSPACE" ]; then
-            [ -f "$FOLDER/repo.dfconfig" ] && FOLDER_REPO=true
-            [ -f "$FOLDER/config.dfconfig" ] && FOLDER_CONFIG=true
-            [ -f "$FOLDER/.dfconfig" ] && FOLDER_EMPTY=true
+          COUNT="$(count_candidates "$WORKSPACE")"
+          if [ "$FOLDER" != "$WORKSPACE" ]; then
+            COUNT=$((COUNT + $(count_candidates "$FOLDER")))
           fi
-          COUNT=0
-          for PRESENT in "$ROOT_REPO" "$ROOT_CONFIG" "$ROOT_EMPTY" "$FOLDER_REPO" "$FOLDER_CONFIG" "$FOLDER_EMPTY"; do
-            [ "$PRESENT" = true ] && COUNT=$((COUNT + 1))
-          done
+
           if [ "$COUNT" -gt 1 ]; then
             echo "Ambiguous DarkFactory configuration: keep only one repo.dfconfig, config.dfconfig, or .dfconfig candidate." >&2
             exit 1
