@@ -1,7 +1,9 @@
 import { requiredChecksForDetectedQuality } from "../../capability/src/actions.ts";
 import { GitHubClient } from "../../github/src/client.ts";
 import { GitHubRepository } from "../../github/src/repository.ts";
-import { assertQualityCoverage, resolveDetectedQuality, runDetectedQuality } from "../../harness/src/ci/detected.ts";
+import { assertQualityCoverage, resolveDetectedQuality } from "../../harness/src/ci/detected.ts";
+import { executeQualityPlan } from "../../harness/src/ci/quality-runner.ts";
+import { reconcileNativeConfigs, type NativeConfigStatus } from "../../harness/src/ci/native-config.ts";
 import { runCiDoctor } from "../../github/src/ci/doctor.ts";
 import { installWorkflows, updateWorkflows } from "../../github/src/ci/installer.ts";
 import {
@@ -24,6 +26,10 @@ function getOption(args: string[], name: string): string | undefined {
 
 function hasFlag(args: string[], ...names: string[]): boolean {
 	return names.some((name) => args.includes(name));
+}
+
+function nativeConfigDriftMessage(drift: readonly NativeConfigStatus[]): string {
+	return "Native tool config drift: " + drift.map((item) => `${item.file} (${item.state})`).join(", ");
 }
 
 function resolveRepoClient(_repoPath: string, explicitRepo?: GitHubRepository): GitHubRepository | undefined {
@@ -89,10 +95,24 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "quality": {
-			const capabilitiesRoot = getOption(args, "--capabilities-root");
-			let executions: Awaited<ReturnType<typeof runDetectedQuality>>;
 			try {
-				executions = await runDetectedQuality(repoPath, { capabilitiesRoot });
+				const drift = (await reconcileNativeConfigs(repoPath)).filter((item) => item.state !== "in_sync");
+				if (drift.length > 0) throw new Error(nativeConfigDriftMessage(drift));
+				const capabilitiesRoot = getOption(args, "--capabilities-root");
+				const state = await resolveDetectedQuality(repoPath, capabilitiesRoot);
+				assertQualityCoverage(state);
+				const workerArg = getOption(args, "--workers");
+				const workers = workerArg === undefined ? undefined : Number(workerArg);
+				const summary = await executeQualityPlan(repoPath, state.matrix, {
+					...(workers === undefined ? {} : { workers }),
+					log: isJson ? undefined : log,
+				});
+				if (isJson) log(JSON.stringify(summary, null, 2));
+				else
+					log(
+						`Quality: ${summary.passed}/${summary.planned} passed; ${summary.failed} failed; ${summary.blocked} blocked; ${summary.executed} executed`,
+					);
+				return summary.failed === 0 && summary.blocked === 0 && summary.executed === summary.planned ? 0 : 1;
 			} catch (cause) {
 				const message = cause instanceof Error ? cause.message : String(cause);
 				if (isJson) log(JSON.stringify({ error: message, executions: [] }, null, 2));
