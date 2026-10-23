@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main } from "../../../apps/cli/src/cli.ts";
-import { RUNNER_COMMANDS } from "../src/pipeline/main.ts";
+import { RUNNER_COMMANDS } from "../../../packages/harness/src/pipeline/main.ts";
 
 /** The agent image runs the production df CLI, which must expose every governed runner command. */
 
@@ -24,7 +24,7 @@ const REQUIRED = [
  * This suite calls the real `df` entry point, so it must pin the environment that entry point reads.
  *
  * `resolveConfigDocumentPath` treats `repo.dfconfig`, `config.dfconfig` and `.dfconfig` in one
- * directory as mutually ambiguous, and it also looks in `$DF_CONFIG_DIR/.agents`. Left to inherit
+ * directory as mutually ambiguous, and it also looks in `$DF_CONFIG_DIR/.darkfactory`. Left to inherit
  * the ambient environment, this suite made `config.test.ts` fail in CI with
  * "Ambiguous DarkFactory configuration" — a failure in a test that has nothing to do with it, caused
  * only by which files happened to be on disk. A test that perturbs another test is worse than no test,
