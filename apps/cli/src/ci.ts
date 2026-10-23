@@ -1,13 +1,17 @@
-import { requiredChecksForDetectedQuality } from "../../../../packages/capability/src/actions.ts";
-import { executeQualityPlan } from "./quality-runner.ts";
-import { GitHubClient } from "../github/client.ts";
-import { GitHubRepository } from "../github/repository.ts";
-import { assertQualityCoverage, resolveDetectedQuality } from "./detected.ts";
-import { runCiDoctor } from "./doctor.ts";
-import { reconcileNativeConfigs } from "./native-config.ts";
-import { installWorkflows, updateWorkflows } from "./installer.ts";
-import { applyBranchProtection, computeRequiredChecks, verifyBranchProtection } from "./protection.ts";
-import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "./status.ts";
+import { requiredChecksForDetectedQuality } from "../../../packages/capability/src/actions.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
+import { executeQualityPlan } from "../../../packages/harness/src/ci/quality-runner.ts";
+import { reconcileNativeConfigs, type NativeConfigStatus } from "../../../packages/harness/src/ci/native-config.ts";
+import { runCiDoctor } from "../../../packages/github/src/ci/doctor.ts";
+import { installWorkflows, updateWorkflows } from "../../../packages/github/src/ci/installer.ts";
+import {
+	applyBranchProtection,
+	computeRequiredChecks,
+	verifyBranchProtection,
+} from "../../../packages/github/src/ci/protection.ts";
+import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../../packages/github/src/ci/status.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
@@ -22,6 +26,10 @@ function getOption(args: string[], name: string): string | undefined {
 
 function hasFlag(args: string[], ...names: string[]): boolean {
 	return names.some((name) => args.includes(name));
+}
+
+function nativeConfigDriftMessage(drift: readonly NativeConfigStatus[]): string {
+	return "Native tool config drift: " + drift.map((item) => `${item.file} (${item.state})`).join(", ");
 }
 
 function resolveRepoClient(_repoPath: string, explicitRepo?: GitHubRepository): GitHubRepository | undefined {
@@ -50,8 +58,9 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			const statuses = await reconcileNativeConfigs(repoPath, hasFlag(args, "--write"));
 			log(JSON.stringify(statuses, null, 2));
 			const drift = statuses.filter((item) => item.state !== "in_sync");
-			if (drift.length > 0)
-				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
+			if (drift.length > 0) {
+				error(nativeConfigDriftMessage(drift));
+			}
 			return drift.length > 0 ? 1 : 0;
 		}
 
@@ -74,6 +83,12 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			);
 			try {
 				assertQualityCoverage(state);
+				const drift = (await reconcileNativeConfigs(repoPath)).filter((item) => item.state !== "in_sync");
+				if (drift.length > 0) {
+					error(nativeConfigDriftMessage(drift));
+					return 1;
+				}
+				return 0;
 			} catch (cause) {
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
@@ -87,31 +102,30 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "quality": {
-			const native = await reconcileNativeConfigs(repoPath);
-			const drift = native.filter((item) => item.state !== "in_sync");
-			if (drift.length > 0) {
-				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
-				return 1;
-			}
-			const state = await resolveDetectedQuality(repoPath, getOption(args, "--capabilities-root"));
 			try {
+				const drift = (await reconcileNativeConfigs(repoPath)).filter((item) => item.state !== "in_sync");
+				if (drift.length > 0) throw new Error(nativeConfigDriftMessage(drift));
+				const capabilitiesRoot = getOption(args, "--capabilities-root");
+				const state = await resolveDetectedQuality(repoPath, capabilitiesRoot);
 				assertQualityCoverage(state);
+				const workerArg = getOption(args, "--workers");
+				const workers = workerArg === undefined ? undefined : Number(workerArg);
+				const summary = await executeQualityPlan(repoPath, state.matrix, {
+					...(workers === undefined ? {} : { workers }),
+					log: isJson ? undefined : log,
+				});
+				if (isJson) log(JSON.stringify(summary, null, 2));
+				else
+					log(
+						`Quality: ${summary.passed}/${summary.planned} passed; ${summary.failed} failed; ${summary.blocked} blocked; ${summary.executed} executed`,
+					);
+				return summary.failed === 0 && summary.blocked === 0 && summary.executed === summary.planned ? 0 : 1;
 			} catch (cause) {
-				error(cause instanceof Error ? cause.message : String(cause));
+				const message = cause instanceof Error ? cause.message : String(cause);
+				if (isJson) log(JSON.stringify({ error: message, executions: [] }, null, 2));
+				error(message);
 				return 1;
 			}
-			const workerArg = getOption(args, "--workers");
-			const workers = workerArg === undefined ? undefined : Number(workerArg);
-			const summary = await executeQualityPlan(repoPath, state.matrix, {
-				...(workers === undefined ? {} : { workers }),
-				log: isJson ? undefined : log,
-			});
-			if (isJson) log(JSON.stringify(summary, null, 2));
-			else
-				log(
-					`Quality: ${summary.passed}/${summary.planned} passed; ${summary.failed} failed; ${summary.blocked} blocked; ${summary.executed} executed`,
-				);
-			return summary.failed === 0 && summary.blocked === 0 && summary.executed === summary.planned ? 0 : 1;
 		}
 
 		case "install": {
