@@ -134,7 +134,7 @@ describe("Workflow installer & updater", () => {
 
 describe("shipped workflow templates", () => {
 	const template = readFileSync(
-		join(import.meta.dir, "..", "..", "assets", "workflows", "verify-bound-issue.yml.tmpl"),
+		join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "verify-bound-issue.yml.tmpl"),
 		"utf-8",
 	);
 
