@@ -8,7 +8,7 @@ import {
 	fingerprintRecoverySource,
 	validateRecoveryIntakeForLifecycle,
 	validateRecoveryIntakeRecord,
-} from "../src/recovery.ts";
+} from "../../../packages/core/src/recovery.ts";
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
