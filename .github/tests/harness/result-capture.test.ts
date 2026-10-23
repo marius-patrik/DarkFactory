@@ -21,14 +21,14 @@ import {
 	CaptureError,
 	planningResultSchema,
 	reviewResultSchema,
-} from "../../protocol/src/index.ts";
-import type { Candidate } from "../src/failover.ts";
-import { createFailoverSupervisor } from "../src/harness/supervisor.ts";
-import { changedFiles } from "../src/workspace/changedFiles.ts";
-import { commitChunk } from "../src/workspace/commitChunk.ts";
-import { runGit } from "../src/workspace/git.ts";
-import { runDetectedVerification } from "../src/workspace/runVerify.ts";
-import { scopeCheck } from "../src/workspace/scopeCheck.ts";
+} from "../../../packages/protocol/src/index.ts";
+import type { Candidate } from "../../../packages/harness/src/failover.ts";
+import { createFailoverSupervisor } from "../../../packages/harness/src/harness/supervisor.ts";
+import { changedFiles } from "../../../packages/harness/src/workspace/changedFiles.ts";
+import { commitChunk } from "../../../packages/harness/src/workspace/commitChunk.ts";
+import { runGit } from "../../../packages/harness/src/workspace/git.ts";
+import { runDetectedVerification } from "../../../packages/harness/src/workspace/runVerify.ts";
+import { scopeCheck } from "../../../packages/harness/src/workspace/scopeCheck.ts";
 
 const workspaceOperations = {
 	changedFiles,
