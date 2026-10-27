@@ -31,6 +31,7 @@ export interface DispatchRuntime {
 	effects?: RunGraphOptions["effects"];
 	/** Observe every declared required external check for the event commit SHA. */
 	verifyChecks?(sha: string): Promise<"required_green" | "failed" | "pending">;
+	verifyPlanningContext?: RunGraphOptions["verifyPlanningContext"];
 }
 
 export interface DispatchRuntimeInput {
