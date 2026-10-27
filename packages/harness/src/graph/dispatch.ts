@@ -1,9 +1,13 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { GitHubClient } from "../../../github/src/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
+import { runGraph, type NodeHandlers, type RunGraphOptions } from "./executor.ts";
+import type { WorkflowGraph } from "./types.ts";
 import { plan } from "./planner.ts";
 import { loadRunState, saveRunState } from "./run-state.ts";
 import { validateGraph } from "./validator.ts";
@@ -17,6 +21,20 @@ interface DispatchOptions {
 	eventPath: string;
 	graphPath?: string;
 	runsPath?: string;
+}
+
+/** A graph runtime is composed by the caller; dispatch never invents model or credential adapters. */
+export interface DispatchRuntime {
+	handlers: NodeHandlers;
+	onAction?: RunGraphOptions["onAction"];
+	reconcileAction?: RunGraphOptions["reconcileAction"];
+	effects?: RunGraphOptions["effects"];
+}
+
+export interface DispatchRuntimeInput {
+	subject: string;
+	runDir: string;
+	graph: WorkflowGraph;
 }
 
 interface GitHubTokenEnv {
@@ -81,6 +99,10 @@ export async function dispatch(
 	argv: string[],
 	options?: {
 		checkStateSource?: CheckStateSource;
+		/** Execute the canonical graph instead of merely emitting a planning preview. */
+		runtime?: (input: DispatchRuntimeInput) => Promise<DispatchRuntime>;
+		/** GitHub delivery ID when available; otherwise a stable event-body fingerprint is used. */
+		deliveryId?: string;
 	},
 ): Promise<void> {
 	const opts = parseArgs(argv);
@@ -160,6 +182,7 @@ export async function dispatch(
 		current_node: runState.current_node,
 		action: action.type,
 		commands: action.type === "run" && action.nodes ? action.nodes.map((id) => `bun df run --node ${id}`) : [],
+		execution: "not_run",
 	};
 
 	// If this is a checks.completed event with a non‑pending gate result, emit the checks JSON
