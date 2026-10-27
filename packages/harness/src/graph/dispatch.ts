@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { GitHubClient } from "../../../github/src/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
@@ -83,6 +83,41 @@ async function readJsonFile(path: string): Promise<unknown> {
 
 function extractSubject(translated: TranslatedEvent & { kind: "event" }): string {
 	return `${translated.subject.number}`;
+}
+
+/**
+ * GitHub sends review/check events against PR numbers. Their canonical graph
+ * run is nevertheless owned by the originating Request. Never initialize a
+ * second independent run keyed to the PR number.
+ *
+ * A missing or ambiguous binding fails closed; an unrelated run's state is
+ * never used to authorize a PR merge.
+ */
+export async function resolveRequestRunForPullRequest(runsDir: string, prNumber: number): Promise<string | undefined> {
+	if (!Number.isSafeInteger(prNumber) || prNumber <= 0) throw new Error("Invalid PR identity");
+	let entries: import("node:fs").Dirent[];
+	try {
+		entries = await readdir(runsDir, { withFileTypes: true });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		throw error;
+	}
+	const matches: string[] = [];
+	for (const entry of entries) {
+		if (!entry.isDirectory() || !/^\\d+$/u.test(entry.name)) continue;
+		let source: string;
+		try {
+			source = await readFile(join(runsDir, entry.name, "state.df"), "utf8");
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+			throw error;
+		}
+		const state = JSON.parse(source) as { outputs?: { pr_number?: unknown } };
+		if (state.outputs?.pr_number === prNumber) matches.push(entry.name);
+	}
+	if (matches.length > 1)
+		throw new Error(`PR #${prNumber} is bound to multiple Request runs: ${matches.join(", ")}`);
+	return matches[0];
 }
 
 function githubCheckSource(token: string, repository: string): CheckStateSource {
