@@ -29,6 +29,8 @@ export interface DispatchRuntime {
 	onAction?: RunGraphOptions["onAction"];
 	reconcileAction?: RunGraphOptions["reconcileAction"];
 	effects?: RunGraphOptions["effects"];
+	/** Observe every declared required external check for the event commit SHA. */
+	verifyChecks?(sha: string): Promise<"required_green" | "failed" | "pending">;
 }
 
 export interface DispatchRuntimeInput {
@@ -129,7 +131,7 @@ export async function dispatch(
 	// For checks.completed events, evaluate the checks gate if tokens are present
 	let gateResult: ChecksGateResult | undefined;
 
-	if (translated.event.type === "checks.completed") {
+	if (translated.event.type === "checks.completed" && !options?.runtime) {
 		const env: GitHubTokenEnv & GitHubRepoEnv = {
 			GH_TOKEN: process.env.GH_TOKEN,
 			GITHUB_TOKEN: process.env.GITHUB_TOKEN,
