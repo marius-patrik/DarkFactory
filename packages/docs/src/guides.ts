@@ -132,10 +132,14 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 		"title": "Reference and troubleshooting",
 		"pages": [
 			{
-				"slug": "contracts",
-				"title": "Source-backed references and issue map"
-			}
-		]
+				slug: "contracts",
+				title: "Reference index",
+			},
+			{
+				slug: "coverage",
+				title: "Documentation coverage and acceptance",
+			},
+		],
 	},
 	{
 		"id": "security",
