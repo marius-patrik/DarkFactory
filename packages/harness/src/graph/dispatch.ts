@@ -116,8 +116,7 @@ export async function resolveRequestRunForPullRequest(runsDir: string, prNumber:
 		const state = JSON.parse(source) as { outputs?: { pr_number?: unknown } };
 		if (state.outputs?.pr_number === prNumber) matches.push(entry.name);
 	}
-	if (matches.length > 1)
-		throw new Error(`PR #${prNumber} is bound to multiple Request runs: ${matches.join(", ")}`);
+	if (matches.length > 1) throw new Error(`PR #${prNumber} is bound to multiple Request runs: ${matches.join(", ")}`);
 	return matches[0];
 }
 
@@ -175,7 +174,8 @@ export async function dispatch(
 			GITHUB_REPOSITORY: process.env.GITHUB_REPOSITORY,
 		};
 		const token = env.GH_TOKEN || env.GITHUB_TOKEN;
-		const source = options?.checkStateSource ??
+		const source =
+			options?.checkStateSource ??
 			(token && env.GITHUB_REPOSITORY ? githubCheckSource(token, env.GITHUB_REPOSITORY) : undefined);
 		
 		if (source) {
