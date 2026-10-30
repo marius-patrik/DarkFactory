@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, posix, resolve, sep } from "node:path";
+import { GUIDE_SECTIONS } from "./guides.ts";
 
 export interface WebAsset {
 	path: string;
@@ -33,6 +34,21 @@ function safeAssetPath(path: string): boolean {
 		!/(^|\/)(?:docs|site-manifest\.json|404\.html|darkfactory-web-manifest\.json)(?:\/|$)/iu.test(path) &&
 		!/\.(?:map|pem|key|p12|pfx)$/iu.test(path) &&
 		!/(?:^|\/)(?:\.env[^/]*|credentials?[^/]*|secrets?[^/]*|private-key[^/]*)$/iu.test(path);
+}
+
+/** Require every authored guide and generated entry point in a publishable Pages artifact. */
+export function requiredDocumentationRoutes(): readonly string[] {
+	return [
+		"docs/index.html",
+		"docs/content.json",
+		"docs/search.json",
+		"docs/reference-cli/index.html",
+		"docs/reference-config/index.html",
+		"docs/reference-typescript-exports/index.html",
+		...GUIDE_SECTIONS.flatMap((section) =>
+			section.pages.map((page) => `docs/guide-${section.id}-${page.slug}/index.html`),
+		),
+	];
 }
 
 function sha256(bytes: Uint8Array): string {
@@ -121,21 +137,92 @@ export async function finalizeUnifiedSite(outputDir: string, web: WebBundleManif
 	if (web.routeMode === "history") await writeFile(join(outputDir, "404.html"), index);
 	await writeFile(join(outputDir, ".nojekyll"), "");
 	const paths = (await filePaths(outputDir)).filter((path) => path !== "site-manifest.json");
-	if (!paths.includes("docs/index.html") || !paths.includes("docs/content.json")) throw new Error("Required Docs output missing");
+	for (const path of requiredDocumentationRoutes()) {
+		if (!paths.includes(path)) throw new Error(`Required Docs route missing: ${path}`);
+	}
 	const files: WebAsset[] = [];
 	for (const path of paths) {
 		const bytes = await regularFile(join(outputDir, path));
 		verifyNoCredentials(path, bytes);
 		files.push({ path, sha256: sha256(bytes) });
 	}
-	await writeFile(join(outputDir, "site-manifest.json"), JSON.stringify({
-		schemaVersion: 1,
-		status: "unpublished-candidate",
-		sourceSha: web.sourceSha,
-		basePath: web.basePath,
-		routeMode: web.routeMode,
-		docsCount,
-		webManifestSha256: sha256(new TextEncoder().encode(JSON.stringify(web))),
-		files,
-	}, null, 2) + "\n");
+	await writeFile(
+		join(outputDir, "site-manifest.json"),
+		`${JSON.stringify(
+			{
+				schemaVersion: 1,
+				status: "unpublished-candidate",
+				productVersion,
+				sourceSha: web.sourceSha,
+				basePath: web.basePath,
+				routeMode: web.routeMode,
+				docsCount,
+				webManifestSha256: sha256(new TextEncoder().encode(JSON.stringify(web))),
+				files,
+			},
+			null,
+			2,
+		)}\n`,
+	);
+}
+
+/** Verify every file after clean extraction; validates manifest integrity without a source checkout. */
+export async function verifyUnifiedSite(
+	outputDir: string,
+	expected: { sourceSha?: string; basePath?: string } = {},
+): Promise<void> {
+	const root = resolve(outputDir);
+	const raw = JSON.parse(await readFile(join(root, "site-manifest.json"), "utf8")) as Record<string, unknown>;
+	if (
+		raw.schemaVersion !== 1 ||
+		raw.status !== "unpublished-candidate" ||
+		typeof raw.sourceSha !== "string" ||
+		!/^[a-f0-9]{40}$/iu.test(raw.sourceSha) ||
+		typeof raw.productVersion !== "string" ||
+		!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(raw.productVersion) ||
+		typeof raw.basePath !== "string" ||
+		raw.basePath !== normalizedBasePath(raw.basePath) ||
+		(raw.routeMode !== "history" && raw.routeMode !== "hash") ||
+		!Array.isArray(raw.files) ||
+		typeof raw.docsCount !== "number" ||
+		raw.docsCount < 17 ||
+		typeof raw.webManifestSha256 !== "string" ||
+		!/^[0-9a-f]{64}$/u.test(raw.webManifestSha256)
+	) {
+		throw new Error("Malformed or incompatible unified-site manifest");
+	}
+	if (expected.sourceSha && expected.sourceSha !== raw.sourceSha) throw new Error("Unified-site source SHA mismatch");
+	if (expected.basePath && normalizedBasePath(expected.basePath) !== raw.basePath)
+		throw new Error("Unified-site base path mismatch");
+	const declared = raw.files as WebAsset[];
+	const names = new Set<string>();
+	for (const asset of declared) {
+		if (
+			typeof asset?.path !== "string" ||
+			!asset.path ||
+			unsafePathCharacter(asset.path) ||
+			asset.path.startsWith("/") ||
+			asset.path !== posix.normalize(asset.path) ||
+			(asset.path !== ".nojekyll" && asset.path.split("/").some((component) => component.startsWith("."))) ||
+			asset.path === "site-manifest.json" ||
+			names.has(asset.path) ||
+			typeof asset.sha256 !== "string" ||
+			!/^[0-9a-f]{64}$/u.test(asset.sha256)
+		) {
+			throw new Error("Unsafe or duplicate site manifest asset");
+		}
+		names.add(asset.path);
+	}
+	for (const path of ["index.html", ".nojekyll", ...requiredDocumentationRoutes()]) {
+		if (!names.has(path)) throw new Error(`Missing required site asset: ${path}`);
+	}
+	if (raw.routeMode === "history" && !names.has("404.html")) throw new Error("Missing history-routing fallback");
+	const existing = await filePaths(root);
+	const expectedPaths = [...names, "site-manifest.json"].sort();
+	if (existing.join("\n") !== expectedPaths.join("\n")) throw new Error("Extracted site has unindexed files");
+	for (const asset of declared) {
+		const bytes = await regularFile(join(root, asset.path));
+		if (sha256(bytes) !== asset.sha256) throw new Error(`Extracted site digest mismatch: ${asset.path}`);
+		verifyNoCredentials(asset.path, bytes);
+	}
 }
