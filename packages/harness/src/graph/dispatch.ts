@@ -29,6 +29,7 @@ export interface DispatchRuntime {
 	onAction?: RunGraphOptions["onAction"];
 	reconcileAction?: RunGraphOptions["reconcileAction"];
 	effects?: RunGraphOptions["effects"];
+	recoverableAutomations?: RunGraphOptions["recoverableAutomations"];
 	/** Observe every declared required external check for the event commit SHA. */
 	verifyChecks?(sha: string): Promise<"required_green" | "failed" | "pending">;
 	verifyPlanningContext?: RunGraphOptions["verifyPlanningContext"];
@@ -115,8 +116,7 @@ export async function resolveRequestRunForPullRequest(runsDir: string, prNumber:
 		const state = JSON.parse(source) as { outputs?: { pr_number?: unknown } };
 		if (state.outputs?.pr_number === prNumber) matches.push(entry.name);
 	}
-	if (matches.length > 1)
-		throw new Error(`PR #${prNumber} is bound to multiple Request runs: ${matches.join(", ")}`);
+	if (matches.length > 1) throw new Error(`PR #${prNumber} is bound to multiple Request runs: ${matches.join(", ")}`);
 	return matches[0];
 }
 
@@ -174,11 +174,10 @@ export async function dispatch(
 			GITHUB_REPOSITORY: process.env.GITHUB_REPOSITORY,
 		};
 		const token = env.GH_TOKEN || env.GITHUB_TOKEN;
-		const source = options?.checkStateSource ??
+		const source =
+			options?.checkStateSource ??
 			(token && env.GITHUB_REPOSITORY ? githubCheckSource(token, env.GITHUB_REPOSITORY) : undefined);
-		if (!source && options?.runtime) {
-			throw new Error("Production graph checks ingress requires authoritative GitHub check-state readback");
-		}
+		if (!source) throw new Error("Checks ingress requires authoritative check-state readback");
 		if (source) {
 			const sha = translated.subject.ref ?? "";
 			if (!/^[0-9a-f]{40}$/iu.test(sha)) {
@@ -189,7 +188,7 @@ export async function dispatch(
 				console.log(JSON.stringify({ type: "none", reason: "required checks pending" }));
 				return;
 			}
-			(translated.event as { type: "checks.completed"; conclusion: string }).conclusion =
+			translated.event.conclusion =
 				gateResult.conclusion === "required_green" ? "required_green" : "failed";
 		}
 	}
