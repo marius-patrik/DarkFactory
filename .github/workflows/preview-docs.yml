@@ -1,4 +1,4 @@
-name: Validate Documentation
+name: Validate Documentation and Unified Site Contract
 
 on:
   pull_request:
@@ -17,13 +17,9 @@ jobs:
     name: validate-docs
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install DarkFactory workspace
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install exact workspace
         run: bun install --frozen-lockfile
 
       - name: Validate documentation projections
