@@ -19,6 +19,25 @@ interface DispatchOptions {
 	runsPath?: string;
 }
 
+/** A graph runtime is composed by the caller; dispatch never invents model or credential adapters. */
+export interface DispatchRuntime {
+	handlers: NodeHandlers;
+	onAction?: RunGraphOptions["onAction"];
+	reconcileAction?: RunGraphOptions["reconcileAction"];
+	effects?: RunGraphOptions["effects"];
+	recoverableAutomations?: RunGraphOptions["recoverableAutomations"];
+	distributedLease?: RunGraphOptions["distributedLease"];
+	/** Observe every declared required external check for the event commit SHA. */
+	verifyChecks?(sha: string): Promise<"required_green" | "failed" | "pending">;
+	verifyPlanningContext?: RunGraphOptions["verifyPlanningContext"];
+}
+
+export interface DispatchRuntimeInput {
+	subject: string;
+	runDir: string;
+	graph: WorkflowGraph;
+}
+
 interface GitHubTokenEnv {
 	GH_TOKEN?: string;
 	GITHUB_TOKEN?: string;
@@ -137,7 +156,65 @@ export async function dispatch(
 	const subject = extractSubject(translated);
 
 	// Load or create RunState
-	const runsDir = opts.runsPath ?? ".agents/runs";
+	const runsDir = opts.runsPath ?? ".darkfactory/runs";
+	if (options?.runtime) {
+		const boundSubject = translated.subject.is_pr
+			? await resolveRequestRunForPullRequest(runsDir, translated.subject.number)
+			: subject;
+		if (!boundSubject) {
+			console.log(
+				JSON.stringify({
+					type: "skip",
+					subject,
+					event: translated.event.type,
+					reason: "no unique originating Request run for PR",
+				}),
+			);
+			return;
+		}
+		const runDir = join(runsDir, boundSubject);
+		const runtime = await options.runtime({ subject: boundSubject, runDir, graph: workflowGraph });
+		if (translated.event.type === "checks.completed") {
+			const ref = translated.subject.ref;
+			if (!ref || !/^[a-f0-9]{40}$/iu.test(ref))
+				throw new Error("Production checks event lacks exact immutable head SHA");
+			if (!runtime.verifyChecks)
+				throw new Error("Production graph execution requires authoritative external check readback");
+			const observed = await runtime.verifyChecks(ref);
+			if (observed === "pending") {
+				console.log(
+					JSON.stringify({ type: "none", subject: boundSubject, reason: "required external checks pending" }),
+				);
+				return;
+			}
+			translated.event.conclusion = observed;
+		}
+		const eventId =
+			options.deliveryId ??
+			createHash("sha256")
+				.update(JSON.stringify([opts.eventName, eventPayload]))
+				.digest("hex");
+		const state = await runGraph(workflowGraph, runDir, runtime.handlers, translated.event, {
+			eventId,
+			...(runtime.effects ? { effects: runtime.effects } : {}),
+			...(runtime.distributedLease ? { distributedLease: runtime.distributedLease } : {}),
+			...(runtime.recoverableAutomations ? { recoverableAutomations: runtime.recoverableAutomations } : {}),
+			...(runtime.verifyPlanningContext ? { verifyPlanningContext: runtime.verifyPlanningContext } : {}),
+			...(runtime.onAction ? { onAction: runtime.onAction } : {}),
+			...(runtime.reconcileAction ? { reconcileAction: runtime.reconcileAction } : {}),
+		});
+		console.log(
+			JSON.stringify({
+				type: "executed",
+				subject: boundSubject,
+				event: translated.event.type,
+				run_id: state.run_id,
+				current_node: state.current_node,
+				quota_blocked: !!state.quota_blocked,
+			}),
+		);
+		return;
+	}
 	const runState = await loadRunState(runsDir, subject, workflowGraph);
 
 	// Plan the action
