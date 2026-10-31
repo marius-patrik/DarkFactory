@@ -340,12 +340,73 @@ export async function runGraph(
 			if (!review) throw new Error(`Missing ${currentNode.approves_review} review state for approval gate`);
 			state.reviews[currentNode.approves_review] = approveReview(review, options.now?.() ?? new Date());
 		}
+		if (
+			!replayPending &&
+			currentNode?.id === "deviation-gate" &&
+			currentNode.kind === "gate" &&
+			action.type === "run" &&
+			isApprovalEvent(current)
+		) {
+			const fingerprint = amendmentProposalFingerprint(state.outputs);
+			if (state.outputs.awaiting_amendment_fingerprint !== fingerprint) {
+				throw new Error("Stale amendment authorization: implementation changed since gate opened");
+			}
+			if (!("actor" in current) || !current.actor.login) throw new Error("Amendment approval has no accountable actor");
+			state.outputs.amendment_authorization = {
+				fingerprint,
+				actor: current.actor.login,
+				approvedAt: (options.now?.() ?? new Date()).toISOString(),
+			};
+		}
+		if (
+			!replayPending &&
+			currentNode?.id === "merge-gate" &&
+			currentNode.kind === "gate" &&
+			action.type === "run" &&
+			isApprovalEvent(current)
+		) {
+			if (!reviewApprovalFresh(state.reviews.planning))
+				throw new Error("Final merge authorization requires fresh approved Planning");
+			if (
+				state.outputs.awaiting_merge_fingerprint !== mergeProposalFingerprint(state.outputs) ||
+				state.outputs.external_checks_head_sha !== state.outputs.commit_sha
+			)
+				throw new Error("Final merge gate changed since required checks and proposal were presented");
+			if (current.type === "review" && (!("ref" in current) || current.ref !== state.outputs.commit_sha))
+				throw new Error("GitHub review approval refers to a stale PR head");
+			if (!("actor" in current) || !current.actor.login) throw new Error("Final approval has no attributable actor");
+			state.outputs.merge_authorization = {
+				fingerprint: mergeProposalFingerprint(state.outputs),
+				prNumber: state.outputs.pr_number,
+				headSha: state.outputs.commit_sha,
+				actor: current.actor.login,
+				approvedAt: (options.now?.() ?? new Date()).toISOString(),
+			};
+		}
 		await record({ type: "action", action });
 		if (action.type === "none") {
 			await save();
 			return state;
 		}
 		if (action.type !== "run") {
+			if (action.type === "gate" && action.node === "deviation-gate") {
+				state.outputs.awaiting_amendment_fingerprint = amendmentProposalFingerprint(state.outputs);
+				delete state.outputs.amendment_authorization;
+			}
+			if (action.type === "gate" && action.node === "merge-gate") {
+				const checked = "ref" in current ? current.ref : undefined;
+				if (
+					typeof checked !== "string" ||
+					checked !== state.outputs.commit_sha ||
+					current.type !== "checks.completed" ||
+					current.conclusion !== "required_green"
+				) {
+					throw new Error("Cannot enter final merge gate without passing external checks for exact implementation SHA");
+				}
+				state.outputs.external_checks_head_sha = checked;
+				state.outputs.awaiting_merge_fingerprint = mergeProposalFingerprint(state.outputs);
+				delete state.outputs.merge_authorization;
+			}
 			state.current_node = action.node;
 			if (action.type === "hint" && !state.hints.includes(action.node)) state.hints.push(action.node);
 			if (action.type === "gate" || action.type === "comment")
