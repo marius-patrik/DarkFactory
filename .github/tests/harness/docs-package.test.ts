@@ -89,10 +89,12 @@ describe("@darkfactory/docs", () => {
 		const graph = compileDocsContentGraph(root, loadDocsConfig(root));
 		expect(graph.pages.map((page) => page.id)).toEqual([
 			"home",
-			"agents-plugins-df-rules-skills-001-test",
-			"agents-adrs-md-adr-0001-test",
+			"darkfactory-plugins-df-rules-skills-001-test",
+			"darkfactory-adrs-md-adr-0001-test",
+			"architecture-decisions",
 		]);
-		expect(graph.pages[0]?.source).toBe(".agents/PRD.md");
+		expect(graph.pages.find((page) => page.id === "architecture-decisions")?.markdown).toContain("ADR-0001");
+		expect(graph.pages[0]?.source).toBe("README.md");
 		expect(graph.workflows).toEqual([{ source: ".github/workflows/ci.yml", name: "CI", jobs: ["test"] }]);
 	});
 
