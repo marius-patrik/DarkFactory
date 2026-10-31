@@ -1,17 +1,29 @@
-name: Deploy Documentation
+name: Publish Verified DarkFactory Web and Documentation
 
+# No ordinary main push or unapproved candidate may overwrite the live Pages site.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      web_build_run_id:
+        description: "Actions run id containing the DF-03 immutable web candidate artifact"
+        type: string
+        required: true
+      candidate_sha:
+        description: "Exact Git commit SHA from approved source/candidate"
+        type: string
+        required: true
+      promote:
+        description: "Explicitly publish the site (only an approved SemVer release tag)"
+        type: boolean
+        default: false
+        required: true
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  actions: read
 
 concurrency:
-  group: pages
+  group: darkfactory-pages-publication
   cancel-in-progress: false
 
 jobs:
