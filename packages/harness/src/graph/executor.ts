@@ -132,6 +132,8 @@ async function runForeach(
 	runDir: string,
 	handlers: NodeHandlers,
 	iteration: number,
+	journal?: FileProductionEffectJournal,
+	signal?: AbortSignal,
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -145,6 +147,7 @@ async function runForeach(
 	let next = 0;
 	const worker = async () => {
 		while (next < items.length) {
+			if (signal?.aborted) throw new Error("Graph fan-out cancelled before next child");
 			const index = next++;
 			const childDir = join(runDir, "children", node.id, String(index));
 			await mkdir(childDir, { recursive: true });
@@ -160,6 +163,8 @@ async function runForeach(
 				outputs: { ...state.outputs, [as]: item },
 				item,
 				iteration,
+				...(signal ? { signal } : {}),
+				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1) } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
 			});
@@ -231,6 +236,50 @@ export async function runGraph(
 	state.iterations ??= {};
 	state.reviews ??= {};
 	const save = () => writeJson(statePath, state);
+	let replayPending: typeof state.pending_node;
+	if (state.pending_node) {
+		const { node, iteration } = state.pending_node;
+		const checkpointPath = join(runDir, "checkpoints", node, `${iteration}.df`);
+		const checkpoint = await readJson<{ node: string; iteration: number; state: RunState; event: GraphEvent }>(
+			checkpointPath,
+		);
+		if (!checkpoint || checkpoint.node !== node || checkpoint.iteration !== iteration) {
+			const candidate = graph.nodes.find((entry) => entry.id === node);
+			if (
+				candidate?.kind !== "automation" ||
+				!options.effects ||
+				!options.recoverableAutomations?.includes(candidate.script) ||
+				!state.pending_node.action ||
+				!state.pending_node.input_event ||
+				state.pending_node.action.nodes[0] !== node ||
+				state.current_node !== node ||
+				state.iterations?.[node] !== iteration ||
+				!ingressId ||
+				state.active_event_id !== ingressId
+			) {
+				throw new Error(
+					`Interrupted node ${node}#${iteration} has no committed result; reconcile effects before retry`,
+				);
+			}
+			replayPending = state.pending_node;
+		} else {
+			Object.assign(state, checkpoint.state);
+			delete state.pending_node;
+			state.recovery_event = checkpoint.event;
+			await save();
+		}
+	}
+	if (state.pending_action) {
+		if (!options.reconcileAction) throw new Error("Interrupted external graph action requires explicit reconciliation");
+		await options.reconcileAction(state.pending_action, state);
+		delete state.pending_action;
+		delete state.recovery_event;
+		delete state.active_event_id;
+		if (ingressId && !state.processed_event_ids.includes(ingressId)) state.processed_event_ids.push(ingressId);
+		await save();
+		return state;
+	}
+	if (ingressId) state.active_event_id = ingressId;
 	await save();
 	await record({ type: "event", event });
 
@@ -287,7 +336,7 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires a fresh approved ${node.requires_review_approval} review`);
 		}
 		if (node.foreach) {
-			current = await runForeach(node, action, state, runDir, handlers, iteration);
+			current = await runForeach(node, action, state, runDir, handlers, iteration, options.effects, options.signal);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
 			const existingReview = reviewConfig ? state.reviews[reviewConfig.subject] : undefined;
