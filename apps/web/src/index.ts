@@ -15,4 +15,7 @@ export {
 	quotaDashboardModels,
 	quotaDashboardProviders,
 } from "./quota";
+export type { WebSiteRuntimeConfig } from "./site-contract.ts";
+
+export { normalizeSiteBasePath, operatorPathFromLocation, operatorStaticRoutes } from "./site-contract.ts";
 export { DarkFactoryShell, Route, type RouteConfig, RouteLink, Router, useRouter } from "./web-shell";
