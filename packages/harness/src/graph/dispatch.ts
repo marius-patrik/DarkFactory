@@ -30,6 +30,7 @@ export interface DispatchRuntime {
 	reconcileAction?: RunGraphOptions["reconcileAction"];
 	effects?: RunGraphOptions["effects"];
 	recoverableAutomations?: RunGraphOptions["recoverableAutomations"];
+	distributedLease?: RunGraphOptions["distributedLease"];
 	/** Observe every declared required external check for the event commit SHA. */
 	verifyChecks?(sha: string): Promise<"required_green" | "failed" | "pending">;
 	verifyPlanningContext?: RunGraphOptions["verifyPlanningContext"];
