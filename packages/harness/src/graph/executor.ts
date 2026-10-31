@@ -51,8 +51,15 @@ export interface NodeHandlers {
 	automation(node: AutomationNode, ctx: NodeContext): Promise<NodeResult>;
 }
 
+/** DF-10 transport must renew its cross-runner lease and reject stale fencing tokens. */
+export interface DistributedGraphLease {
+	withLease<T>(runDir: string, work: (claim: { assertOwned(): Promise<void> }) => Promise<T>): Promise<T>;
+}
+
 /** Options for {@link runGraph}. */
-interface RunGraphOptions {
+export interface RunGraphOptions {
+	/** Cross-runner fence. Without it execution is safe only on one local host. */
+	distributedLease?: DistributedGraphLease;
 	/**
 	 * Receives gate, hint and comment actions (post the comment, move the board card). The run then stops and waits
 	 * for the next external event; a gate is never passed without one.
@@ -65,6 +72,8 @@ interface RunGraphOptions {
 	/** Subject-specific deterministic validation layered onto model findings. */
 	reviewAdapters?: Partial<Record<ReviewSubject, ReviewSubjectAdapter>>;
 }
+
+type InternalRunGraphOptions = RunGraphOptions & { verifyLeaseOwnership?: () => Promise<void> };
 
 async function writeJson(path: string, value: unknown): Promise<void> {
 	const temp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp.df`;
@@ -109,6 +118,31 @@ function isApprovalEvent(event: GraphEvent): boolean {
 	return /^\s*(?:\/df\s+|\/)approve\s*$/u.test(event.body ?? "");
 }
 
+function effectFor(
+	journal: FileProductionEffectJournal | undefined,
+	runId: string,
+	nodeId: string,
+	iteration: number,
+	verifyLeaseOwnership?: () => Promise<void>,
+): NodeContext["effect"] {
+	if (!journal) return undefined;
+	return async (kind, operations, suffix = "") => {
+		await verifyLeaseOwnership?.();
+		const id = productionEffectId(runId, nodeId, iteration, kind, suffix);
+		const record = await runObservedProductionEffect(journal, id, kind, {
+			observe: async () => {
+				await verifyLeaseOwnership?.();
+				return operations.observe(id);
+			},
+			execute: async () => {
+				await verifyLeaseOwnership?.();
+				return operations.execute(id);
+			},
+		});
+		return { value: record.value, evidence: record.evidence };
+	};
+}
+
 async function invoke(handlers: NodeHandlers, node: GraphNode, ctx: NodeContext): Promise<NodeResult> {
 	try {
 		if (node.kind === "agent") return await handlers.agent(node, ctx);
@@ -134,6 +168,7 @@ async function runForeach(
 	iteration: number,
 	journal?: FileProductionEffectJournal,
 	signal?: AbortSignal,
+	verifyLeaseOwnership?: () => Promise<void>,
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -147,6 +182,7 @@ async function runForeach(
 	let next = 0;
 	const worker = async () => {
 		while (next < items.length) {
+			await verifyLeaseOwnership?.();
 			if (signal?.aborted) throw new Error("Graph fan-out cancelled before next child");
 			const index = next++;
 			const childDir = join(runDir, "children", node.id, String(index));
@@ -164,7 +200,7 @@ async function runForeach(
 				item,
 				iteration,
 				...(signal ? { signal } : {}),
-				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1) } : {}),
+				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
 			});
@@ -218,8 +254,9 @@ export async function runGraph(
 	runDir: string,
 	handlers: NodeHandlers,
 	event: GraphEvent,
-	options: RunGraphOptions = {},
+	options: InternalRunGraphOptions = {},
 ): Promise<RunState> {
+	await options.verifyLeaseOwnership?.();
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
 	const eventsPath = join(runDir, "events.df");
@@ -270,6 +307,7 @@ export async function runGraph(
 		}
 	}
 	if (state.pending_action) {
+		await options.verifyLeaseOwnership?.();
 		if (!options.reconcileAction) throw new Error("Interrupted external graph action requires explicit reconciliation");
 		await options.reconcileAction(state.pending_action, state);
 		delete state.pending_action;
@@ -287,6 +325,8 @@ export async function runGraph(
 	let steps = 0;
 	let current: GraphEvent = event;
 	for (;;) {
+		await options.verifyLeaseOwnership?.();
+		if (options.signal?.aborted) throw new Error("Graph run cancelled before next transition");
 		refreshReviewContexts(graph, state);
 		const currentNode = graph.nodes.find((node) => node.id === state.current_node);
 		const action = plan(graph, current, state);
@@ -312,6 +352,7 @@ export async function runGraph(
 				state.blocked_since ??= (options.now?.() ?? new Date()).toISOString();
 			if (action.type === "comment" && /quota/iu.test(action.message)) state.quota_blocked = true;
 			await save();
+			await options.verifyLeaseOwnership?.();
 			await options.onAction?.(action, state);
 			return state;
 		}
@@ -336,7 +377,17 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires a fresh approved ${node.requires_review_approval} review`);
 		}
 		if (node.foreach) {
-			current = await runForeach(node, action, state, runDir, handlers, iteration, options.effects, options.signal);
+			current = await runForeach(
+				node,
+				action,
+				state,
+				runDir,
+				handlers,
+				iteration,
+				options.effects,
+				options.signal,
+				options.verifyLeaseOwnership,
+			);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
 			const existingReview = reviewConfig ? state.reviews[reviewConfig.subject] : undefined;
@@ -348,6 +399,10 @@ export async function runGraph(
 				runDir,
 				outputs: state.outputs,
 				iteration,
+				...(options.effects
+					? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
+					: {}),
+				...(options.signal ? { signal: options.signal } : {}),
 				...(existingReview ? { review: existingReview } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
@@ -388,4 +443,23 @@ export async function runGraph(
 		await save();
 		await record({ type: "event", event: current });
 	}
+}
+
+/** The canonical graph executor, with optional cross-runner fencing. */
+export async function runGraph(
+	graph: WorkflowGraph,
+	runDir: string,
+	handlers: NodeHandlers,
+	event: GraphEvent,
+	options: RunGraphOptions = {},
+): Promise<RunState> {
+	await mkdir(runDir, { recursive: true });
+	const locallyLocked = (verifyLeaseOwnership?: () => Promise<void>) =>
+		withGraphFileLock(join(runDir, "locks"), "run", () =>
+			runGraphUnlocked(graph, runDir, handlers, event, { ...options, verifyLeaseOwnership }),
+		);
+	if (options.distributedLease) {
+		return options.distributedLease.withLease(runDir, (claim) => locallyLocked(() => claim.assertOwned()));
+	}
+	return locallyLocked();
 }
