@@ -21,7 +21,7 @@ function graph(): DocsContentGraph {
 					"---\nid: DF-RULE-001\ntitle: Test\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Test\n\n## Requirement\n\nTest.\n\n## Rationale\n\nTest.\n\n## Enforcement\n\nTest.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nTest.\n",
 			},
 			{
-				id: "darkfactory-adrs-md-adr-0001-test",
+				id: "notes-adr-0001",
 				kind: "adr",
 				title: "ADR-0001 — Test",
 				source: ".agents/ADRs.md",
@@ -53,12 +53,11 @@ function writeCurrentAliases(repoRoot: string): void {
 }
 
 describe("current documentation truth", () => {
-	test("accepts the canonical documentation layout", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot);
-			expect(currentDocumentationFindings(repoRoot, content)).toEqual([]);
-			expect(() => assertCurrentDocumentation(repoRoot, content)).not.toThrow();
+	test("accepts real notes directory and a single canonical ADR source", () => {
+		withRepo((root) => {
+			writeCanonical(root);
+			expect(currentDocumentationFindings(root, graph())).toEqual([]);
+			expect(() => assertCurrentDocumentation(root, graph())).not.toThrow();
 		});
 	});
 
@@ -119,16 +118,24 @@ describe("current documentation truth", () => {
 		});
 	});
 
-	test("removes a broken old alias without weakening current validation", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot);
-			symlinkSync("../missing.md", join(repoRoot, ".agents", "CLAUDE.md"));
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: ".agents/CLAUDE.md",
-				message: "retired documentation surface must not exist",
-			});
-			unlinkSync(join(repoRoot, ".agents", "CLAUDE.md"));
+	test("continues to reject retired agent and documentation paths", () => {
+		withRepo((root) => {
+			writeCanonical(root);
+			const paths = [
+				"AGENTS.md", "CLAUDE.md", "PLAN.md", "PRD.md", "docs.df",
+				".darkfactory/docs.df", ".agents/docs.df", "tsconfig.docs.json",
+				".agents/README.md", ".agents/CLAUDE.md", ".darkfactory/notes",
+				".darkfactory/adr", ".agents/adr", "harness/README.md",
+			];
+			for (const path of paths) {
+				const absolute = join(root, path);
+				mkdirSync(join(absolute, ".."), { recursive: true });
+				writeFileSync(absolute, "retired\n");
+			}
+			const findings = currentDocumentationFindings(root, graph());
+			for (const path of paths) {
+				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });
+			}
 		});
 	});
 });

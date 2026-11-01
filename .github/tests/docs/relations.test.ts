@@ -48,7 +48,7 @@ function adr(id: string, related: string): DocsPage {
 		id: id.toLowerCase(),
 		kind: "adr",
 		title: `${id} — Test decision`,
-		source: `.agents/adr/${number}-test.md`,
+		source: `.agents/notes/ADRs.md`,
 		markdown: `# ${id} — Test decision
 
 **Status**: Accepted
