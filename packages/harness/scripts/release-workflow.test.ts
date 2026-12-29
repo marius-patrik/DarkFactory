@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-	RELEASE_TARGETS,
-	releaseAssetName,
-	releaseBuildMatrix,
-	requireReleaseTarget,
-} from "../../../../packages/harness/scripts/release-targets.ts";
+import { RELEASE_TARGETS, releaseAssetName, releaseBuildMatrix, requireReleaseTarget } from "./release-targets.ts";
 
 /**
  * The release workflow is the only thing that decides what a `df` user can download, so its shape
@@ -15,7 +10,7 @@ import {
  * build matrix is derived from the target table rather than written out again, so a target cannot
  * be added to one and forgotten in the other.
  */
-const workflowPath = join(import.meta.dir, "..", "..", "..", "..", ".github", "workflows", "release.yml");
+const workflowPath = join(import.meta.dir, "..", "..", "..", ".github", "workflows", "release.yml");
 const source = await readFile(workflowPath, "utf8");
 interface WorkflowStep {
 	name: string;
@@ -177,11 +172,10 @@ describe("release workflow", () => {
 		expect(list?.run ?? "").toContain("! -name '*.sha256'");
 	});
 
-	test("resolves release notes and assets without recording a version file", () => {
+	test("still resolves the notes, the project assets and the version record through the pipeline", () => {
 		expect(source).toContain("--notes-out");
 		expect(source).toContain("collectAssets");
-		expect(source).not.toContain("--record-version");
-		expect(source).not.toContain("Record the released version");
+		expect(source).toContain("--record-version");
 		// All three run through the one release entry point, invoked from the tree rather than from a
 		// script directory that no longer exists.
 		expect(source).toContain("packages/harness/src/release/cli.ts");
@@ -200,7 +194,7 @@ describe("release workflow", () => {
 });
 
 describe("source-free candidate gate", () => {
-	const candidatePath = join(import.meta.dir, "..", "..", "..", "..", ".github", "workflows", "candidate-release.yml");
+	const candidatePath = join(import.meta.dir, "..", "..", "..", ".github", "workflows", "candidate-release.yml");
 
 	test("executes for every final PR and merge queue revision without path-filter omissions", async () => {
 		const doc = Bun.YAML.parse(await readFile(candidatePath, "utf8")) as {
