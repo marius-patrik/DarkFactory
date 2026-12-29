@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GraphValidationError, validateGraph } from "@darkfactory/core/graph";
+import { GraphValidationError, validateGraph } from "../../src/graph/index.ts";
 import graph from "../../assets/graph.darkfactory.json";
 
 function invalid(change: (value: any) => void): string[] {

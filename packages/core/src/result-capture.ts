@@ -27,7 +27,7 @@ interface CommitIdentityData {
 }
 
 /** Workspace operations used by captureCodeResult. */
-interface CodeWorkspaceOperations {
+export interface CodeWorkspaceOperations {
 	changedFiles(worktree: string): Promise<string[]>;
 	scopeCheck?(
 		worktree: string,

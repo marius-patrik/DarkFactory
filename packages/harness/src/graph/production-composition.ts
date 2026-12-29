@@ -6,8 +6,8 @@ import type {
 	ProductionGitHubEffects,
 	ProductionGraphEffects,
 	ProductionRepositoryEffects,
-} from "@darkfactory/core/graph";
-import type { PlanningContextPacket } from "@darkfactory/protocol/planning";
+} from "./index.ts";
+import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { GitHubRepository } from "../github/repository.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
 import { type CommitIdentity, commitChunk } from "../workspace/commitChunk.ts";

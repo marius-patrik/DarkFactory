@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
-import type { CheckStateSource, NodeHandlers } from "@darkfactory/core/graph";
+import type { CheckStateSource, NodeHandlers } from "../../src/graph/index.ts";
 import { dispatch } from "../../src/graph/dispatch.ts";
 
 const tmpDir = path.join(__dirname, "tmp");

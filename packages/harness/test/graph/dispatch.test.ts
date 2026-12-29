@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { NodeHandlers } from "@darkfactory/core/graph";
+import type { NodeHandlers } from "../../src/graph/index.ts";
 
 describe("dispatch", () => {
 	let tmpDir!: string;

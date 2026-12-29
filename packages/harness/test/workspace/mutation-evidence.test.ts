@@ -5,7 +5,7 @@ import {
 	type MutationEvidence,
 	mutationClaimSchema,
 	validateMutationClaims,
-} from "@darkfactory/core/mutation-evidence";
+} from "../../../core/src/mutation-evidence.ts";
 
 describe("mutation-evidence: typed claims and exact target validation", () => {
 	test("rejects all mutation claims when run has no write path", () => {

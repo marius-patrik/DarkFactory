@@ -1,21 +1,18 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
-import {
-	createProductionActionHandler,
-	createProductionHandlers,
-	FileProductionEffectJournal,
-	type GraphEvent,
-	type ProductionModelEffects,
-	type RunState,
-	runGraph,
-} from "@darkfactory/core/graph";
-import type { PlanningContextPacket } from "@darkfactory/protocol/planning";
+import { FileProductionEffectJournal } from "./effect-journal.ts";
+import { runGraph } from "./executor.ts";
+import { createProductionActionHandler, createProductionHandlers, type ProductionModelEffects } from "./production-handlers.ts";
+import type { GraphEvent, RunState, WorkflowGraph } from "./types.ts";
+import type { NodeHandlers } from "./executor.ts";
+import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { Candidate } from "../failover.ts";
 import type { GitHubRepository } from "../github/repository.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
-import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
+/** Input used to build a subject-scoped dispatch runtime. */
+export interface DispatchRuntimeInput { subject: string; runDir: string; graph: WorkflowGraph; }
+/** Handlers and action hook for one dispatch runtime. */
+export interface DispatchRuntime { handlers: NodeHandlers; onAction?: (action: unknown) => Promise<void> | void; }
 import { createProductionGraphEffects } from "./production-composition.ts";
 
 function requestAcceptanceCriteria(body: string): string[] {

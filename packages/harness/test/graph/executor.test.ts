@@ -11,8 +11,8 @@ import type {
 	GraphNode,
 	RunState,
 	WorkflowGraph,
-} from "@darkfactory/core/graph";
-import { type NodeContext, type NodeHandlers, type NodeResult, runGraph } from "@darkfactory/core/graph";
+} from "../../src/graph/index.ts";
+import { type NodeContext, type NodeHandlers, type NodeResult, runGraph } from "../../src/graph/index.ts";
 
 const roots: string[] = [];
 afterEach(() => {

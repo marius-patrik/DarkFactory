@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type GraphEvent, type PlanAction, plan, type RunState, validateGraph } from "@darkfactory/core/graph";
+import { type GraphEvent, type PlanAction, plan, type RunState, validateGraph } from "../../src/graph/index.ts";
 import graphJson from "../../assets/graph.darkfactory.json";
 
 const graph = validateGraph(graphJson);

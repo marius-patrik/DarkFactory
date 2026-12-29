@@ -184,7 +184,7 @@ export function productionEffectId(
 	suffix = "",
 ): string {
 	return createHash("sha256")
-		.update(JSON.stringify([ctx.runId, ctx.eventId ?? "internal", nodeId, ctx.iteration, kind, suffix]))
+		.update(JSON.stringify([(ctx.runId ?? "internal"), ctx.eventId ?? "internal", nodeId, ctx.iteration, kind, suffix]))
 		.digest("hex");
 }
 
@@ -261,9 +261,9 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 					const branch =
 						typeof ctx.outputs.branch === "string"
 							? ctx.outputs.branch
-							: `feat/${node.id}-${createHash("sha256").update(ctx.runId).digest("hex").slice(0, 12)}`;
+							: `feat/${node.id}-${createHash("sha256").update((ctx.runId ?? "internal")).digest("hex").slice(0, 12)}`;
 					const worktree = await effect(ctx, node.id, "worktree.ensure", (effectId) =>
-						effects.repository.ensureWorktree({ effectId, branch, base: base.defaultBranch, runId: ctx.runId }),
+						effects.repository.ensureWorktree({ effectId, branch, base: base.defaultBranch, runId: (ctx.runId ?? "internal") }),
 					);
 					let prompt = node.prompt ?? `Execute code changes for ${node.id}`;
 					if (ctx.feedback) prompt += `\n\nFeedback from previous review/gate:\n${ctx.feedback}`;
@@ -477,7 +477,7 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 						if (!branch) throw new Error("branch-update requires an observed delivery branch");
 						const base = await effects.repository.observeBase();
 						const updated = await effect(ctx, node.id, "git.branch.update", (effectId) =>
-							effects.repository.updateBranch({ effectId, branch, base: base.defaultBranch, runId: ctx.runId }),
+							effects.repository.updateBranch({ effectId, branch, base: base.defaultBranch, runId: (ctx.runId ?? "internal") }),
 						);
 						if (updated.value.status === "conflict") {
 							return {
@@ -503,7 +503,7 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 
 					case "quota-resume": {
 						const resumed = await effect(ctx, node.id, "quota.resume", (effectId) =>
-							effects.automation.quotaResume({ effectId, runId: ctx.runId }),
+							effects.automation.quotaResume({ effectId, runId: (ctx.runId ?? "internal") }),
 						);
 						return {
 							outcome: "success",
@@ -516,7 +516,7 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 
 					case "board-sync": {
 						const synced = await effect(ctx, node.id, "board.sync", (effectId) =>
-							effects.automation.boardSync({ effectId, runId: ctx.runId }),
+							effects.automation.boardSync({ effectId, runId: (ctx.runId ?? "internal") }),
 						);
 						return { outcome: "success", outputs: { board_sync_run_id: synced.value.workflowRunId } };
 					}
