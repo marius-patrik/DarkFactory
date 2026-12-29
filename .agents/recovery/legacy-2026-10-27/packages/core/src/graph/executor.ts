@@ -193,16 +193,22 @@ async function runForeach(
 				continue;
 			}
 			const item = items[index];
-			const result = await invoke(handlers, node, {
-				runDir: childDir,
-				runId: `${state.run_id}/${node.id}/${index}`,
-				outputs: { ...state.outputs, [as]: item },
-				item,
-				iteration,
-				...(eventId ? { eventId } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, capabilityGraph, capabilityRuntime);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir: childDir,
+					runId: `${state.run_id}/${node.id}/${index}`,
+					outputs: { ...state.outputs, [as]: item },
+					item,
+					iteration,
+					...(eventId ? { eventId } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				capabilityGraph,
+				capabilityRuntime,
+			);
 			await writeJson(resultPath, result);
 			await appendFile(
 				join(childDir, "events.df"),
@@ -283,7 +289,8 @@ export async function runGraph(
 		delete state.resume_event;
 		delete state.active_event_id;
 		delete state.pending_action;
-		if (ingressEventId && !state.processed_events!.includes(ingressEventId)) state.processed_events!.push(ingressEventId);
+		if (ingressEventId && !state.processed_events!.includes(ingressEventId))
+			state.processed_events!.push(ingressEventId);
 		await save();
 		return state;
 	};
@@ -297,7 +304,8 @@ export async function runGraph(
 
 	const maxSteps = options.maxSteps ?? 1000;
 	let steps = 0;
-	let current: GraphEvent = ingressEventId && state.resume_event?.event_id === ingressEventId ? state.resume_event : event;
+	let current: GraphEvent =
+		ingressEventId && state.resume_event?.event_id === ingressEventId ? state.resume_event : event;
 	for (;;) {
 		refreshReviewContexts(graph, state);
 		const currentNode = graph.nodes.find((node) => node.id === state.current_node);
@@ -365,16 +373,22 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires review context ${reviewConfig.context}`);
 			if (reviewConfig?.phase === "fix" && existingReview?.findings.length === 0 && !action.feedback)
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
-			const result = await invoke(handlers, node, {
-				runDir,
-				runId: state.run_id,
-				outputs: state.outputs,
-				iteration,
-				...(ingressEventId ? { eventId: ingressEventId } : {}),
-				...(existingReview ? { review: existingReview } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options.capabilityGraph, options.capabilityRuntime);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir,
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration,
+					...(ingressEventId ? { eventId: ingressEventId } : {}),
+					...(existingReview ? { review: existingReview } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options.capabilityGraph,
+				options.capabilityRuntime,
+			);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -407,7 +421,9 @@ export async function runGraph(
 			state.outputs = { ...state.outputs, ...result.outputs };
 			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
 				state.checkpoints ??= [];
-				const existing = state.checkpoints.find((checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id);
+				const existing = state.checkpoints.find(
+					(checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id,
+				);
 				if (existing) existing.eligible = false;
 				else state.checkpoints.push({ run_id: state.run_id, node: node.id, eligible: false });
 			}
@@ -415,7 +431,13 @@ export async function runGraph(
 				state.checkpoints = [];
 			}
 			refreshReviewContexts(graph, state);
-			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs, ...(ingressEventId ? { event_id: ingressEventId } : {}) };
+			current = {
+				type: "node.completed",
+				node: node.id,
+				outcome: result.outcome,
+				outputs: result.outputs,
+				...(ingressEventId ? { event_id: ingressEventId } : {}),
+			};
 		}
 		state.resume_event = current;
 		await save();

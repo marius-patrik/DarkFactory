@@ -254,3 +254,17 @@ This bridge is an isolated, auditable two-parent merge designed to inspect recov
 4. Repository-owned tests must reside only in `.github/tests/`, not under historical `harness/test` or `packages/*/test`.
 5. No discarded legacy behavior may be declared superseded without call-site and behavioral evidence.
 6. This bridge itself is not a candidate for direct merge into protected `main` or the canonical release branch.
+
+## Update 2026-12-29: merged restructured main
+
+Merged main `d1b9a21deee5de72fd8301028498e18bbcd9d04e` into this branch (old head
+`4fcd8ffc10f8c715531708fc4bba05c3c0d0a8ab`; a true rebase of 1977 commits with a
+two-parent merge head is infeasible without rewriting legacy history). Trial merge:
+76 conflicts, resolved canonical-main-wins per the tree policy above. The 28 retained
+candidate files are now inert under `.agents/recovery/legacy-2026-10-27/` mirroring
+their original paths: at their original locations they broke typecheck (legacy
+`@darkfactory/protocol/*` imports), formatting, and repository-root/documentation
+guards on restructured main. They remain un-wired historical source for manual porting,
+not production code. Recovery-side duplicates (`.github/tests`, `.darkfactory`,
+`scripts`, `packages/cli`, `packages/web`, `VERSION`, `docker`) were dropped
+as superseded by main's layout and remain reachable via the merge's first parent.

@@ -4,10 +4,7 @@ import { alignmentResultSchema, reviewResultSchema } from "@darkfactory/protocol
 import type { AgentNode, AutomationNode, PlanAction, RunState } from "@darkfactory/protocol/workflow";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { z } from "zod";
-import {
-	captureCodeResult,
-	type CodeWorkspaceOperations,
-} from "../result-capture.ts";
+import { captureCodeResult, type CodeWorkspaceOperations } from "../result-capture.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import { contextFingerprint } from "./review-loop.ts";
 
@@ -116,10 +113,7 @@ export interface ProductionGitHubEffects {
 
 /** Non-GitHub deterministic automation effects in the shipped graph. */
 export interface ProductionAutomationEffects {
-	boardSync(input: {
-		effectId: string;
-		runId: string;
-	}): Promise<ObservedProductionEffect<{ workflowRunId: number }>>;
+	boardSync(input: { effectId: string; runId: string }): Promise<ObservedProductionEffect<{ workflowRunId: number }>>;
 	quotaResume(input: {
 		effectId: string;
 		runId: string;
@@ -151,12 +145,7 @@ export interface ProductionModelEffects {
 			nodeId: string;
 		},
 	): Promise<AssistantMessage>;
-	extractJudgement<T>(input: {
-		answer: string;
-		schema: z.ZodType<T>;
-		nodeId: string;
-		ctx: NodeContext;
-	}): Promise<T>;
+	extractJudgement<T>(input: { answer: string; schema: z.ZodType<T>; nodeId: string; ctx: NodeContext }): Promise<T>;
 }
 
 /** Routed model failure that records the exact candidate blocked by quota/capacity state. */
@@ -228,7 +217,9 @@ function stringArray(value: unknown): string[] {
 }
 
 function numberArray(value: unknown): number[] {
-	return Array.isArray(value) ? value.filter((item): item is number => typeof item === "number" && Number.isInteger(item)) : [];
+	return Array.isArray(value)
+		? value.filter((item): item is number => typeof item === "number" && Number.isInteger(item))
+		: [];
 }
 
 function planningScope(outputs: Record<string, unknown>): string[] | undefined {
@@ -397,10 +388,10 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 							node.id === "planning-review"
 								? { planning_findings: extracted.findings, planning_review_clean: extracted.clean }
 								: {
-									review_findings: extracted.findings,
-									review_clean: extracted.clean,
-									deviation_detected: extracted.deviation_detected ?? false,
-								},
+										review_findings: extracted.findings,
+										review_clean: extracted.clean,
+										deviation_detected: extracted.deviation_detected ?? false,
+									},
 					};
 				}
 
@@ -427,7 +418,8 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 				if (error instanceof ProductionQuotaExhaustedError) {
 					return { outcome: "quota_exhausted", outputs: { error: message, quota_candidate: error.candidate } };
 				}
-				if (/quota|rate_limited|429/iu.test(message)) return { outcome: "quota_exhausted", outputs: { error: message } };
+				if (/quota|rate_limited|429/iu.test(message))
+					return { outcome: "quota_exhausted", outputs: { error: message } };
 				return { outcome: "failure", outputs: { error: message } };
 			}
 		},
@@ -497,7 +489,8 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 								expectedSha: updated.value.headSha,
 							}),
 						);
-						if (pushed.value.sha !== updated.value.headSha) throw new Error("branch-update push evidence does not match updated HEAD");
+						if (pushed.value.sha !== updated.value.headSha)
+							throw new Error("branch-update push evidence does not match updated HEAD");
 						return { outcome: "success", outputs: { updated: true, branch, commit_sha: pushed.value.sha } };
 					}
 
@@ -542,7 +535,9 @@ export function createProductionActionHandler(options: {
 	return async (action, state) => {
 		const eventId = state.active_event_id ?? "internal";
 		const effectId = (kind: string, suffix = "") =>
-			createHash("sha256").update(JSON.stringify([state.run_id, eventId, action.node, kind, suffix])).digest("hex");
+			createHash("sha256")
+				.update(JSON.stringify([state.run_id, eventId, action.node, kind, suffix]))
+				.digest("hex");
 
 		if (action.type === "gate") {
 			await options.onGate?.(action.node, state);

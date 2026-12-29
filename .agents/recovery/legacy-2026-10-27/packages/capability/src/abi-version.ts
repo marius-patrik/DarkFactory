@@ -6,7 +6,9 @@ export class CapabilityAbiError extends Error {
 		readonly capabilityId: string,
 		readonly requestedAbi: string,
 	) {
-		super(`Capability ${capabilityId} requires unsupported ABI ${requestedAbi}; supported ABI is ${CAPABILITY_ABI_VERSION}`);
+		super(
+			`Capability ${capabilityId} requires unsupported ABI ${requestedAbi}; supported ABI is ${CAPABILITY_ABI_VERSION}`,
+		);
 		this.name = "CapabilityAbiError";
 	}
 }

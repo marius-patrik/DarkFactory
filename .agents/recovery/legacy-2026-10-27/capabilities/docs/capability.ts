@@ -1,8 +1,4 @@
-import {
-	CAPABILITY_ABI_VERSION,
-	type CapabilityPackageContext,
-	defineCapability,
-} from "@darkfactory/capability";
+import { CAPABILITY_ABI_VERSION, type CapabilityPackageContext, defineCapability } from "@darkfactory/capability";
 
 function nodeDocsMetadata(pkg: CapabilityPackageContext): Readonly<Record<string, unknown>> | undefined {
 	if (pkg.apiEntryPoints.length === 0) return undefined;
