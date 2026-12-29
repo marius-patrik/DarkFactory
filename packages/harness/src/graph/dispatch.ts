@@ -195,7 +195,7 @@ export async function dispatch(
 	// Print the output
 	console.log(JSON.stringify(output));
 
-	await saveRunState(runsDir, subject, runState);
+	if (!(options?.createRuntime && action.type === "run")) await saveRunState(runsDir, subject, runState);
 	if (options?.createRuntime && action.type === "run") {
 		const runDir = join(runsDir, subject);
 		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
