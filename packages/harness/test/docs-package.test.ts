@@ -89,8 +89,8 @@ describe("@darkfactory/docs", () => {
 		const graph = compileDocsContentGraph(root, loadDocsConfig(root));
 		expect(graph.pages.map((page) => page.id)).toEqual([
 			"home",
-			"darkfactory-plugins-df-rules-skills-001-test",
-			"darkfactory-adrs-md-adr-0001-test",
+			"agents-plugins-df-rules-skills-001-test",
+			"agents-adrs-md-adr-0001-test",
 		]);
 		expect(graph.pages[0]?.source).toBe(".agents/PRD.md");
 		expect(graph.workflows).toEqual([{ source: ".github/workflows/ci.yml", name: "CI", jobs: ["test"] }]);
@@ -126,7 +126,7 @@ describe("@darkfactory/docs", () => {
 		expect(await readFile(join(site, "index.html"), "utf8")).toContain("See");
 		const apiPage = await readFile(join(site, "api", "index.html"), "utf8");
 		expect(apiPage).toContain("FixtureApi");
-		expect(apiPage).toContain('href="../darkfactory-plugins-df-rules-skills-001-test/"');
+		expect(apiPage).toContain('href="../agents-plugins-df-rules-skills-001-test/"');
 		expect(JSON.parse(await readFile(join(site, "content.json"), "utf8")).api.name).toBe("Fixture API");
 	});
 });

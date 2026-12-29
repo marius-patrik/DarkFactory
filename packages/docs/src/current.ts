@@ -30,9 +30,8 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	// The notes tree is retired. It held a symlink to the README, which is what the root already is,
 	// so a file reintroduced there is content nothing reads.
 	join(".agents", "notes"),
-	join(darkFactoryDirectory(), "notes"),
 	// The records live in one document now, so the per-decision directory is a retired surface too.
-	join(darkFactoryDirectory(), "adr"),
+	join(".agents", "adr"),
 	"_notes",
 	"_rules",
 ] as const;

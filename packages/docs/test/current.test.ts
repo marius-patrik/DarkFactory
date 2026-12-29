@@ -42,7 +42,7 @@ function withRepo(run: (repoRoot: string) => void): void {
 	}
 }
 
-function writeCurrentAliases(repoRoot: string, omit?: string): void {
+function writeCurrentAliases(repoRoot: string): void {
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
 	// The root README is the canonical product document itself, so the fixture lays down a real file
 	// there rather than a projection.
@@ -61,7 +61,6 @@ describe("current documentation truth", () => {
 			expect(() => assertCurrentDocumentation(repoRoot, content)).not.toThrow();
 		});
 	});
-
 
 	test("fails when a retired documentation surface returns", () => {
 		withRepo((repoRoot) => {
