@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { WebBundleManifest } from "../../../packages/web/src/site-contract.ts";
+import type { WebBundleManifest } from "../../../apps/web/src/site-contract.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 const tmp = mkdtempSync(join(tmpdir(), "df-web-site-"));
@@ -26,7 +26,7 @@ test("real Web bundle and DF-04 site accept identical source SHA, routes and ass
 	const dist = join(tmp, "dist");
 	const site = join(tmp, "site");
 	const sourceSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-	run(["packages/web/scripts/build.ts", dist], {
+	run(["apps/web/scripts/build.ts", dist], {
 		DF_WEB_BASE_PATH: "/DarkFactory/",
 		DF_WEB_REPOSITORY: "marius-patrik/DarkFactory",
 	});
@@ -44,7 +44,7 @@ test("real Web bundle and DF-04 site accept identical source SHA, routes and ass
 	expect(manifest.assets.some((a) => a.path === "app.js")).toBe(true);
 	const config = JSON.parse(readFileSync(join(dist, "darkfactory-web.json"), "utf8")) as { docsContentUrl: string };
 	expect(config.docsContentUrl).toBe("./docs/content.json");
-	run(["scripts/build-docs.ts", "--web-dist", dist, "--base-path", "/DarkFactory/", "--out", site]);
+	run([".dev/scripts/build-docs.ts", "--web-dist", dist, "--base-path", "/DarkFactory/", "--out", site]);
 	expect(existsSync(join(site, "docs/content.json"))).toBe(true);
 	expect(existsSync(join(site, "docs/index.html"))).toBe(true);
 	const final = JSON.parse(readFileSync(join(site, "site-manifest.json"), "utf8")) as {
