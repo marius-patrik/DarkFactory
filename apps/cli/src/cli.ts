@@ -30,10 +30,10 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "./ci.ts";
+import { runCiCli } from "../../harness/src/ci/cli.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
-import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
-import { failureActionForConclusion, reportFailure, resolveFailure } from "../../../packages/harness/src/ci/report-failure.ts";
+import { applyLicence } from "../../harness/src/ci/licensing.ts";
+import { failureActionForConclusion, reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+import { GitHubClient } from "../../harness/src/github/client.ts";
+import { GitHubRepository } from "../../harness/src/github/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -116,7 +116,7 @@ function usage(): string {
 		"  df logout <provider> --account <label>",
 		"  df ask --chain <provider/model[@account]>,... [--json] <prompt>",
 		"  df doctor [identities] [--config <path>] [--manifest <path>] [--repo <path>]",
-		"  df plugin <list|describe|validate> [options]   # agent plugins in .agents/plugins/",
+		"  df plugin <list|describe|validate> [options]   # agent plugins in .darkfactory/plugins/",
 		"  df ci <install|update|status|runs|logs|rerun|protect|doctor> [options]",
 		"  df graph validate [path]",
 		"  df graph plan --event <file> --state <file> [--graph <path>]",
@@ -356,7 +356,7 @@ async function modelsCommand(
 		const capturingCatalog = {
 			get: async (providerId: string, options?: { account?: string; refresh?: boolean }) => {
 				const result = await catalog.get(providerId, { ...(options ?? {}), refresh: options?.refresh ?? refresh });
-				sources.set(`${providerId}\^@${options?.account ?? ""}`, result.source);
+				sources.set(`${providerId}\u0000${options?.account ?? ""}`, result.source);
 				return result;
 			},
 		} as ModelCatalog;
@@ -371,7 +371,7 @@ async function modelsCommand(
 			const account = resolveAccount(provider.id);
 			try {
 				const { usable, stale, excluded } = await poller.poll(provider.id, account);
-				const source = sources.get(`${provider.id}\^@${account}`) ?? "live";
+				const source = sources.get(`${provider.id}\u0000${account}`) ?? "live";
 				if (usableFlag) {
 					for (const model of usable)
 						rows.push({ provider: provider.id, model: model.id, account, source, reason: "" });
@@ -1137,7 +1137,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../../packages/harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1420,8 +1420,6 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
-	const readToken = process.env.ACTIONS_READ_TOKEN;
-	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);

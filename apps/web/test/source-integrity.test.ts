@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { normalizeSiteBasePath, validateWebConfig } from "../../../apps/web/src/site-contract.ts";
+import { normalizeSiteBasePath, validateWebConfig } from "../src/site-contract.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 test("all DF-03 transferred sources are complete, not 1506-byte marker blobs", () => {

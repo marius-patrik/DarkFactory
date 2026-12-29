@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { WebBundleManifest } from "../../../apps/web/src/site-contract.ts";
+import type { WebBundleManifest } from "../src/site-contract.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 const tmp = mkdtempSync(join(tmpdir(), "df-web-site-"));
