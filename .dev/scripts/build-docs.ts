@@ -12,7 +12,7 @@ const repoRoot = resolve(option("--repo-root") ?? process.cwd());
 const outputDir = resolve(option("--out") ?? join(repoRoot, "site"));
 const check = process.argv.includes("--check");
 const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
-	capabilitiesRoot: resolve(import.meta.dir, "..", "..", ".agents", "plugins"),
+	capabilitiesRoot: resolve(import.meta.dir, "..", ".darkfactory", "plugins"),
 });
 
 if (check) {
@@ -23,7 +23,7 @@ if (check) {
 
 await renderDocsSite(graph, outputDir);
 await mkdir(join(repoRoot, ".agents", "generated"), { recursive: true });
-await writeFile(join(repoRoot, ".agents", "generated", "docs.json"), JSON.stringify(graph, null, 2) + "\n");
+await writeFile(join(repoRoot, ".darkfactory", "generated", "docs.json"), JSON.stringify(graph, null, 2) + "\n");
 
 console.log(
 	`Built ${graph.pages.length} documentation pages${graph.api ? " plus API reference" : ""} into ${outputDir}`,
