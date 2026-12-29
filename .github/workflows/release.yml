@@ -171,7 +171,7 @@ jobs:
         # reported `warranted=true` — and then nothing was resolved, `notes.md` was never written, and
         # the run died on `No files were found with the provided path: .../notes.md`.
         #
-        # Manual mode also honours an explicit version request. Any mode
+        # `manual` mode hid this: it resolves from `VERSION` and never consults the request. Any mode
         # that does consult it — `zerover` among them — lost the request on the way through.
         env:
           REQUESTED_BUMP: ${{ inputs.bump }}
@@ -453,8 +453,14 @@ jobs:
             --digest="$DF_EVIDENCE_SHA256"
 
       - name: Mint an installation token for the App
-        # Prefer the App installation credential for publishing tags and releases.
-        # The repository GITHUB_TOKEN remains a fallback if the App key is unavailable.
+        # `GITHUB_TOKEN` cannot open a pull request: GitHub deliberately withholds
+        # `pull_requests: write` from the token a workflow gets for itself, so
+        # `Record the released version` died on every release with
+        # `GraphQL: Resource not accessible by integration (createPullRequest)` — after the tag, the
+        # release and every asset had already been published.
+        #
+        # The App has `Pull requests: Read and write`, so its installation token can. `continue-on-error`
+        # keeps a missing key from failing the job before the fallback below is tried.
         id: app-token
         if: env.HAS_APP_KEY == 'true'
         uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
@@ -547,7 +553,6 @@ jobs:
 
       - name: Create a complete DRAFT release, verify remote asset digests, then explicitly promote
         env:
-          # Prefer an App installation credential for publishing the release.
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve.outputs.tag }}
           DF_COMMIT: ${{ github.sha }}
@@ -587,3 +592,16 @@ jobs:
             echo "## Released \`$TAG\`"
             printf '%s\n' "${ASSETS[@]}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the released version
+        env:
+          # The App first: only its installation token may open a pull request. `GITHUB_TOKEN` is the
+          # fallback for a repository with no App key.
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          bun packages/harness/src/release/cli.ts \
+            --repo-root . \
+            --record-version "$VERSION" \
+            --released-tag "$TAG"
