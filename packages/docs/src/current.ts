@@ -9,7 +9,12 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-const _CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
+/** Canonical documentation must be regular files in a real .agents directory, never aliases. */
+const REQUIRED_DOCUMENTATION_SOURCES = [
+	{ path: ".agents", kind: "directory" },
+	{ path: ".agents/notes", kind: "directory" },
+	{ path: ".agents/notes/ADRs.md", kind: "file" },
+] as const;
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",
@@ -17,6 +22,11 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"PLAN.md",
 	"PRD.md",
 	"docs.df",
+	"docs",
+	"ADRs.md",
+	"CONTRIBUTING.md",
+	join(".darkfactory", "ADRs.md"),
+	join(".darkfactory", "docs.df"),
 	join(".agents", "docs.df"),
 	"tsconfig.docs.json",
 	".claude",
@@ -25,10 +35,8 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"properdocs.yml",
 	"mkdocs.yml",
 	"harness/README.md",
-	// The notes tree is retired. It held a symlink to the README, which is what the root already is,
-	// so a file reintroduced there is content nothing reads.
-	join(".agents", "notes"),
-	// The records live in one document now, so the per-decision directory is a retired surface too.
+	join(".darkfactory", "notes"),
+	join(".darkfactory", "adr"),
 	join(".agents", "adr"),
 	"_notes",
 	"_rules",
