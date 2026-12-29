@@ -6,11 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-<<<<<<<< HEAD:harness/biome.json
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/.harness-test-*", "!**/.*-test-*/"]
-========
     "includes": ["**", "!**/node_modules", "!**/dist", "!**/.harness-test-*", "!**/.*-test-*/", "!**/.worktrees"]
->>>>>>>> origin/main:biome.json
   },
   "formatter": {
     "indentStyle": "tab",

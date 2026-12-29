@@ -4,7 +4,7 @@ import {
 	type MutationEvidence,
 	type MutationValidationResult,
 	mutationClaimSchema,
-} from "@darkfactory/protocol/mutation-evidence";
+} from "../../protocol/src/mutation-evidence.ts";
 
 export {
 	type MutationClaim,
@@ -13,7 +13,7 @@ export {
 	type MutationValidationResult,
 	mutationClaimItemSchema,
 	mutationClaimSchema,
-} from "@darkfactory/protocol/mutation-evidence";
+} from "../../protocol/src/mutation-evidence.ts";
 
 function sameStringSet(left: readonly string[], right: readonly string[]): boolean {
 	if (left.length !== right.length) return false;
