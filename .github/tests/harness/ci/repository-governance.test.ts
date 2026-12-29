@@ -255,7 +255,7 @@ describe("ci.yml", () => {
 			"ci quality",
 		);
 		expect(workflowSource("ci.yml")).toContain("repo.dfconfig");
-		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 	});
 
 	it("test_ci_is_a_direct_detector_driven_workflow: installed directly, never caller-prefixed", () => {
@@ -294,9 +294,9 @@ describe("ci.yml", () => {
 		expect(scripts).not.toContain('"repo.df"');
 		expect(scripts).not.toContain('"config.df"');
 		expect(scripts).toContain("DF_CONFIG_DIR");
-		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 		expect(scripts).not.toContain("packages/docs");
-		expect(scripts).not.toContain("packages/web");
+		expect(scripts).not.toContain("apps/web");
 	});
 
 	it("test_the_docs_job_tolerates_a_repository_with_no_documentation: a no-op is a successful check", () => {
@@ -308,7 +308,7 @@ describe("ci.yml", () => {
 		const scripts = jobScripts(ci, "docs-check");
 		expect(stepsUsing(ci, "oven-sh/setup-bun").length).toBeGreaterThan(0);
 		expect(scripts).toContain("bun install --frozen-lockfile");
-		expect(scripts).toContain('bun "$ROOT/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 	});
 });
 
@@ -566,7 +566,7 @@ describe("issue templates", () => {
 describe("ignored runtime state", () => {
 	it("test_gitignore_excludes_generated_documentation_data: generated JSON is a CI output", () => {
 		const lines = readFileSync(join(repoRoot, ".gitignore"), "utf8").split("\n");
-		expect(lines).toContain(".darkfactory/generated/");
+		expect(lines).toContain(".agents/generated/");
 	});
 });
 
@@ -590,7 +590,7 @@ describe("documentation publishing", () => {
 	});
 
 	it("test_the_deploy_workflow_uses_the_native_docs_compiler: one shared compiler and renderer", () => {
-		expect(workflowScripts(deploy)).toContain("bun scripts/build-docs.ts");
+		expect(workflowScripts(deploy)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(stepsUsing(deploy, "actions/upload-pages-artifact").length).toBeGreaterThan(0);
 		expect(stepsUsing(deploy, "actions/deploy-pages").length).toBeGreaterThan(0);
 	});
@@ -626,7 +626,7 @@ describe("documentation publishing", () => {
 			expect(existsSync(join(repoRoot, ".darkfactory", legacy))).toBe(false);
 		}
 		expect(existsSync(join(repoRoot, "packages", "docs", "src", "content.ts"))).toBe(true);
-		expect(existsSync(join(repoRoot, "packages", "web", "src", "docs.ts"))).toBe(true);
+		expect(existsSync(join(repoRoot, "apps", "web", "src", "docs.ts"))).toBe(true);
 	});
 
 	it("test_preview_validates_without_publishing: preview cannot deploy live Pages", () => {
@@ -637,7 +637,7 @@ describe("documentation publishing", () => {
 		expect(steps(preview, "validate").map((step) => step.name)).toContain(
 			"All documentation and artifact security tests",
 		);
-		expect(workflowScripts(preview)).toContain("bun scripts/build-docs.ts");
+		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
 		expect(source).not.toContain("target-folder: pr-");
@@ -645,7 +645,7 @@ describe("documentation publishing", () => {
 
 	it("test_preview_uses_the_same_native_docs_compiler: preview and deploy render the same content graph", () => {
 		const scripts = workflowScripts(preview);
-		expect(scripts).toContain("bun scripts/build-docs.ts");
+		expect(scripts).toContain("bun .dev/scripts/build-docs.ts");
 		expect(scripts).toContain("--check");
 		expect(workflowSource("preview-docs.yml")).not.toContain("deploy-pages");
 	});
@@ -745,7 +745,7 @@ describe("release.yml", () => {
 		// gate, which reported `warranted=true`, and then nothing was resolved, `notes.md` was never
 		// written, and the run failed on `No files were found with the provided path`.
 		//
-		// `manual` mode hid it, because it resolves from `VERSION` and never consults the request.
+		// Manual mode must also honour an explicit version without requiring a VERSION file.
 		// Switching this repository to `zerover` made the request matter and the gap visible.
 		const resolveSteps = steps(release, "resolve").filter((s) => /^Resolve /.test(s.name ?? ""));
 		expect(resolveSteps.length).toBeGreaterThanOrEqual(2);
@@ -754,24 +754,19 @@ describe("release.yml", () => {
 		}
 	});
 
-	it("test_the_publish_job_uses_the_App_token: GITHUB_TOKEN cannot open a pull request", () => {
-		// `Record the released version` opens a pull request to record the release. GitHub withholds
-		// `pull_requests: write` from the token a workflow gets for itself, so with `GITHUB_TOKEN` the
-		// step died on every release with `GraphQL: Resource not accessible by integration
-		// (createPullRequest)` — after the tag, the release and every asset were already published.
-		// The App has `Pull requests: Read and write`; its installation token can.
+	it("test_the_publish_job_uses_the_App_token: release publication prefers scoped credentials", () => {
+		// The App credential is used for the tag and release, not an obsolete
+		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const record = publish.find((s) => s.name === "Record the released version");
-		expect(record?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
+		const create = publish.find((step) => step.name === "Create the tag and the release");
+		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
+		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
-		// And the step that mints it has to exist in this job, with the key test hoisted so a
-		// step-level `if` can read it.
-		const mint = publish.findIndex((s) => s.uses?.includes("create-github-app-token"));
+		const mint = publish.findIndex((step) => step.uses?.includes("create-github-app-token"));
 		expect(mint, "the publish job must mint an installation token").toBeGreaterThan(-1);
 		expect(release.jobs["publish"]?.env?.HAS_APP_KEY, "HAS_APP_KEY must be readable from a step `if`").toBeDefined();
 		expect(publish[mint]?.if).toContain("HAS_APP_KEY");
-		// Minting must precede the use.
-		expect(mint).toBeLessThan(publish.indexOf(record as never));
+		expect(mint).toBeLessThan(publish.indexOf(create as never));
 	});
 
 	it("test_release_workflow_tolerates_a_repository_with_no_build: a tag and notes, not a failure", () => {
@@ -820,7 +815,7 @@ describe("shared workflow contracts", () => {
 	it("test_agent_job_has_a_single_if_condition: duplicate YAML job keys invalidate workflow_call", () => {
 		const job = workflowSource("agent.yml").split("\n  run-agent:\n")[1] ?? "";
 		expect(job).not.toBe("");
-		expect([...job.matchAll(/^    if:/gm)]).toHaveLength(1);
+		expect([...job.matchAll(/^ {4}if:/gm)]).toHaveLength(1);
 	});
 
 	it("test_every_shared_workflow_is_callable: a workflow a consumer cannot call is one it copies", () => {
@@ -866,7 +861,7 @@ describe("the pipeline's GitHub identity", () => {
 	});
 
 	it("test_repository_documents_name_the_native_docs_contract: normative text points at the current owners", () => {
-		const prd = readFileSync(join(repoRoot, "README.md"), "utf8");
+		const prd = readFileSync(join(repoRoot, ".agents", "PRD.md"), "utf8");
 		expect(prd).toContain("`docs` block");
 		expect(prd).toContain("@darkfactory/docs");
 		expect(prd).toContain("@darkfactory/web");

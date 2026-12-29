@@ -11,14 +11,14 @@ export const BINARY_NAME = "df-bin";
 /**
  * Resources the compiled binary resolves beside itself.
  *
- * `packages/cli/src/cli.ts` loads platform prebuilds from `dirname(process.execPath)`, and
+ * `apps/cli/src/cli.ts` loads platform prebuilds from `dirname(process.execPath)`, and
  * `harness/src/ci/installer.ts` and `templates.ts` look for `assets/` next to the executable. A
  * staged install that omits either tree yields a `df` that loads and lists providers and then fails
  * at the first operation needing a bundled resource, so both travel with the binary.
  */
 const RESOURCE_DIRS = ["assets", "native"] as const;
 interface StageOptions {
-	/** Harness root holding `dist/` and `scripts/`. */
+	/** Harness root holding `dist/` and `.dev/scripts/`. */
 	root: string;
 	/** Destination prefix; the staged runtime lands in `<prefix>/bin`. */
 	prefix: string;
@@ -35,7 +35,7 @@ interface StageResult {
 /**
  * Stages a complete, self-contained `df` runtime into `<prefix>/bin`.
  *
- * the `final-architecture-dry-and-deletion` skill gives every concern one final owner, and `scripts/df-wrapper.sh` is that
+ * the `final-architecture-dry-and-deletion` skill gives every concern one final owner, and `.dev/scripts/df-wrapper.sh` is that
  * owner for the `PATH` contract. This is the only supported way to put it on `PATH`: it stages the
  * wrapper, the compiled binary, and the resource trees together, because a partial copy is a
  * runtime that fails later rather than one that fails now.
@@ -57,7 +57,7 @@ export async function stage({ root, prefix }: StageOptions): Promise<StageResult
 	await mkdir(bin, { recursive: true });
 
 	await cp(binary, join(bin, process.platform === "win32" ? WRAPPER_NAME : BINARY_NAME));
-	await cp(join(root, "scripts", "df-wrapper.sh"), join(bin, WRAPPER_NAME));
+	await cp(join(root, ".dev/scripts", "df-wrapper.sh"), join(bin, WRAPPER_NAME));
 	if (process.platform !== "win32") {
 		await chmod(join(bin, BINARY_NAME), 0o755);
 		await chmod(join(bin, WRAPPER_NAME), 0o755);

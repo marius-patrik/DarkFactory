@@ -20,14 +20,14 @@ describe("the suite's repository root is the repository root", () => {
 		expect(existsSync(join(repoRoot, "repo.dfconfig"))).toBe(true);
 		// The rules are skills under the df-rules plugin, not a flat .agents/rules directory. The point
 		// of this assertion is that the root is the repository, so it names a surface that still exists.
-		expect(existsSync(join(repoRoot, ".darkfactory", "plugins", "df-rules", "skills"))).toBe(true);
+		expect(existsSync(join(repoRoot, ".agents", "plugins", "df-rules", "skills"))).toBe(true);
 	});
 
 	test("the derived root is not a subdirectory that happens to hold some of it", () => {
 		// `packages/` holds packages/* and capabilities/* but no .github, so if the root were wrong
 		// the first test fails. Assert the shape too, so the failure names the mistake.
 		expect(existsSync(join(repoRoot, "packages"))).toBe(true);
-		expect(existsSync(join(repoRoot, "packages", "cli", "src", "cli.ts"))).toBe(true);
+		expect(existsSync(join(repoRoot, "apps", "cli", "src", "cli.ts"))).toBe(true);
 		expect(existsSync(join(repoRoot, "harness"))).toBe(false);
 	});
 

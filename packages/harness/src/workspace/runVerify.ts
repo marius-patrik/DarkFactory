@@ -5,7 +5,7 @@ import {
 	type ResolvedRepositoryAction,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
-import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
+import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
 
 /** Result of a verification command run via {@link runVerify}. */
 export interface VerifyResult {
@@ -129,7 +129,7 @@ export async function runDetectedVerification(
 	const evidence = await detectRepositoryEvidence(repoDir);
 	const resolution = await resolveDetectedRepositoryActions(
 		evidence,
-		options.capabilitiesRoot ?? resolve(import.meta.dir, "..", "..", "..", "..", ".darkfactory", "plugins"),
+		options.capabilitiesRoot ?? resolve(import.meta.dir, "..", "..", "..", "..", ".agents", "plugins"),
 	);
 	const actions = actionsForTouchedFiles(resolution, options.changedFiles);
 	const results: DetectedVerificationResult[] = [];

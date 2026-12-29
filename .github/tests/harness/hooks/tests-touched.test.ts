@@ -31,7 +31,7 @@ describe("testsTouched hook", () => {
 
 	test("retired root tests/ cannot satisfy the canonical test-location gate", async () => {
 		const result = await testsTouched.run(
-			createContext(["packages/harness/src/install/main.ts", "tests/test_action_resolution.ts"]),
+			createContext(["packages/harness/src/install/main.ts", ".dev/tests/test_action_resolution.ts"]),
 		);
 		expect(result.status).toBe("fail");
 		expect(result.message).toContain("packages/harness/src/install/main.ts");

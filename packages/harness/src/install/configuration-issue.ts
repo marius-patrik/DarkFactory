@@ -36,7 +36,7 @@ The pipeline is installed and everything derivable has been generated. Four thin
 
 If this repository keeps notes - runbooks, captures, or a decision log - give them one document per
 kind and say so in its configuration. DarkFactory keeps its accepted decisions in a single
-\`ADRs.md\`, superseded by editing the decision they replace rather than by adding a second file.
+\`.agents/ADRs.md\`, superseded by editing the decision they replace rather than by adding a second file.
 The convention is what is shared; the notes themselves stay yours.
 
 ### 1. Areas — the one thing that cannot be derived

@@ -19,14 +19,14 @@ describe("standalone packaging", () => {
 	});
 
 	test("compiles the worker under the exact path used by pi at runtime", async () => {
-		// Bun's compiled worker identity must match the constructor's exact specifier.
-		// The CLI entry forwards to the harness implementation without duplicating it.
+		// Bun compiled workers must use the same entrypoint specifier in the build and the
+		// Worker constructor. Real packaged execution is verified across all target platforms.
 		const build = await readFile(new URL("../../../packages/harness/scripts/build.ts", import.meta.url), "utf8");
-		const cli = await readFile(new URL("../../../packages/cli/src/cli.ts", import.meta.url), "utf8");
-		const entry = await readFile(new URL("../../../packages/cli/src/image-resize-worker.ts", import.meta.url), "utf8");
-		expect(build).toContain("./packages/cli/src/image-resize-worker.ts");
+		const cli = await readFile(new URL("../../../apps/cli/src/cli.ts", import.meta.url), "utf8");
+		const entry = await readFile(new URL("../../../apps/cli/src/image-resize-worker.ts", import.meta.url), "utf8");
+		expect(build).toContain("./apps/cli/src/image-resize-worker.ts");
 		expect(cli).toContain('new Worker(new URL("./image-resize-worker.ts", import.meta.url))');
-		expect(entry).toContain('import "../../harness/src/image-resize-worker.ts"');
+		expect(entry).toContain('import "../../../packages/harness/src/image-resize-worker.ts"');
 	});
 });
 
@@ -101,7 +101,7 @@ describe("the build and the verifier agree on where dist is", () => {
 
 	it("the verifier reads the directory the build writes", () => {
 		expect(verify).toContain('const dist = join(harnessRoot, "dist")');
-		// harnessRoot is `packages/harness`, so both sides name the same directory.
+		// harnessRoot is `plugins/harness`, so both sides name the same directory.
 		expect(verify).toContain("const harnessRoot = dirname(import.meta.dir)");
 	});
 
@@ -116,7 +116,7 @@ describe("the packaging smoke agrees with the packager about the native module",
 	// `packagingSmoke` required one. All five release targets failed on
 	// `Packaged pi-tui native module is missing for <platform>-<arch>`, and pi-tui 0.85.1 ships no
 	// `linux/` directory at all, so on Linux there was nothing to find by design.
-	const cli = readFileSync(join(repoRoot, "packages/cli/src/cli.ts"), "utf8");
+	const cli = readFileSync(join(repoRoot, "apps/cli/src/cli.ts"), "utf8");
 	const assets = readFileSync(join(repoRoot, "packages/harness/scripts/package-assets.ts"), "utf8");
 
 	it("the packager treats the native module as optional", () => {

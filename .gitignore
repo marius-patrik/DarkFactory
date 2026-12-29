@@ -33,7 +33,7 @@ site/
 .properdocs-source/
 
 # Agent pipeline
-.darkfactory/generated/
+.agents/generated/
 
 # Agent tooling local state (opencode goal/session bookkeeping)
 .opencode/
@@ -67,3 +67,4 @@ uv.lock
 .ast-reachability.*
 
 paper/out/
+.darkfactory/generated/

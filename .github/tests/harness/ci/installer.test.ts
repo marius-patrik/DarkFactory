@@ -182,7 +182,7 @@ describe("the shipped CI template agrees with this repository's own", () => {
 			join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "ci.yml.tmpl"),
 			"utf-8",
 		);
-		expect(template).toContain('--capabilities-root "$ROOT/.darkfactory/plugins"');
+		expect(template).toContain('--capabilities-root "$ROOT/.agents/plugins"');
 		expect(template).not.toContain("$ROOT/capabilities");
 	});
 

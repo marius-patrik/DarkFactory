@@ -279,7 +279,7 @@ const FILE_URL_RE = /file:\/\/([^\s)'"<>]+)/gu;
 const WORKSPACE_PREFIXES = ["home/agent/", "home/runner/work/", "github/workspace/", "workspace/"] as const;
 
 /** Path fragments that identify the repository root inside an absolute container path. */
-const REPO_ROOT_MARKERS: readonly string[] = [".github/", ".agents/", "src/", "tests/", "docs/", "bin/"];
+const REPO_ROOT_MARKERS: readonly string[] = [".github/", ".agents/", "src/", ".dev/tests/", "docs/", "bin/"];
 
 /**
  * Strip an `owner/repo/` prefix that sits directly in front of a repository-root marker.

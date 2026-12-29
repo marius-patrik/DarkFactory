@@ -210,7 +210,7 @@ function adrPages(repoRoot: string): DocsPage[] {
 }
 
 /** The plugin holding the binding repository rules, one skill per rule. */
-export const RULES_PLUGIN = ".darkfactory/plugins/df-rules";
+export const RULES_PLUGIN = ".agents/plugins/df-rules";
 
 /**
  * Every canonical rule, as a relative source path.

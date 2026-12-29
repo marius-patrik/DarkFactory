@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
 import { detectRepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
-import codeCapability from "../../../.darkfactory/plugins/code/capability.ts";
-import mathCapability from "../../../.darkfactory/plugins/math/capability.ts";
-import paperCapability from "../../../.darkfactory/plugins/paper/capability.ts";
+import codeCapability from "../../../.agents/plugins/code/capability.ts";
+import mathCapability from "../../../.agents/plugins/math/capability.ts";
+import paperCapability from "../../../.agents/plugins/paper/capability.ts";
 
 const roots: string[] = [];
 
@@ -100,7 +100,7 @@ describe("repository evidence and capability actions", () => {
 	test("tool-only Python metadata installs declared dev tools, not a nonexistent editable package", async () => {
 		const root = await mkdtemp(join(tmpdir(), "df-python-tool-config-"));
 		roots.push(root);
-		await writeFile(join(root, "pyproject.toml"), '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n');
+		await writeFile(join(root, "pyproject.toml"), '[tool.pytest.ini_options]\ntestpaths = [".dev/tests"]\n');
 		await writeFile(join(root, "requirements-dev.txt"), "pytest>=8\nblack>=24\n");
 		const detected = await detectRepositoryEvidence(root);
 		const entry = detected.packages.find((pkg) => pkg.id === "python:.")!;
@@ -188,11 +188,11 @@ test("consumer discovery excludes packaged Codex extension runtimes while retain
 		);
 		await mkdir(join(root, ".codex-plugin", "source"), { recursive: true });
 		await writeFile(join(root, ".codex-plugin", "source", "package.json"), JSON.stringify({ name: "plugin-source" }));
-		await mkdir(join(root, "packages", "cli"), { recursive: true });
-		await writeFile(join(root, "packages", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
+		await mkdir(join(root, "apps", "cli"), { recursive: true });
+		await writeFile(join(root, "apps", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
 
 		const evidence = await detectRepositoryEvidence(root);
-		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "packages/cli"]);
+		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "apps/cli"]);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}

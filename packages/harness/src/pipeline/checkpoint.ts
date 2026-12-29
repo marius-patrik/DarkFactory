@@ -14,7 +14,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, isAbsolute } from "node:path";
 
 /** The checkpoint's filename, inside the workspace directory. */
 export const CHECKPOINT_FILENAME = ".df-checkpoint.json";
@@ -59,7 +59,7 @@ export function excludeCheckpointFromGit(gitDir: string): void {
 			const content = readFileSync(gitEntry, "utf8").trim();
 			if (content.startsWith("gitdir:")) {
 				const target = content.slice("gitdir:".length).trim();
-				infoDir = join(target.startsWith("/") ? target : join(gitDir, target), "info");
+				infoDir = join(isAbsolute(target) ? target : join(gitDir, target), "info");
 			}
 		}
 		if (!infoDir) return;

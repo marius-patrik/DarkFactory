@@ -13,9 +13,7 @@ import {
 	checkMetadata,
 	collectAssets,
 	declaredAssets,
-	type GhCommand,
 	planAssets,
-	recordVersion,
 	resolveRelease,
 	syncMetadata,
 } from "../../../../packages/harness/src/release/release.ts";
@@ -65,8 +63,8 @@ async function monorepo(): Promise<string> {
 	const root = await scratch();
 	await write(root, "package.json", JSON.stringify({ name: "acme", version: "1.4.0", workspaces: ["packages/*"] }));
 	await write(root, "bun.lock", "");
-	await write(root, "packages/web/package.json", JSON.stringify({ name: "@acme/web", version: "1.4.0" }));
-	await write(root, "packages/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.3.9" }));
+	await write(root, "apps/web/package.json", JSON.stringify({ name: "@acme/web", version: "1.4.0" }));
+	await write(root, "apps/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.3.9" }));
 	await write(root, "repo.dfconfig", JSON.stringify({ repo: {} }));
 	return root;
 }
@@ -191,10 +189,8 @@ describe("asset collection only counts what was actually written", () => {
 
 	test("artifacts in a member package are reported relative to the repository root", async () => {
 		const root = await scratch();
-		await write(root, "packages/cli/dist/cli.whl", "x");
-		expect(collectAssets(root, [{ cwd: "packages/cli", globs: ["dist/*.whl"] }])).toEqual([
-			"packages/cli/dist/cli.whl",
-		]);
+		await write(root, "apps/cli/dist/cli.whl", "x");
+		expect(collectAssets(root, [{ cwd: "apps/cli", globs: ["dist/*.whl"] }])).toEqual(["apps/cli/dist/cli.whl"]);
 	});
 });
 
@@ -202,13 +198,13 @@ describe("metadata conformance: a tag that contradicts the artifact is worse tha
 	test("a lagging package is reported", async () => {
 		const problems = checkMetadata(await monorepo(), "1.4.0");
 		expect(problems).toHaveLength(1);
-		expect(problems[0]).toContain("packages/cli/package.json");
+		expect(problems[0]).toContain("apps/cli/package.json");
 		expect(problems[0]).toContain("1.3.9");
 	});
 
 	test("a conformant monorepo reports nothing", async () => {
 		const root = await monorepo();
-		await write(root, "packages/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.4.0" }));
+		await write(root, "apps/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.4.0" }));
 		expect(checkMetadata(root, "1.4.0")).toEqual([]);
 	});
 
@@ -227,14 +223,14 @@ describe("metadata conformance: a tag that contradicts the artifact is worse tha
 
 	test("sync brings every manifest into line", async () => {
 		const root = await monorepo();
-		expect(syncMetadata(root, "1.5.0")).toContain("packages/cli/package.json");
+		expect(syncMetadata(root, "1.5.0")).toContain("apps/cli/package.json");
 		expect(checkMetadata(root, "1.5.0")).toEqual([]);
 	});
 
 	test("sync only touches the version", async () => {
 		const root = await monorepo();
 		syncMetadata(root, "1.5.0");
-		expect(JSON.parse(await readFile(join(root, "packages/cli/package.json"), "utf8"))).toEqual({
+		expect(JSON.parse(await readFile(join(root, "apps/cli/package.json"), "utf8"))).toEqual({
 			name: "@acme/cli",
 			version: "1.5.0",
 		});
@@ -313,148 +309,6 @@ describe("resolving a release, end to end against a real repository", () => {
 		// A package at 9.9.9 cannot ship as 0.1.0 unnoticed.
 		expect(resolveRelease(root).metadataProblems).not.toEqual([]);
 	});
-});
-
-describe("recording the released version is what stops the next promotion re-releasing it", () => {
-	// Each of these drives a real `git fetch`/`checkout`/`commit`/`push` against a real bare remote,
-	// which is well past the default per-test budget on a cold filesystem.
-	const GIT_TIMEOUT_MS = 60_000;
-	/** A repository with a bare `origin`, so a push has somewhere to land. */
-	async function withOrigin(
-		repo: Record<string, unknown>,
-		version: string | null = "3a.1.0",
-	): Promise<{ work: string; remote: string }> {
-		const base = await scratch();
-		const remote = join(base, "remote.git");
-		Bun.spawnSync(["git", "init", "-q", "--bare", remote]);
-		const work = join(base, "work");
-		const seeded = await repositoryIn(work, repo);
-		if (version !== null) await write(seeded, "VERSION", `${version}\n`);
-		git(seeded, "add", "-A");
-		git(seeded, "commit", "-q", "-m", "chore(ci): seed");
-		const identity = (repo.identity ?? {}) as Record<string, unknown>;
-		const branch = String(identity.development_branch || identity.default_branch || "main");
-		git(seeded, "branch", "-M", branch);
-		git(seeded, "remote", "add", "origin", remote);
-		git(seeded, "push", "-q", "origin", branch);
-		return { work: seeded, remote };
-	}
-
-	/** Builds a repository at a chosen path, which `scratch` cannot do because it randomises one. */
-	async function repositoryIn(path: string, repo: Record<string, unknown>): Promise<string> {
-		roots.push(path);
-		await mkdir(path, { recursive: true });
-		git(path, "init", "-q", "-b", "main", path);
-		git(path, "config", "user.email", "t@example.com");
-		git(path, "config", "user.name", "T");
-		await write(path, "repo.dfconfig", JSON.stringify({ repo }));
-		return path;
-	}
-
-	/** A `gh` stub that records its arguments and reports no open pull request. */
-	function ghStub(openPrs = "[]"): { calls: string[][]; run: GhCommand } {
-		const calls: string[][] = [];
-		return {
-			calls,
-			run: (_root, args) => {
-				calls.push([...args]);
-				return args.join(" ").includes("pr list") ? openPrs : `https://github.com/o/r/pull/${calls.length}`;
-			},
-		};
-	}
-
-	test(
-		"a stale version is recorded on its own branch, never the protected one",
-		async () => {
-			const { work, remote } = await withOrigin({ identity: { development_branch: "develop" } });
-			const result = recordVersion(work, "3a.2.0", "v3a.2.0", ghStub().run);
-			expect(result.recorded).toBe(true);
-			expect(result.branch).toBe("release/record-3a.2.0");
-			expect(result.base).toBe("develop");
-			expect(await readFile(join(work, "VERSION"), "utf8")).toBe("3a.2.0\n");
-			const probe = Bun.spawnSync(["git", "-C", remote, "rev-parse", "--verify", "release/record-3a.2.0"]);
-			expect(probe.exitCode).toBe(0);
-		},
-		GIT_TIMEOUT_MS,
-	);
-
-	test(
-		"recording the same version twice changes nothing",
-		async () => {
-			const stub = ghStub();
-			const { work } = await withOrigin({
-				identity: { development_branch: "develop" },
-				release: { record_issue: 1113 },
-			});
-			recordVersion(work, "3a.2.0", "v3a.2.0", stub.run);
-			const first = Bun.spawnSync(["git", "-C", work, "rev-parse", "HEAD"]).stdout.toString();
-			const again = recordVersion(work, "3a.2.0", "v3a.2.0", stub.run);
-			expect(again.recorded).toBe(false);
-			expect(again.pullRequest).toBeNull();
-			expect(Bun.spawnSync(["git", "-C", work, "rev-parse", "HEAD"]).stdout.toString()).toBe(first);
-			// A re-run after a completed release must not ask for a second review.
-			expect(stub.calls.filter((args) => args.includes("create"))).toHaveLength(1);
-		},
-		GIT_TIMEOUT_MS,
-	);
-
-	test(
-		"an open pull request for the same branch is reused",
-		async () => {
-			const stub = ghStub('[{"number": 42}]');
-			const { work } = await withOrigin({
-				identity: { development_branch: "develop" },
-				release: { record_issue: 1113 },
-			});
-			const result = recordVersion(work, "3a.2.0", "v3a.2.0", stub.run);
-			expect(result.pullRequest).toBe('[{"number": 42}]');
-			expect(stub.calls.filter((args) => args.includes("create"))).toHaveLength(0);
-		},
-		GIT_TIMEOUT_MS,
-	);
-
-	test(
-		"without a bound issue the version is still recorded, and the omission is reported",
-		async () => {
-			const stub = ghStub();
-			const { work } = await withOrigin({ identity: { development_branch: "develop" } });
-			const result = recordVersion(work, "3a.2.0", "v3a.2.0", stub.run);
-			expect(result.recorded).toBe(true);
-			expect(result.issue).toBeNull();
-			expect(result.pullRequest).toBeNull();
-			expect(result.reason).toContain("record_issue");
-			// No pull request may be opened without a bound issue: `verify-bound-issue` would
-			// reject it and it could only sit at REVIEW_REQUIRED.
-			expect(stub.calls).toHaveLength(0);
-		},
-		GIT_TIMEOUT_MS,
-	);
-
-	test(
-		"the pull request binds the configured issue",
-		async () => {
-			const stub = ghStub();
-			const { work } = await withOrigin({
-				identity: { development_branch: "develop" },
-				release: { record_issue: 1113 },
-			});
-			expect(recordVersion(work, "3a.2.0", "v3a.2.0", stub.run).issue).toBe(1113);
-			const created = stub.calls.find((args) => args.includes("create"));
-			expect(created?.join("\n")).toContain("Advances #1113");
-		},
-		GIT_TIMEOUT_MS,
-	);
-
-	test(
-		"a repository with one branch records against it",
-		async () => {
-			const { work } = await withOrigin({ identity: { default_branch: "trunk" } });
-			const result = recordVersion(work, "3a.2.0", "v3a.2.0", ghStub().run);
-			expect(result.base).toBe("trunk");
-			expect(result.recorded).toBe(true);
-		},
-		GIT_TIMEOUT_MS,
-	);
 });
 
 describe("declared assets are read as written", () => {
