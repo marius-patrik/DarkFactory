@@ -362,7 +362,6 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 			requested !== null &&
 			requested !== undefined &&
 			requested !== "1.0.0" &&
-			declared === "1.0.0"
 		) {
 			throw new VersioningError("The first stable release requires an explicit 1.0.0 intent");
 		}

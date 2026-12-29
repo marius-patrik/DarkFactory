@@ -465,14 +465,8 @@ jobs:
           retention-days: 90
 
       - name: Mint an installation token for the App
-        # `GITHUB_TOKEN` cannot open a pull request: GitHub deliberately withholds
-        # `pull_requests: write` from the token a workflow gets for itself, so
-        # `Record the released version` died on every release with
-        # `GraphQL: Resource not accessible by integration (createPullRequest)` — after the tag, the
-        # release and every asset had already been published.
-        #
-        # The App has `Pull requests: Read and write`, so its installation token can. `continue-on-error`
-        # keeps a missing key from failing the job before the fallback below is tried.
+        # Prefer the App installation credential for publishing tags and releases.
+        # The repository GITHUB_TOKEN remains a fallback if the App key is unavailable.
         id: app-token
         if: env.HAS_APP_KEY == 'true'
         uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
@@ -580,7 +574,7 @@ jobs:
           printf '%s\n' "${ASSETS[@]}" | tee "$RUNNER_TEMP/asset-list.txt"
           echo "Assets: ${#ASSETS[@]}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Create a complete DRAFT release, verify remote asset digests, then explicitly promote
+      - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
