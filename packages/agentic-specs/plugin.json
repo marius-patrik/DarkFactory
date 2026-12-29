@@ -8,11 +8,5 @@
   },
   "repository": "https://github.com/marius-patrik/DarkFactory",
   "license": "GPL-3.0",
-  "keywords": [
-    "planning",
-    "prd",
-    "engineering",
-    "product-design",
-    "codex"
-  ]
+  "keywords": ["planning", "prd", "engineering", "product-design", "codex"]
 }

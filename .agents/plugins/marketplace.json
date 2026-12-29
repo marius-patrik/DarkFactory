@@ -8,7 +8,7 @@
       "name": "agentic-specs",
       "source": {
         "source": "local",
-        "path": "./plugins/agentic-specs"
+        "path": "./packages/agentic-specs"
       },
       "policy": {
         "installation": "AVAILABLE",

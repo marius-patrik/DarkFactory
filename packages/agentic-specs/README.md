@@ -10,9 +10,9 @@ This plugin is instruction-only. It requires no MCP server, credentials or code 
 ## Locations
 
 - Repository-local skills: `.agents/skills/agentic-plan` and `.agents/skills/product-prd`.
-- In DarkFactory, `.agents` is a tracked symlink to `.darkfactory`; the files are committed at `.darkfactory/skills`.
-- Plugin manifest: `plugins/agentic-specs/plugin.json`.
-- Repo plugin marketplace: `.agents/plugins/marketplace.json` (stored as `.darkfactory/plugins/marketplace.json`).
+- In DarkFactory, `.agents` is a real directory; the files are committed at `.agents/skills`.
+- Plugin manifest: `packages/agentic-specs/plugin.json`.
+- Repo plugin marketplace: `.agents/plugins/marketplace.json` (committed at `.agents/plugins/marketplace.json`).
 
 ## Use
 
@@ -20,4 +20,4 @@ Invoke `$agentic-plan` for an engineering plan and `$product-prd` for a PRD in s
 
 ## Maintenance
 
-The plugin copies of both skills and templates must match the repository-local copies. Run `python3 plugins/agentic-specs/scripts/verify.py` at repository root before release.
+The plugin copies of both skills and templates must match the repository-local copies. Run `bun packages/agentic-specs/scripts/verify.ts` at repository root before release.
