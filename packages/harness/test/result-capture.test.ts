@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+﻿import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -298,7 +298,7 @@ describe("result-capture: prompt cleanliness and natural stop", () => {
 
 describe("result-capture: offline --capture-schema CLI", () => {
 	test("df run --capture-schema prints registered schemas and exits 0 without network", async () => {
-		const proc = Bun.spawn(["bun", "../../../apps/cli/src/cli.ts", "run", "--capture-schema"], {
+		const proc = Bun.spawn(["bun", "../../apps/cli/src/cli.ts", "run", "--capture-schema"], {
 			cwd: join(import.meta.dir, "../../../packages/harness"),
 			stdout: "pipe",
 			stderr: "pipe",
@@ -312,7 +312,7 @@ describe("result-capture: offline --capture-schema CLI", () => {
 	});
 
 	test("df run --capture-schema review prints specific JSON schema", async () => {
-		const proc = Bun.spawn(["bun", "../../../apps/cli/src/cli.ts", "run", "--capture-schema", "review"], {
+		const proc = Bun.spawn(["bun", "../../apps/cli/src/cli.ts", "run", "--capture-schema", "review"], {
 			cwd: join(import.meta.dir, "../../../packages/harness"),
 			stdout: "pipe",
 			stderr: "pipe",
