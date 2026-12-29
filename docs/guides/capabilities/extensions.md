@@ -1,6 +1,6 @@
 # Developing capabilities
 
-**Authoritative ABI:** `packages/capability/src/abi.ts` and its exports; plugin declarations reside under `.darkfactory/plugins/`. Do not create a second capability schema in documentation.
+**Authoritative ABI:** `packages/capability/src/abi.ts` and its exports; plugin declarations reside under `.agents/plugins/`. Do not create a second capability schema in documentation.
 
 ## Development sequence
 
