@@ -691,7 +691,7 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
 		const tagIndex = steps(release, "publish").findIndex(
-			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+			(step) => step.name === "Create the tag and the release",
 		);
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
