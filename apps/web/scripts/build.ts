@@ -44,7 +44,7 @@ if (auth && (!/^https:\/\//u.test(auth.brokerUrl) || !/^https:\/\//u.test(auth.r
 await rm(outdir, { recursive: true, force: true });
 await mkdir(outdir, { recursive: true });
 const built = await Bun.build({
-	entrypoints: [resolve(root, "packages/web/src/browser.tsx")],
+	entrypoints: [resolve(root, "apps/web/src/browser.tsx")],
 	outdir,
 	target: "browser",
 	format: "esm",
