@@ -9,7 +9,7 @@ import {
 	parseDocsConfig,
 	resolveDocsConfigPath,
 } from "../../../packages/docs/src/index.ts";
-import { renderDocsSite } from "../../../packages/web/src/docs.ts";
+import { renderDocsSite } from "../../../apps/web/src/docs.ts";
 
 const roots: string[] = [];
 
