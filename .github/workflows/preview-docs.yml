@@ -49,7 +49,7 @@ jobs:
           packages/docs/src/search.ts
           packages/docs/src/index.ts
           .dev/scripts/build-docs.ts
-          .github/tests/docs/quality-contract.test.ts
+          packages/docs/test/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
         run: bun .dev/scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
       - name: Check preview route and graph output
