@@ -243,7 +243,7 @@ export async function inspectChecks(runs: string, id: number): Promise<OperatorC
 export function parseOperatorArgs(args: readonly string[]): { command: string; id?: number; runs: string; json: boolean } {
 	let command = "";
 	let id: number | undefined;
-	let runs = ".darkfactory/runs";
+	let runs = ".agents/runs";
 	let json = false;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
