@@ -1,6 +1,6 @@
 # What DarkFactory is
 
-**Product contract:** [README](../../../README.md). **Decisions:** [ADRs](../../../.darkfactory/ADRs.md). **Delivery status:** [finish master #2070](https://github.com/marius-patrik/DarkFactory/issues/2070).
+**Product contract:** [README](../../../README.md). **Decisions:** [ADRs](../../../.agents/ADRs.md). **Delivery status:** [finish master #2070](https://github.com/marius-patrik/DarkFactory/issues/2070).
 
 DarkFactory is a TypeScript/Bun software-delivery system designed to turn governed GitHub Requests into planned, reviewed, verifiable changes. GitHub holds durable work records and authorization; the runtime executes the graph and owns effects. Capabilities contribute domain-specific work.
 

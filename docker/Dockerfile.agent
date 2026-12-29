@@ -43,11 +43,11 @@ RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s -- "bun-v
 # it is copied in and its dependencies installed frozen. There is no compile step: df's assets
 # resolve relative to the source tree, which the wrapper executes in place through Bun.
 #
-# `scripts/df-wrapper.sh` is the single owner of the `df` PATH contract for both
+# `.dev/scripts/df-wrapper.sh` is the single owner of the `df` PATH contract for both
 # staged layouts, so the image installs that wrapper rather than its own dispatcher and points
 # DF_SOURCE at the source entrypoint. A staged local install puts a compiled `df-bin` beside the
 # same wrapper instead, and needs no Bun at runtime.
-# `capabilities/` moved to `.darkfactory/plugins/` in #1297 and `packages/harness/package.json`
+# `capabilities/` moved to `.agents/plugins/` in #1297 and `packages/harness/package.json`
 # was deleted with the per-package manifests, so there is no directory and no sub-manifest left to
 # copy or install into. `bun.lock` is copied because the root workspace is the install target now.
 COPY package.json bun.lock /opt/darkfactory/
@@ -58,8 +58,8 @@ COPY scripts/ /opt/darkfactory/scripts/
 RUN cd /opt/darkfactory && bun install --frozen-lockfile
 # ENV, not a profile script: the runner invokes `df` from a constructed environment, so a value
 # only a login shell reads would leave every agent call without a runtime to dispatch to.
-ENV DF_SOURCE=/opt/darkfactory/packages/cli/src/cli.ts
-RUN cp /opt/darkfactory/scripts/df-wrapper.sh /usr/local/bin/df \
+ENV DF_SOURCE=/opt/darkfactory/apps/cli/src/cli.ts
+RUN cp /opt/darkfactory/.dev/scripts/df-wrapper.sh /usr/local/bin/df \
     && chmod +x /usr/local/bin/df \
     && df providers >/dev/null
 

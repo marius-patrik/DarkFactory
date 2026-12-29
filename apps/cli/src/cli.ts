@@ -32,8 +32,8 @@ import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
 import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
-import { applyLicence } from "../../../packages/harness/src/ci/licensing.ts";
-import { observeWorkflowCompletion } from "../../../packages/harness/src/ci/report-failure.ts";
+import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
-import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -1066,9 +1066,7 @@ export function redactToolInput(value: unknown, key?: string): unknown {
 
 function renderEvent(event: HarnessEvent, json: boolean): void {
 	if (json) {
-		console.log(
-			JSON.stringify(redactToolInput(event)),
-		);
+		console.log(JSON.stringify(redactToolInput(event)));
 		return;
 	}
 	if (event.type === "text_delta") process.stdout.write(event.delta);
@@ -1783,7 +1781,9 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
 		case "quota":
 			return quotaCommand(registry, store, ledger, config, args.slice(1));
 		case "tui":
-			return runOperatorTui(args.slice(1), async () => operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)));
+			return runOperatorTui(args.slice(1), async () =>
+				operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)),
+			);
 		case "route":
 			return routeCommand(registry, store, config, args.slice(1));
 		case "account":
@@ -1853,7 +1853,9 @@ if (import.meta.main) {
 					type: "error",
 					message,
 					exitCode,
-					...(error instanceof ChainExhaustedError ? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) } : {}),
+					...(error instanceof ChainExhaustedError
+						? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) }
+						: {}),
 					...(error instanceof RunTimeoutError
 						? {
 								kind: "timeout",
