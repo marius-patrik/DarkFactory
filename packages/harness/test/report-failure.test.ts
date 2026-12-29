@@ -10,7 +10,7 @@ import {
 	reportFailure,
 	resolveFailure,
 } from "../src/ci/report-failure";
-import type { GitHubRepository } from "../src/github/repository";
+import type { GitHubRepository } from "../../github/src/repository.ts";
 
 interface FakeIssue {
 	number: number;
