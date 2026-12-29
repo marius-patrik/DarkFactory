@@ -7,7 +7,7 @@ import {
 	commitTypes,
 	conventionalCommit,
 	testsTouched,
-} from "../../../../../.agents/plugins/hooks/capability.ts";
+} from "./capability.ts";
 import type { CapabilityHookContext, CapabilityRuntimeContext } from "../../../packages/capability/src/index.ts";
 
 const runtime: CapabilityRuntimeContext = {
