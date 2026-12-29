@@ -1,14 +1,11 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
-	detectRepositoryEvidence,
-	type RepositoryEvidence,
-} from "../../../../packages/core/src/repository-evidence.ts";
-import {
 	qualityMatrix,
 	type ResolvedRepositoryActions,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
+import { detectRepositoryEvidence, type RepositoryEvidence } from "../../../core/src/repository-evidence.ts";
 import { runVerify, type VerifyResult } from "../workspace/runVerify.ts";
 
 /** Canonical detected repository quality state consumed by df CI/operator surfaces. */
@@ -34,6 +31,20 @@ export async function resolveDetectedQuality(
 			: resolve(import.meta.dir, "..", "..", "..", "..", ".agents", "plugins");
 	const resolution = await resolveDetectedRepositoryActions(evidence, root);
 	return { evidence, resolution, matrix: qualityMatrix(resolution) };
+}
+
+/**
+ * A GitHub green check must prove that at least one real action was executed,
+ * and that every required package action was covered or explicitly exempted.
+ * An empty matrix is not success, and executable rows cannot hide missing ones.
+ */
+export function assertQualityCoverage(state: DetectedQualityState): void {
+	if (state.resolution.gaps.length > 0) {
+		const uncovered = state.resolution.gaps.map((gap) => `${gap.packageId}:${gap.kind}`).join(", ");
+		throw new Error(`Uncovered required quality actions: ${uncovered}`);
+	}
+	if (state.matrix.length === 0)
+		throw new Error("No executable quality actions detected; refusing a vacuous green quality check");
 }
 
 /** Result of one detected executable quality action. */
