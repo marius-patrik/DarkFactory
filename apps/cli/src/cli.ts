@@ -30,9 +30,9 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "../../../packages/harness/src/ci/cli.ts";
+import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
-import { applyLicence } from "../../../packages/harness/src/ci/licensing.ts";
+import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
 import { failureActionForConclusion, reportFailure, resolveFailure } from "../../../packages/harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
-import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
