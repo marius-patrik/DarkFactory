@@ -94,4 +94,5 @@ export async function runDetectedQuality(
 	}
 	if (state.matrix.length === 0)
 		throw new Error("No executable quality actions detected; refusing a vacuous green quality check");
+	return results;
 }
