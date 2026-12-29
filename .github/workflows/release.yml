@@ -451,7 +451,7 @@ jobs:
           printf '%s\n' "${ASSETS[@]}" | tee "$RUNNER_TEMP/asset-list.txt"
           echo "Assets: ${#ASSETS[@]}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Create the tag and the release
+      - name: Create a complete DRAFT release, verify remote asset digests, then explicitly promote
         env:
           # Prefer an App installation credential for publishing the release.
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
