@@ -750,7 +750,9 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
