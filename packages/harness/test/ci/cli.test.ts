@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCiCli } from "../../../apps/cli/src/ci.ts";
+import { runCiCli } from "../../../../apps/cli/src/ci.ts";
 import { GitHubClient } from "../../../github/src/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
 import { json, scripted } from "../../../../.github/tests/harness/github/helpers.ts";
