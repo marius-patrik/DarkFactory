@@ -10,8 +10,7 @@
     ".dev/tests",
     "apps/*/src",
     "apps/*/test",
-    "apps/*/scripts",
-    ".github/tests"
+    "apps/*/scripts"
   ],
   "exclude": ["node_modules", "**/node_modules", "**/dist"]
 }
