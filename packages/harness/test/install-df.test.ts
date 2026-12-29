@@ -16,13 +16,12 @@ async function harnessFixture(): Promise<string> {
 	roots.push(root);
 	await mkdir(join(root, "dist", "assets", "skills"), { recursive: true });
 	await mkdir(join(root, "dist", "native", "darwin", "prebuilds"), { recursive: true });
-	await mkdir(join(root, "scripts"), { recursive: true });
+	await mkdir(join(root, ".dev", "scripts"), { recursive: true });
 	await writeFile(join(root, "dist", "df"), "#!/bin/sh\nprintf 'runtime:%s\\n' \"$*\"\n");
 	await chmod(join(root, "dist", "df"), 0o755);
 	await writeFile(join(root, "dist", "assets", "graph.darkfactory.json"), "{}");
 	await writeFile(join(root, "dist", "native", "darwin", "prebuilds", "darwin-platform.node"), "");
-	await mkdir(join(root, ".dev", "scripts"), { recursive: true });
-	await writeFile(join(root, ".dev/scripts", "df-wrapper.sh"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
+	await writeFile(join(root, ".dev", "scripts", "df-wrapper.sh"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
 	return root;
 }
 
@@ -63,8 +62,8 @@ describe("staging the df runtime", () => {
 		// Derived from this file, not process.cwd(). The wrapper moved with the harness workspace, and a
 		// test that reads the repository through the working directory passes or fails depending on
 		// where it was launched from.
-		const repositoryWrapper = join(import.meta.dir, "..", "..", "..", ".dev/scripts", "df-wrapper.sh");
-		await cp(repositoryWrapper, join(root, ".dev/scripts", "df-wrapper.sh"));
+		const repositoryWrapper = join(import.meta.dir, "..", "..", "..", ".dev", "scripts", "df-wrapper.sh");
+		await cp(repositoryWrapper, join(root, ".dev", "scripts", "df-wrapper.sh"));
 		const { bin } = await stage({ root, prefix: join(root, "prefix") });
 		expect(await readFile(join(bin, WRAPPER_NAME), "utf8")).toBe(await readFile(repositoryWrapper, "utf8"));
 	});
