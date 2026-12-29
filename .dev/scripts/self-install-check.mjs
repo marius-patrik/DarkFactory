@@ -19,7 +19,7 @@ export async function verifySelfInstallation(root) {
 		[CONTROL_CONFIG, configText],
 		[CONTROL_WORKFLOW, workflowText],
 	]) {
-		assert.equal(receipt.fileHashes[path], createHash("sha256").update(value).digest("hex"), path + " hash mismatch");
+		assert.equal(receipt.fileHashes[path], createHash("sha256").update(value).digest("hex"), `${path} hash mismatch`);
 	}
 	const config = JSON.parse(configText);
 	assert.equal(config.repo.identity.repo, "DarkFactory");

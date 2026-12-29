@@ -262,9 +262,9 @@ describe("resolving against a real repository", () => {
 			const repo = await initRepo(mode, [BREAKING]);
 			answers[mode] = resolveRelease(repo).next;
 		}
-		expect(answers["semver"]).toBe("0.1.0");
-		expect(answers["zerover"]).toBe("0.1.0");
-		expect(answers["pridever"]).toBe("0.1.0");
+		expect(answers.semver).toBe("0.1.0");
+		expect(answers.zerover).toBe("0.1.0");
+		expect(answers.pridever).toBe("0.1.0");
 	});
 	test("stable SemVer promotion uses the last numeric 0.x release, not legacy scheme tags", async () => {
 		const repo = await initRepo("semver", [CHORE]);

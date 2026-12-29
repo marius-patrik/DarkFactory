@@ -23,7 +23,7 @@ if (check) {
 
 await renderDocsSite(graph, outputDir);
 await mkdir(join(repoRoot, ".agents", "generated"), { recursive: true });
-await writeFile(join(repoRoot, ".agents", "generated", "docs.json"), JSON.stringify(graph, null, 2) + "\n");
+await writeFile(join(repoRoot, ".agents", "generated", "docs.json"), `${JSON.stringify(graph, null, 2)}\n`);
 
 console.log(
 	`Built ${graph.pages.length} documentation pages${graph.api ? " plus API reference" : ""} into ${outputDir}`,

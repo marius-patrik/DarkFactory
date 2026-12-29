@@ -10,7 +10,7 @@
 /** `slugify` port (scan-finding.ts:111-120). */
 export function slugify(...parts: (string | null | undefined)[]): string {
 	const joined = parts
-		.filter((part): part is string => Boolean(part && part.trim()))
+		.filter((part): part is string => Boolean(part?.trim()))
 		.join("-")
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")

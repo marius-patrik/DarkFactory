@@ -128,7 +128,7 @@ describe("native tool configuration from the canonical repository document", () 
 		expect(initial.map((item) => item.file)).toEqual(["pyproject.toml", "mkdocs.yml"]);
 		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
 		expect(Bun.YAML.parse(await readFile(join(root, "mkdocs.yml"), "utf8"))).toEqual(parsed);
-		await writeFile(join(root, "mkdocs.yml"), (await readFile(join(root, "mkdocs.yml"), "utf8")) + "# manual\\n");
+		await writeFile(join(root, "mkdocs.yml"), `${await readFile(join(root, "mkdocs.yml"), "utf8")}# manual\\n`);
 		expect((await reconcileNativeConfigs(root, true)).find((item) => item.file === "mkdocs.yml")?.state).toBe(
 			"modified",
 		);
@@ -161,10 +161,7 @@ describe("native tool configuration from the canonical repository document", () 
 		await reconcileNativeConfigs(root, true);
 		expect(await readFile(join(root, "pyproject.toml"), "utf8")).not.toBe(first);
 
-		await writeFile(
-			join(root, "pyproject.toml"),
-			(await readFile(join(root, "pyproject.toml"), "utf8")) + "# manual\n",
-		);
+		await writeFile(join(root, "pyproject.toml"), `${await readFile(join(root, "pyproject.toml"), "utf8")}# manual\n`);
 		const changes = await reconcileNativeConfigs(root, true);
 		expect(changes.find((item) => item.file === "pyproject.toml")?.state).toBe("modified");
 		expect(await readFile(join(root, "pyproject.toml"), "utf8")).toContain("# manual");
