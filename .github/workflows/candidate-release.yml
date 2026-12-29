@@ -137,9 +137,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/web/scripts/build.ts packages/web/dist
-          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist packages/web/dist --base-path /DarkFactory/
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
+          bun apps/web/scripts/build.ts apps/web/dist
+          bun .dev/scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist apps/web/dist --base-path /DarkFactory/
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
 
   df22-supply-chain:
     name: supply-chain
@@ -369,9 +369,9 @@ jobs:
         run: |
           set -euo pipefail
           bun run docs
-          bun packages/web/scripts/build.ts packages/web/dist
-          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df22-site" --web-dist packages/web/dist --base-path /DarkFactory/
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df22-site" --base-path /DarkFactory/
+          bun apps/web/scripts/build.ts apps/web/dist
+          bun .dev/scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df22-site" --web-dist apps/web/dist --base-path /DarkFactory/
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df22-site" --base-path /DarkFactory/
           tar -czf candidate/extra/unified-web-docs.tar.gz -C "$RUNNER_TEMP/df22-site" .
       - name: Produce and verify non-root Docker image archive
         shell: bash
