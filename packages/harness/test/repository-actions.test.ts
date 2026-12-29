@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+﻿import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -137,7 +137,7 @@ describe("the pinned runtime checkout is not the consumer's content", () => {
 	// `ci.yml` checks the pipeline out into `.darkfactory-runtime` inside the workspace it is
 	// building, and then detects packages over that same workspace. `.darkfactory-runtime` holds the
 	// pipeline's own sources, including its `packages/*`, so without pruning a consumer's matrix
-	// acquired the pipeline's packages and built them from inside the consumer's run — rows such as
+	// acquired the pipeline's packages and built them from inside the consumer's run ΓÇö rows such as
 	// `node:.darkfactory-runtime/packages/plugins:test`.
 	//
 	// Found in this repository rather than in a consumer: the `github.repository != '<pipeline>'`

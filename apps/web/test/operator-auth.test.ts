@@ -4,8 +4,8 @@ import {
 	createHttpOperatorBroker,
 	type OperatorBroker,
 	postVerifiedIssueComment,
-} from "../../../packages/web/src/operator-auth.ts";
-import type { OperatorReadSource } from "../../../packages/web/src/operator-data.ts";
+} from "../src/operator-auth.ts";
+import type { OperatorReadSource } from "../src/operator-data.ts";
 
 const session: BrowserSession = { id: "opaque-123", userId: "reviewer", expiresAt: Date.now() + 60_000 };
 const authority = { canRead: true, canMutate: true, isAdmin: false, userId: "reviewer" };

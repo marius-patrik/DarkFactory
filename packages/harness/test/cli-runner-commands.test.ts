@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { main } from "../../cli/src/cli.ts";
+import { main } from "../../../apps/cli/src/cli.ts";
 import { RUNNER_COMMANDS } from "../src/pipeline/main.ts";
 
 /** The agent image runs the production df CLI, which must expose every governed runner command. */

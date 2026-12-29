@@ -14,9 +14,9 @@ import {
 	stepCursor,
 	summarizeRun,
 	TUI_VIEWS,
-} from "../../../packages/cli/src/operator.ts";
+} from "../../../apps/cli/src/operator.ts";
 import type { RunState } from "../../../packages/protocol/src/workflow.ts";
-import { exitCodeFor, main, redactToolInput } from "../../../packages/cli/src/cli.ts";
+import { exitCodeFor, main, redactToolInput } from "../src/cli.ts";
 import type { OperatorQuotaSnapshot } from "../../../packages/protocol/src/quota.ts";
 import { RUNNER_COMMANDS } from "../../../packages/harness/src/pipeline/main.ts";
 

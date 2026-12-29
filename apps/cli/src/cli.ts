@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+﻿#!/usr/bin/env bun
 
 import { appendFileSync, existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -10,14 +10,15 @@ import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { formatCaptureSchema } from "./capture-schema.ts";
-import { importAntigravityAccount, OsKeyringAdapter } from "../../keychain/src/import/antigravity.ts";
-import { importClaudeAccount } from "../../keychain/src/import/claude.ts";
-import { importCodexAccount } from "../../keychain/src/import/codex.ts";
-import { importGrokAccount } from "../../keychain/src/import/grok.ts";
-import { OsClaudeKeyringAdapter } from "../../keychain/src/import/keyring.ts";
-import { importKimiAccount } from "../../keychain/src/import/kimi.ts";
-import { OsHomeReader } from "../../keychain/src/import/reader.ts";
-import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../keychain/src/index.ts";
+import { OperatorCliError, runOperatorCli, runOperatorTui } from "./operator.ts";
+import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
+import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
+import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
+import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
+import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
+import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
+import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
+import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
 import {
 	ConfiguredBorrowedCredentialCoordinator,
 	defaultDfHome,
@@ -27,26 +28,26 @@ import {
 	loadVaultKey,
 	OsExternalKeyring,
 	parseAccountId,
-} from "../../keychain/src/index.ts";
-import { loginProviderAccount } from "../../keychain/src/login.ts";
-import { runPluginCli } from "../../plugins/src/index.ts";
-import { runCiCli } from "../../harness/src/ci/cli.ts";
-import { executableReleaseVersion, runReleasedInstaller } from "../../harness/src/install/released-df.ts";
-import { applyLicence } from "../../harness/src/ci/licensing.ts";
-import { failureActionForConclusion, reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
+} from "../../../packages/keychain/src/index.ts";
+import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
+import { runPluginCli } from "../../../packages/plugins/src/index.ts";
+import { runCiCli } from "./ci.ts";
+import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
+import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
 	loadDfConfig,
 	localCredentialFallback,
-} from "../../harness/src/config.ts";
-import type { Candidate } from "../../harness/src/failover.ts";
-import { GitHubClient } from "../../harness/src/github/client.ts";
-import { GitHubRepository } from "../../harness/src/github/repository.ts";
-import { bundledGraphPath } from "../../harness/src/graph/assets.ts";
-import { type GraphEvent, plan, type RunState, validateGraph } from "../../harness/src/graph/index.ts";
-import { parseCandidate, parseChain, resolveRouting } from "../../harness/src/harness/routing.ts";
-import { validateCandidateCredentials } from "../../harness/src/harness/runtime.ts";
+} from "../../../packages/harness/src/config.ts";
+import type { Candidate } from "../../../packages/harness/src/failover.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
+import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
+import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
+import { validateCandidateCredentials } from "../../../packages/harness/src/harness/runtime.ts";
 import {
 	type CandidateFailureReason,
 	ChainExhaustedError,
@@ -54,24 +55,24 @@ import {
 	type HarnessEvent,
 	type RunDeadline,
 	RunTimeoutError,
-} from "../../harness/src/harness/supervisor.ts";
-import { runDoctorIdentities } from "../../harness/src/identities/index.ts";
-import { LimitLedger } from "../../harness/src/limits/ledger.ts";
-import { QuotaEngine } from "../../harness/src/limits/quota-engine.ts";
-import { buildQuotaReport } from "../../harness/src/limits/quota-report.ts";
-import { sweepQuotaResumes } from "../../harness/src/limits/resume-sweep.ts";
-import { estimateTask } from "../../harness/src/limits/routing.ts";
-import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../harness/src/models/catalog.ts";
-import { ModelPoller } from "../../harness/src/models/poller.ts";
-import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../harness/src/pipeline/main.ts";
-import { ProviderRegistry } from "../../harness/src/providers/runtime.ts";
-import { loadProviderConfig } from "../../harness/src/providers/schema.ts";
-import { classifyFailure } from "../../harness/src/quota.ts";
-import { redactErrorMessage } from "../../harness/src/redaction.ts";
-import { buildRouterCatalog } from "../../harness/src/router/catalog.ts";
-import { OutcomeStore } from "../../harness/src/router/outcomes.ts";
-import { routeTask } from "../../harness/src/router/router.ts";
-import { type CapabilityEscalationPolicy, candidateTierKey } from "../../harness/src/router/tiers.ts";
+} from "../../../packages/harness/src/harness/supervisor.ts";
+import { runDoctorIdentities } from "../../../packages/harness/src/identities/index.ts";
+import { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
+import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.ts";
+import { buildQuotaReport, operatorQuotaSnapshot } from "../../../packages/harness/src/limits/quota-report.ts";
+import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
+import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
+import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../../packages/harness/src/models/catalog.ts";
+import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
+import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
+import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
+import { loadProviderConfig } from "../../../packages/harness/src/providers/schema.ts";
+import { classifyFailure } from "../../../packages/harness/src/quota.ts";
+import { redactErrorMessage } from "../../../packages/harness/src/redaction.ts";
+import { buildRouterCatalog } from "../../../packages/harness/src/router/catalog.ts";
+import { OutcomeStore } from "../../../packages/harness/src/router/outcomes.ts";
+import { routeTask } from "../../../packages/harness/src/router/router.ts";
+import { type CapabilityEscalationPolicy, candidateTierKey } from "../../../packages/harness/src/router/tiers.ts";
 import type {
 	Difficulty,
 	ModelCapability,
@@ -80,14 +81,14 @@ import type {
 	TaskSize as RouterTaskSize,
 	TaskKind,
 	TaskNeed,
-} from "../../harness/src/router/types.ts";
-import { secretsCommand } from "../../harness/src/secrets/cli.ts";
-import { runWorkspaceCli } from "../../harness/src/workspace/cli.ts";
+} from "../../../packages/harness/src/router/types.ts";
+import { secretsCommand } from "../../../packages/harness/src/secrets/cli.ts";
+import { runWorkspaceCli } from "../../../packages/harness/src/workspace/cli.ts";
 import {
 	describeSubmoduleMovement,
 	pinSubmoduleBranches,
 	updateSubmodules,
-} from "../../harness/src/workspace/submodules.ts";
+} from "../../../packages/harness/src/workspace/submodules.ts";
 
 function usage(): string {
 	return [
@@ -123,6 +124,9 @@ function usage(): string {
 		"  df secrets init|import-key|export-key|list|rm|sync|doctor [--insecure-file-key]",
 		"  df secrets set NAME [--from-stdin] | get NAME [--reveal] | push <owner/repo> [--only NAME] [--dry-run]",
 		"  df workspace <status|diff|log|fetch|continue|abort> [options]",
+		"  df operator <list|inspect|checks> [--runs DIR] [--json]    # read-only; lifecycle mutations blocked",
+		"  df tui [--runs DIR]                 # interactive read-only production Request dashboard",
+		"  df dispatch|interpret|plan|implement|self-review|self-review-fix|plan-alignment|respond|token-refresh [options]",
 	].join("\n");
 }
 
@@ -299,7 +303,7 @@ async function modelsCommand(
 	};
 	let failures = 0;
 	if (!usableFlag && !staleFlag) {
-		// Existing behavior – list all models from catalog
+		// Existing behavior ΓÇô list all models from catalog
 		const catalog = new ModelCatalog({
 			home: defaultDfHome(),
 			providers,
@@ -732,8 +736,8 @@ function fauxProviders(enabled: boolean): { providers: Provider[]; optional: str
 }
 
 /**
- * Reports whether a stored account holds every required credential slot — the same check the runtime enforces before a
- * run — so the router never offers a candidate that would fail authentication.
+ * Reports whether a stored account holds every required credential slot ΓÇö the same check the runtime enforces before a
+ * run ΓÇö so the router never offers a candidate that would fail authentication.
  *
  * @param store - Credential store to read.
  * @param provider - Provider id.
@@ -1049,7 +1053,7 @@ export function executableChainFor(route: Pick<RouteResult, "chain" | "ranked">)
  */
 export function redactToolInput(value: unknown, key?: string): unknown {
 	if (key && SECRET_KEY.test(key)) return "[REDACTED]";
-	if (typeof value === "string") return BEARER_VALUE.test(value) ? "[REDACTED]" : value;
+	if (typeof value === "string") return BEARER_VALUE.test(value) ? "[REDACTED]" : redactErrorMessage(value);
 	if (Array.isArray(value)) return value.map((entry) => redactToolInput(entry));
 	if (!value || typeof value !== "object") return value;
 	return Object.fromEntries(
@@ -1060,7 +1064,7 @@ export function redactToolInput(value: unknown, key?: string): unknown {
 function renderEvent(event: HarnessEvent, json: boolean): void {
 	if (json) {
 		console.log(
-			JSON.stringify(event.type === "tool_start" ? { ...event, input: redactToolInput(event.input) } : event),
+			JSON.stringify(redactToolInput(event)),
 		);
 		return;
 	}
@@ -1073,11 +1077,11 @@ function renderEvent(event: HarnessEvent, json: boolean): void {
 		);
 	else if (event.type === "failover")
 		console.error(
-			`\n[failover] ${event.from.provider}/${event.from.account}/${event.from.model} -> ${event.to.provider}/${event.to.account}/${event.to.model} (${event.reason}: ${event.errorMessage})`,
+			`\n[failover] ${event.from.provider}/${event.from.account}/${event.from.model} -> ${event.to.provider}/${event.to.account}/${event.to.model} (${event.reason}: ${redactErrorMessage(event.errorMessage)})`,
 		);
 	else if (event.type === "candidate_unavailable")
 		console.error(
-			`[unavailable] ${event.candidate.provider}/${event.candidate.account}/${event.candidate.model} (${event.message})`,
+			`[unavailable] ${event.candidate.provider}/${event.candidate.account}/${event.candidate.model} (${redactErrorMessage(event.message)})`,
 		);
 	else if (event.type === "candidate_skipped")
 		console.error(
@@ -1097,7 +1101,7 @@ function renderEvent(event: HarnessEvent, json: boolean): void {
 		);
 	else if (event.type === "step" && event.errorKind)
 		console.error(
-			`\n[step] ${event.provider}/${event.account}/${event.model}: ${event.errorKind}: ${event.errorMessage}`,
+			`\n[step] ${event.provider}/${event.account}/${event.model}: ${event.errorKind}: ${redactErrorMessage(event.errorMessage)}`,
 		);
 }
 
@@ -1127,7 +1131,7 @@ async function packagingSmoke(): Promise<void> {
 	// `Packaged pi-tui native module is missing for <platform>-<arch>`. The two halves disagreed about
 	// whether the same file was required.
 	//
-	// When one is present it must still load — that is the real assertion, and it is kept. When none
+	// When one is present it must still load ΓÇö that is the real assertion, and it is kept. When none
 	// is, the package is correct and the rest of the smoke (the image worker below) is the test.
 	if (nativePath) {
 		const loaded = createRequire(import.meta.url)(nativePath) as unknown;
@@ -1137,7 +1141,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("../../harness/src/image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1420,30 +1424,27 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
+	const readToken = process.env.ACTIONS_READ_TOKEN;
+	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
 
 	try {
-		const action = failureActionForConclusion(process.env.CONCLUSION);
-		if (action === "report") {
-			const outcome = await reportFailure({
-				repo,
-				workflow,
-				runUrl: process.env.RUN_URL ?? "",
-				runId: process.env.RUN_ID ?? "",
-				log,
-			});
-			if (outcome.number === null) {
-				// Reporting a failure is itself a pipeline step. A step that swallows its own errors
-				// is the thing this exists to surface, so a report that could not be filed fails the
-				// run rather than logging and moving on.
-				throw new Error(`could not file a failure issue for ${workflow}`);
-			}
-			return;
-		}
-		if (action === "resolve") await resolveFailure(repo, workflow, log);
-		else log(`Ignoring non-recovery workflow conclusion: ${process.env.CONCLUSION ?? "missing"}`);
+		await observeWorkflowCompletion({
+			repo,
+			workflow,
+			runUrl: process.env.RUN_URL ?? "",
+			runId: process.env.RUN_ID ?? "",
+			conclusion: process.env.CONCLUSION,
+			reader: new GitHubClient({ token: readToken }),
+			invocation: {
+				eventName: process.env.GITHUB_EVENT_NAME ?? "",
+				ref: process.env.GITHUB_REF ?? "",
+				triggerRunId: process.env.TRIGGER_RUN_ID ?? "",
+			},
+			log,
+		});
 	} catch (error) {
 		console.error(`Error: ${(error as Error).message}`);
 		process.exitCode = 1;
@@ -1494,13 +1495,13 @@ async function licenseCommand(args: string[]): Promise<void> {
 	if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `spdx=${written ?? ""}\n`);
 }
 
-async function quotaCommand(
+async function quotaReport(
 	registry: ProviderRegistry,
 	store: FileCredentialStore,
 	ledger: LimitLedger,
 	config: DfConfig,
-	args: string[],
-): Promise<void> {
+	provider?: string,
+) {
 	const home = defaultDfHome();
 	const engine = new QuotaEngine(home, ledger, new Map(registry.entries.map((entry) => [entry.id, entry])));
 	const chains = [config.defaultChain, config.hardReasoningChain, config.sensitiveChain].flatMap((chain) =>
@@ -1517,13 +1518,23 @@ async function quotaCommand(
 		if (await store.readCredential(candidate.provider, candidate.account).catch(() => undefined))
 			accounts.push({ provider: candidate.provider, label: candidate.account });
 	}
-	const report = await buildQuotaReport({
+	return buildQuotaReport({
 		providers: registry.entries,
 		accounts,
 		chains,
 		engine,
-		provider: option(args, "--provider"),
+		provider,
 	});
+}
+
+async function quotaCommand(
+	registry: ProviderRegistry,
+	store: FileCredentialStore,
+	ledger: LimitLedger,
+	config: DfConfig,
+	args: string[],
+): Promise<void> {
+	const report = await quotaReport(registry, store, ledger, config, option(args, "--provider"));
 	if (args.includes("--json")) {
 		console.log(JSON.stringify(report, null, 2));
 		return;
@@ -1628,7 +1639,7 @@ async function graphCommand(args: string[]): Promise<void> {
 		return;
 	}
 	if (subcommand === "dispatch") {
-		const { dispatch } = await import("../../harness/src/graph/dispatch.ts");
+		const { dispatch } = await import("../../../packages/harness/src/graph/dispatch.ts");
 		await dispatch(args.slice(1));
 		return;
 	}
@@ -1685,6 +1696,18 @@ async function secretsCli(home: string, args: string[]): Promise<void> {
  */
 
 export async function main(args = process.argv.slice(2)): Promise<void> {
+	// Global inspection must not require configured provider credentials or a writable home.
+	if (["help", "--help", "-h"].includes(args[0] ?? "")) {
+		console.log(usage());
+		return;
+	}
+	if (args[0] === "operator") {
+		const status = await runOperatorCli(args.slice(1));
+		if (status !== 0) process.exitCode = status;
+		return;
+	}
+	if (args[0] === "tui" && (!stdin.isTTY || !stdout.isTTY))
+		throw new OperatorCliError("Interactive TUI requires an attached input and output TTY", 3);
 	if (args[0] === "--version" || args[0] === "version") {
 		console.log(`df ${executableReleaseVersion() ?? "development/unmanaged"}`);
 		return;
@@ -1756,6 +1779,8 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
 			return licenseCommand(args.slice(1));
 		case "quota":
 			return quotaCommand(registry, store, ledger, config, args.slice(1));
+		case "tui":
+			return runOperatorTui(args.slice(1), async () => operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)));
 		case "route":
 			return routeCommand(registry, store, config, args.slice(1));
 		case "account":
@@ -1809,6 +1834,7 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
  * @returns The process exit code
  */
 export function exitCodeFor(error: unknown): number {
+	if (error instanceof OperatorCliError) return error.exitCode;
 	if (error instanceof ChainExhaustedError) return error.exitCode;
 	if (error instanceof RunTimeoutError) return error.exitCode;
 	return 1;
@@ -1824,7 +1850,7 @@ if (import.meta.main) {
 					type: "error",
 					message,
 					exitCode,
-					...(error instanceof ChainExhaustedError ? { reasons: error.reasons, limits: error.limits } : {}),
+					...(error instanceof ChainExhaustedError ? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) } : {}),
 					...(error instanceof RunTimeoutError
 						? {
 								kind: "timeout",

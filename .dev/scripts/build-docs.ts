@@ -9,8 +9,8 @@ import {
 	normalizedBasePath,
 	stageWebBundle,
 	verifyUnifiedSite,
-} from "../packages/docs/src/index.ts";
-import { renderDocsSite } from "../packages/web/src/docs.ts";
+} from "../../packages/docs/src/index.ts";
+import { renderDocsSite } from "../../apps/web/src/docs.ts";
 
 function option(name: string): string | undefined {
 	const index = process.argv.indexOf(name);
