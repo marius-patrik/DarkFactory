@@ -14,7 +14,8 @@ import {
 
 const root = resolve(import.meta.dir, "../../..");
 const outdir = resolve(process.argv[2] ?? join(root, "apps/web/dist"));
-if (outdir === root || (!outdir.endsWith("/dist") && !outdir.includes("/site-")))
+const outdirPosix = outdir.replaceAll("\\", "/");
+if (outdir === root || (!outdirPosix.endsWith("/dist") && !outdirPosix.includes("/site-")))
 	throw new Error("Refusing unsafe Web output directory");
 const basePath = normalizeSiteBasePath(process.env.DF_WEB_BASE_PATH ?? "/DarkFactory/");
 const slug = process.env.DF_WEB_REPOSITORY ?? process.env.GITHUB_REPOSITORY ?? "marius-patrik/DarkFactory";

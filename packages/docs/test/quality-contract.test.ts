@@ -59,7 +59,7 @@ async function fixture(basePath = "/DarkFactory/"): Promise<{ source: string; ou
 
 describe("documentation source-backed truth", () => {
 	test("CLI reference parses the real usage declaration", () => {
-		const source = readFileSync(join(repoRoot, "packages/cli/src/cli.ts"), "utf8");
+		const source = readFileSync(join(repoRoot, "apps/cli/src/cli.ts"), "utf8");
 		const usage = cliUsageFromSource(source);
 		expect(usage.some((line) => line.includes("df --version"))).toBe(true);
 		expect(usage.some((line) => line.includes("df graph"))).toBe(true);
@@ -104,7 +104,7 @@ describe("documentation source-backed truth", () => {
 describe("unified-site artifact integrity", () => {
 	test("refuses destructive output paths before touching the repository", () => {
 		for (const destination of [repoRoot, join(repoRoot, "packages"), resolve(repoRoot, "..")]) {
-			const result = Bun.spawnSync(["bun", "scripts/build-docs.ts", "--docs-only", "--out", destination], {
+			const result = Bun.spawnSync(["bun", ".dev/scripts/build-docs.ts", "--docs-only", "--out", destination], {
 				cwd: repoRoot,
 				stdout: "pipe",
 				stderr: "pipe",

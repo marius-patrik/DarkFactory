@@ -44,7 +44,7 @@ test("real Web bundle and DF-04 site accept identical source SHA, routes and ass
 	expect(manifest.assets.some((a) => a.path === "app.js")).toBe(true);
 	const config = JSON.parse(readFileSync(join(dist, "darkfactory-web.json"), "utf8")) as { docsContentUrl: string };
 	expect(config.docsContentUrl).toBe("./docs/content.json");
-	run(["scripts/build-docs.ts", "--web-dist", dist, "--base-path", "/DarkFactory/", "--out", site]);
+	run([".dev/scripts/build-docs.ts", "--web-dist", dist, "--base-path", "/DarkFactory/", "--out", site]);
 	expect(existsSync(join(site, "docs/content.json"))).toBe(true);
 	expect(existsSync(join(site, "docs/index.html"))).toBe(true);
 	const final = JSON.parse(readFileSync(join(site, "site-manifest.json"), "utf8")) as {

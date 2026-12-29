@@ -15,6 +15,8 @@ import {
 	reportFailure,
 	resolveFailure,
 } from "../../../packages/github/src/ci/report-failure.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -92,8 +94,6 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { GitHubClient } from "../../harness/src/github/client.ts";
-import { GitHubRepository } from "../../harness/src/github/repository.ts";
 import { formatCaptureSchema } from "./capture-schema.ts";
 import { runCiCli } from "./ci.ts";
 

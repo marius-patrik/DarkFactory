@@ -27,7 +27,7 @@ export async function resolveDetectedQuality(
 		? resolve(capabilitiesRoot)
 		: existsSync(installedPlugins)
 			? installedPlugins
-			: resolve(import.meta.dir, "..", "..", "..", "..", ".darkfactory", "plugins");
+			: resolve(import.meta.dir, "..", "..", "..", "..", ".agents", "plugins");
 	const resolution = await resolveDetectedRepositoryActions(evidence, root);
 	return { evidence, resolution, matrix: qualityMatrix(resolution) };
 }
