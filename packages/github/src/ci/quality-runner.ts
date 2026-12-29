@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { runVerify, type VerifyResult } from "../workspace/runVerify.ts";
+import { runVerify, type VerifyResult } from "../../../harness/src/workspace/runVerify.ts";
 
 /** One planned action of the official DF capability quality inventory. */
 export interface QualityAction {
