@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { open, mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, rename, stat, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -41,7 +41,12 @@ async function syncDirectory(path: string): Promise<void> {
 	// closed rather than reporting a committed effect if dir fsync fails.
 	const directory = await open(path, "r");
 	try {
-		await directory.sync();
+		try {
+			await directory.sync();
+		} catch (error) {
+			// Windows cannot fsync a directory handle; the file itself was already synced.
+			if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+		}
 	} finally {
 		await directory.close();
 	}
@@ -75,11 +80,17 @@ export async function replaceDurableJson(path: string, value: unknown): Promise<
 }
 
 async function readOptionalJson<T>(path: string): Promise<T | undefined> {
-	try {
-		return JSON.parse(await readFile(path, "utf8")) as T;
-	} catch (error) {
-		if (errno(error) === "ENOENT") return undefined;
-		throw error;
+	// A concurrent atomic rename can expose an empty/partial read on some
+	// filesystems (notably Windows); retry briefly before failing closed.
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return JSON.parse(await readFile(path, "utf8")) as T;
+		} catch (error) {
+			if (errno(error) === "ENOENT") return undefined;
+			const transient = error instanceof SyntaxError || errno(error) === "EPERM" || errno(error) === "EBUSY";
+			if (!transient || attempt >= 20) throw error;
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		}
 	}
 }
 
