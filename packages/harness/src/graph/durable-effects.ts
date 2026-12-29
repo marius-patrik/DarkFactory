@@ -124,7 +124,7 @@ export async function withGraphFileLock<T>(
 			if (errno(error) !== "EEXIST") throw error;
 			// A separate exclusive cleaner prevents two recovering actors from
 			// removing one another's freshly acquired replacement lock.
-			let cleanup;
+			let cleanup: Awaited<ReturnType<typeof open>> | undefined;
 			try {
 				cleanup = await open(cleanupPath, "wx", 0o600);
 			} catch (cleanError) {
@@ -151,6 +151,7 @@ export async function withGraphFileLock<T>(
 				} catch (error) {
 					if (errno(error) !== "ENOENT") throw error;
 				} finally {
+					// biome-ignore lint/correctness/noUnsafeFinally: cleanup must run even when lock recovery fails
 					await cleanup.close();
 					await unlink(cleanupPath);
 				}

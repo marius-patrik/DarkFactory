@@ -146,7 +146,7 @@ function renderMarkdown(markdown: string, page: DocsPage, graph: DocsContentGrap
 				list = wanted;
 				html.push(`<${list}>`);
 			}
-			html.push(`<li>${renderInline((unordered ?? ordered)?.[1]!, page, graph)}</li>`);
+			html.push(`<li>${renderInline((unordered ?? ordered)![1]!, page, graph)}</li>`);
 			continue;
 		}
 		const quote = line.match(/^>\s?(.*)$/u);
