@@ -103,14 +103,6 @@ function pidAlive(pid: number): boolean {
 	}
 }
 
-/** Verify the lock is still ours before unlinking; never delete a replacement owner. */
-async function releaseOwnedGraphLock(path: string, token: string, directory: string): Promise<void> {
-	const owner = await readOptionalJson<{ token?: string }>(path);
-	if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
-	await unlink(path);
-	await syncDirectory(directory);
-}
-
 /**
  * Exclusive per-key lock for local processes. A crashed process's lock may be
  * reclaimed only when its PID is confirmed dead; unknown ownership fails closed.

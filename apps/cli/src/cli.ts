@@ -10,13 +10,13 @@ import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import {
 	failureActionForConclusion,
 	reportFailure,
 	resolveFailure,
-} from "../../../packages/github/src/ci/report-failure.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+} from "../../../packages/harness/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
