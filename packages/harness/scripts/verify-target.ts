@@ -114,7 +114,8 @@ await tarCommand(["-czf", bundle, ...contents], dist);
 // relative lookups and archive layout problems before publishing the release.
 const standalone = await mkdtemp(join(tmpdir(), "df-standalone-"));
 try {
-	await tarCommand(["-xzf", join(dist, bundle), "-C", standalone], standalone);
+	await copyFile(join(dist, bundle), join(standalone, bundle));
+	await tarCommand(["-xzf", bundle, "-C", "."], standalone);
 	const installed = join(standalone, asset);
 	if ((await readdir(standalone)).includes("packages") || (await readdir(standalone)).includes("node_modules"))
 		throw new Error("Source-free archive incorrectly includes a development checkout");
