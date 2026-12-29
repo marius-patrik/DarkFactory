@@ -4,11 +4,7 @@ import type {
 	ReviewIterationRecord,
 	ReviewRuntimeState,
 	ReviewSubject,
-<<<<<<<< HEAD:packages/core/src/graph/review-loop.ts
-} from "@darkfactory/protocol/review";
-========
 } from "../../../protocol/src/review.ts";
->>>>>>>> origin/main:packages/harness/src/graph/review-loop.ts
 
 function canonical(value: unknown): string {
 	if (value === null || typeof value !== "object") return JSON.stringify(value);

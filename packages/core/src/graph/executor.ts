@@ -1,16 +1,7 @@
-import {
-	type CapabilityGraphContext,
-	type CapabilityGraphRegistry,
-	type CapabilityRuntimeContext,
-} from "@darkfactory/capability";
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-<<<<<<<< HEAD:packages/core/src/graph/executor.ts
-import type { ReviewRuntimeState, ReviewSubject } from "@darkfactory/protocol/review";
-========
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
->>>>>>>> origin/main:packages/harness/src/graph/executor.ts
 import { plan } from "./planner.ts";
 import { planningReviewAdapter } from "./planning.ts";
 import {
@@ -38,8 +29,6 @@ export interface NodeResult {
 export interface NodeContext {
 	/** Directory owned by this run (or this fan-out child) for scratch files. */
 	runDir: string;
-	/** Durable workflow run identity. */
-	runId: string;
 	/** The run's outputs so far; for a fan-out child it also holds the item under `foreach.as`. */
 	outputs: Record<string, unknown>;
 	/** The fan-out item, for a child of a `foreach` node. */
@@ -50,8 +39,6 @@ export interface NodeContext {
 	iteration: number;
 	/** Safety-budget alerts the planner raised for this run. */
 	alerts?: string[];
-	/** Stable identity of the external ingress event driving this execution call. */
-	eventId?: string;
 	/** Durable generic review state for reviewer/fixer nodes. */
 	review?: ReviewRuntimeState;
 }
@@ -77,10 +64,6 @@ interface RunGraphOptions {
 	maxSteps?: number;
 	/** Subject-specific deterministic validation layered onto model findings. */
 	reviewAdapters?: Partial<Record<ReviewSubject, ReviewSubjectAdapter>>;
-	/** Capability-owned graph handlers, composed through the capability registry. */
-	capabilityGraph?: CapabilityGraphRegistry;
-	/** Scoped runtime context supplied to capability-owned graph handlers. */
-	capabilityRuntime?: CapabilityRuntimeContext;
 }
 
 async function writeJson(path: string, value: unknown): Promise<void> {
@@ -126,30 +109,8 @@ function isApprovalEvent(event: GraphEvent): boolean {
 	return /^\s*(?:\/df\s+|\/)approve\s*$/u.test(event.body ?? "");
 }
 
-async function invoke(
-	handlers: NodeHandlers,
-	node: GraphNode,
-	ctx: NodeContext,
-	capabilityGraph?: CapabilityGraphRegistry,
-	capabilityRuntime?: CapabilityRuntimeContext,
-): Promise<NodeResult> {
+async function invoke(handlers: NodeHandlers, node: GraphNode, ctx: NodeContext): Promise<NodeResult> {
 	try {
-		const capabilityHandler = capabilityGraph?.resolve(node.kind);
-		if (capabilityHandler) {
-			if (!capabilityRuntime) throw new Error("Capability graph handler has no scoped runtime context");
-			const capabilityContext: CapabilityGraphContext = {
-				...capabilityRuntime,
-				runDir: ctx.runDir,
-				runId: ctx.runId,
-				outputs: ctx.outputs,
-				item: ctx.item,
-				feedback: ctx.feedback,
-				iteration: ctx.iteration,
-				eventId: ctx.eventId,
-				alerts: ctx.alerts,
-			};
-			return await capabilityHandler(node, capabilityContext);
-		}
 		if (node.kind === "agent") return await handlers.agent(node, ctx);
 		if (node.kind === "automation") return await handlers.automation(node, ctx);
 		return { outcome: "failure", outputs: { error: `node ${node.id} of kind ${node.kind} cannot be run` } };
@@ -171,9 +132,6 @@ async function runForeach(
 	runDir: string,
 	handlers: NodeHandlers,
 	iteration: number,
-	eventId?: string,
-	capabilityGraph?: CapabilityGraphRegistry,
-	capabilityRuntime?: CapabilityRuntimeContext,
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -199,14 +157,12 @@ async function runForeach(
 			const item = items[index];
 			const result = await invoke(handlers, node, {
 				runDir: childDir,
-				runId: `${state.run_id}/${node.id}/${index}`,
 				outputs: { ...state.outputs, [as]: item },
 				item,
 				iteration,
-				...(eventId ? { eventId } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, capabilityGraph, capabilityRuntime);
+			});
 			await writeJson(resultPath, result);
 			await appendFile(
 				join(childDir, "events.df"),
@@ -232,7 +188,6 @@ async function runForeach(
 		type: "children.completed",
 		node: node.id,
 		outcome: results.every((result) => result.outcome === "success") ? "all_done" : "any_failed",
-		...(eventId ? { event_id: eventId } : {}),
 	};
 }
 
@@ -260,9 +215,6 @@ export async function runGraph(
 	event: GraphEvent,
 	options: RunGraphOptions = {},
 ): Promise<RunState> {
-	if (options.capabilityGraph && !options.capabilityRuntime) {
-		throw new Error("Capability graph registry requires a scoped capability runtime context");
-	}
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
 	const eventsPath = join(runDir, "events.df");
@@ -278,30 +230,13 @@ export async function runGraph(
 	state.hints ??= [];
 	state.iterations ??= {};
 	state.reviews ??= {};
-	state.processed_events ??= [];
 	const save = () => writeJson(statePath, state);
-	const ingressEventId = event.event_id;
-	if (ingressEventId) state.active_event_id = ingressEventId;
-	if (ingressEventId && state.processed_events.includes(ingressEventId)) return state;
-	const finishIngress = async (): Promise<RunState> => {
-		delete state.resume_event;
-		delete state.active_event_id;
-		delete state.pending_action;
-		if (ingressEventId && !state.processed_events!.includes(ingressEventId)) state.processed_events!.push(ingressEventId);
-		await save();
-		return state;
-	};
 	await save();
 	await record({ type: "event", event });
-	if (state.pending_action) {
-		await options.onAction?.(state.pending_action, state);
-		delete state.pending_action;
-		return finishIngress();
-	}
 
 	const maxSteps = options.maxSteps ?? 1000;
 	let steps = 0;
-	let current: GraphEvent = ingressEventId && state.resume_event?.event_id === ingressEventId ? state.resume_event : event;
+	let current: GraphEvent = event;
 	for (;;) {
 		refreshReviewContexts(graph, state);
 		const currentNode = graph.nodes.find((node) => node.id === state.current_node);
@@ -317,18 +252,19 @@ export async function runGraph(
 			state.reviews[currentNode.approves_review] = approveReview(review, options.now?.() ?? new Date());
 		}
 		await record({ type: "action", action });
-		if (action.type === "none") return finishIngress();
+		if (action.type === "none") {
+			await save();
+			return state;
+		}
 		if (action.type !== "run") {
 			state.current_node = action.node;
 			if (action.type === "hint" && !state.hints.includes(action.node)) state.hints.push(action.node);
 			if (action.type === "gate" || action.type === "comment")
 				state.blocked_since ??= (options.now?.() ?? new Date()).toISOString();
 			if (action.type === "comment" && /quota/iu.test(action.message)) state.quota_blocked = true;
-			state.pending_action = action;
 			await save();
 			await options.onAction?.(action, state);
-			delete state.pending_action;
-			return finishIngress();
+			return state;
 		}
 		const nodeId = action.nodes[0];
 		const node = graph.nodes.find((candidate) => candidate.id === nodeId);
@@ -343,7 +279,7 @@ export async function runGraph(
 		await save();
 		if (node.kind === "check-reference" || node.kind === "gate") {
 			// Nothing to execute: the run waits for the checks (or gate) event.
-			return finishIngress();
+			return state;
 		}
 		if (node.kind === "agent" && node.requires_review_approval) {
 			const review = state.reviews[node.requires_review_approval];
@@ -351,17 +287,7 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires a fresh approved ${node.requires_review_approval} review`);
 		}
 		if (node.foreach) {
-			current = await runForeach(
-				node,
-				action,
-				state,
-				runDir,
-				handlers,
-				iteration,
-				ingressEventId,
-				options.capabilityGraph,
-				options.capabilityRuntime,
-			);
+			current = await runForeach(node, action, state, runDir, handlers, iteration);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
 			const existingReview = reviewConfig ? state.reviews[reviewConfig.subject] : undefined;
@@ -371,14 +297,12 @@ export async function runGraph(
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
 			const result = await invoke(handlers, node, {
 				runDir,
-				runId: state.run_id,
 				outputs: state.outputs,
 				iteration,
-				...(ingressEventId ? { eventId: ingressEventId } : {}),
 				...(existingReview ? { review: existingReview } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options.capabilityGraph, options.capabilityRuntime);
+			});
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -409,19 +333,9 @@ export async function runGraph(
 				}
 			}
 			state.outputs = { ...state.outputs, ...result.outputs };
-			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
-				state.checkpoints ??= [];
-				const existing = state.checkpoints.find((checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id);
-				if (existing) existing.eligible = false;
-				else state.checkpoints.push({ run_id: state.run_id, node: node.id, eligible: false });
-			}
-			if (node.kind === "automation" && node.side_effects?.clear_checkpoints && result.outcome === "success") {
-				state.checkpoints = [];
-			}
 			refreshReviewContexts(graph, state);
-			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs, ...(ingressEventId ? { event_id: ingressEventId } : {}) };
+			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs };
 		}
-		state.resume_event = current;
 		await save();
 		await record({ type: "event", event: current });
 	}

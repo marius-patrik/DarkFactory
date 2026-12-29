@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
-import type { PlanningArtifact, PlanningContextPacket } from "@darkfactory/protocol/planning";
-import { alignmentResultSchema, reviewResultSchema } from "@darkfactory/protocol/result-capture";
-import type { AgentNode, AutomationNode, PlanAction, RunState } from "@darkfactory/protocol/workflow";
+import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/src/planning.ts";
+import { alignmentResultSchema, reviewResultSchema } from "../../../protocol/src/result-capture.ts";
+import type { AgentNode, AutomationNode, PlanAction, RunState } from "../../../protocol/src/workflow.ts";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { z } from "zod";
 import {
 	captureCodeResult,
 	type CodeWorkspaceOperations,
-} from "../result-capture.ts";
+} from "../../../core/src/result-capture.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import { contextFingerprint } from "./review-loop.ts";
 
