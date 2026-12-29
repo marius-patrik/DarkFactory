@@ -26,10 +26,11 @@ test("publication check does not mutate PAPER.pdf", async () => {
 		new Response(child.stderr).text(),
 	]);
 	const after = await snapshot(PDF);
-	expect(exitCode === 0 || (stdout + stderr).includes("generated PDF does not match repository-root PAPER.pdf") ||
-			(stdout + stderr).includes("typst")).toBe(
-		true,
-	);
+	expect(
+		exitCode === 0 ||
+			(stdout + stderr).includes("generated PDF does not match repository-root PAPER.pdf") ||
+			(stdout + stderr).includes("typst"),
+	).toBe(true);
 	expect(after.bytes.equals(before.bytes)).toBe(true);
 	expect(after.mode).toBe(before.mode);
 });

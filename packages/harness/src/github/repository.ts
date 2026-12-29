@@ -277,10 +277,12 @@ export class GitHubRepository {
 		const values = await this.checkStates(ref);
 		// Fail closed: neutral/skipped required checks are not green, even though
 		// lane protection treats them as non-blocking.
-		const runs = await this.#client.rest<{ check_runs?: { name: string; conclusion?: string }[] }>(
-			"GET",
-			this.#path(`/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`),
-		).catch(() => ({ check_runs: [] }));
+		const runs = await this.#client
+			.rest<{ check_runs?: { name: string; conclusion?: string }[] }>(
+				"GET",
+				this.#path(`/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`),
+			)
+			.catch(() => ({ check_runs: [] }));
 		for (const run of runs.check_runs ?? [])
 			if (run.conclusion === "neutral" || run.conclusion === "skipped") values.set(run.name, "failure");
 		const missing = required.filter((name) => !values.has(name));
