@@ -606,7 +606,7 @@ describe("documentation publishing", () => {
 	it("test_the_deploy_workflow_is_main_actions_release: production documentation is a direct main deploy", () => {
 		const declared = triggers(deploy);
 		expect(Object.keys(declared)).not.toContain("workflow_call");
-		expect((declared.push as { branches: string[] }).branches).toEqual(["main"]);
+		expect(declared.push).toBeUndefined();
 		expect(Object.keys(declared)).toContain("workflow_dispatch");
 	});
 
@@ -624,7 +624,7 @@ describe("documentation publishing", () => {
 
 	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
 		const source = workflowSource("preview-docs.yml");
-		expect(steps(preview, "validate").map((step) => step.name)).toContain("Validate documentation projections");
+		expect(steps(preview, "validate").map((step) => step.name)).toContain("Strict documentation graph and reference verification");
 		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
@@ -679,7 +679,7 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
 		const tagIndex = steps(release, "publish").findIndex((step) =>
-			step.name?.startsWith("Create a complete DRAFT release"),
+			step.name === "Create the tag and the release",
 		);
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
@@ -746,7 +746,7 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name?.startsWith("Create a complete DRAFT release"));
+		const create = publish.find((step) => step.name === "Create the tag and the release");
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
@@ -772,7 +772,7 @@ describe("branch roles", () => {
 		const identity = repoConfig().identity;
 		expect(identity.default_branch).toBe("main");
 		expect(identity.development_branch).toBe("main");
-		for (const name of ["ci.yml", "project-automation.yml", "deploy-docs.yml"]) {
+		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
 			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
 		}
