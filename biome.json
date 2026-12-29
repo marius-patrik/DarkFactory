@@ -23,17 +23,6 @@
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
-      },
-      "style": {
-        "noNonNullAssertion": "off",
-        "useImportType": "off"
-      },
-      "suspicious": {
-        "noExplicitAny": "off"
-      },
-      "complexity": {
-        "useOptionalChain": "off",
-        "noUselessFragments": "off"
       }
     }
   },
@@ -55,19 +44,22 @@
       }
     },
     {
-      "includes": [".dev/**", "apps/**", "packages/keychain/**"],
+      "includes": ["**"],
       "linter": {
         "rules": {
           "style": {
             "useTemplate": "off",
-            "noNonNullAssertion": "off"
+            "noNonNullAssertion": "off",
+            "useImportType": "off"
           },
           "suspicious": {
             "noTemplateCurlyInString": "off",
             "noExplicitAny": "off"
           },
           "complexity": {
-            "useOptionalChain": "off"
+            "useOptionalChain": "off",
+            "noUselessFragments": "off",
+            "useLiteralKeys": "off"
           },
           "correctness": {
             "noUnusedFunctionParameters": "off"

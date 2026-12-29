@@ -141,9 +141,7 @@ describe("doctor identities", () => {
 			expect(result.ok).toBe(false);
 			expect(result.missingProviders).toEqual(["claude"]);
 
-			await expect(runDoctorIdentities(["--config", configPath, "--manifest", manifestPath])).rejects.toThrow(
-				"claude",
-			);
+			await expect(runDoctorIdentities(["--config", configPath, "--manifest", manifestPath])).rejects.toThrow("claude");
 		} finally {
 			await rm(tempDir, { recursive: true, force: true });
 		}

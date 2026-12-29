@@ -89,7 +89,7 @@ describe("current documentation truth", () => {
 				join("docs", "home.md"),
 				"tsconfig.docs.json",
 				".claude",
-				join(".agents", "PRD.md"),
+				join(".agents", "README.md"),
 				join(".agents", "CLAUDE.md"),
 				join(".agents", "notes"),
 				join(".agents", "adr"),
