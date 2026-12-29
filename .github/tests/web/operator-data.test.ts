@@ -4,8 +4,8 @@ import {
 	createGitHubOperatorSource,
 	OperatorHttpError,
 	repositoryIdentity,
-} from "../../../packages/web/src/operator-data.ts";
-import { safeGitHubLink } from "../../../packages/web/src/operator-views.tsx";
+} from "../../../apps/web/src/operator-data.ts";
+import { safeGitHubLink } from "../../../apps/web/src/operator-views.tsx";
 
 describe("browser-safe GitHub reads", () => {
 	test("rejects malformed and cross-origin identities", () => {
