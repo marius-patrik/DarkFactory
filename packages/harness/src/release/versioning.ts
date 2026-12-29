@@ -365,6 +365,9 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 
 	if (requested && parseVersion(requested)) {
 		const upcoming = requested.replace(/^v/, "");
+		if (current !== null && !isAhead(upcoming, current)) {
+			throw new VersioningError("Requested version is not newer than the current release");
+		}
 		return {
 			mode: config.mode,
 			current,
