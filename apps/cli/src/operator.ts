@@ -78,6 +78,7 @@ export function parseRequestId(value: string): number {
 }
 
 function safeText(value: unknown): string {
+	// biome-ignore lint/suspicious/noControlCharactersInRegex: strips control characters on purpose
 	return redactErrorMessage(String(value)).replace(/[\u0000-\u001f\u007f-\u009f]/gu, " ");
 }
 
