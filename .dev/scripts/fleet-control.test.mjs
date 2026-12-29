@@ -18,7 +18,7 @@ import {
 	retireLegacyReleaseBranches,
 	verifyControlReceipt,
 	verifyRelease,
-} from "./fleet-control.mjs";
+} from "../../../scripts/fleet-control.mjs";
 
 const release = { tag: "v0.290.0", sha: "a".repeat(40), digest: "b".repeat(64) };
 const slug = "marius-patrik/OASIS";
@@ -38,23 +38,30 @@ test("the event bridge only calls the same-commit local workflow on main", () =>
 	assert.notEqual(legacy, bridge);
 });
 
-test("control workflow executes all detected quality actions within one runner job", () => {
+test("control workflow executes the released single-runner quality plan with immutable governance refs", () => {
 	const rendered = renderControlWorkflow(slug, release);
 	assert.match(rendered, /sha256sum --check/);
 	assert.match(rendered, / ci matrix --repo /);
 	assert.match(rendered, / ci quality --repo /);
-	assert.match(rendered, /--workers 4/);
-	assert.doesNotMatch(rendered, /fromJson\(needs\.detect\.outputs\.matrix\)|strategy:|execute-quality:/);
+	assert.match(rendered, /name: Execute complete quality plan on one runner/);
+	assert.doesNotMatch(rendered, /Run detected quality action/);
 	assert.match(rendered, /agent\.yml@a{40}/);
 	assert.match(rendered, /verify-pr-issue\.yml@a{40}/);
 	assert.match(rendered, /pr-approval-automerge\.yml@a{40}/);
+	assert.doesNotMatch(rendered, /ref: darkfactory|\.darkfactory-managed/);
+	assert.match(rendered, /Install Python package managers and quality tooling/);
+	assert.match(rendered, /python -m pip install pytest/);
+	assert.match(rendered, /--workers 4/);
+
 	const workflow = Bun.YAML.parse(rendered);
 	const bridge = Bun.YAML.parse(renderDefaultBridge(slug));
 	assert.ok(Object.hasOwn(workflow.on, "workflow_call"));
 	assert.deepEqual(Object.keys(workflow.jobs).sort(), ["agent", "approvals", "issue-binding", "quality"]);
 	assert.equal(bridge.jobs.governed.uses, "./.github/workflows/darkfactory-control.yml");
 	assert.ok(workflow.jobs.quality.steps.every((step) => step.with?.ref !== "darkfactory"));
-	assert.equal(workflow.jobs.quality["runs-on"], "ubuntu-latest");
+	assert.equal(workflow.jobs["detect"], undefined);
+	assert.equal(workflow.jobs["execute-quality"], undefined);
+	assert.match(rendered, /\$RUNNER_TEMP\/darkfactory\/df-linux-x64/);
 });
 
 test("generated manifest keeps caller's other domains and scopes the boards", () => {
