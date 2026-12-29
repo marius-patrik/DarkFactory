@@ -53,6 +53,8 @@ const REMAINING_PYTHON_STEPS: Record<string, string[]> = {
 		"execute-quality / (unnamed)",
 		"execute-quality / Install inferred Python quality tooling",
 	],
+	"finish-integration-verify.yml": ["python-versions / (unnamed)"],
+	"quality-python-versions.yml": ["python-quality-versions / Install runtime tools"],
 };
 
 /** The steps moved off Python, and the command each one runs instead. */
