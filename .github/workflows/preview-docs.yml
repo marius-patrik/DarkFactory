@@ -35,7 +35,7 @@ jobs:
           packages/docs/src/site.ts
           packages/docs/src/search.ts
           packages/docs/src/index.ts
-          scripts/build-docs.ts
+          .dev/scripts/build-docs.ts
           .github/tests/docs/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
         run: bun .dev/scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"

@@ -100,7 +100,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/unified-site.tgz" -C site .
           mkdir "$RUNNER_TEMP/unified-site-extracted"
           tar -xzf "$RUNNER_TEMP/unified-site.tgz" -C "$RUNNER_TEMP/unified-site-extracted"
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/unified-site-extracted"
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/unified-site-extracted"
       - name: Preserve candidate for source and independent release review
         uses: actions/upload-artifact@v4
         with:
