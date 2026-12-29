@@ -353,8 +353,18 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 		};
 	}
 
+	if (config.mode === "semver" && config.initial === "1.0.0") {
+		const stablePublished = eligibleTags.some((tag) => /^v[1-9]\d*\.\d+\.\d+$/u.test(tag));
+		if (!stablePublished && requested !== null && requested !== undefined && requested !== "1.0.0") {
+			throw new VersioningError("The first stable release requires an explicit 1.0.0 intent");
+		}
+	}
+
 	if (requested && parseVersion(requested)) {
 		const upcoming = requested.replace(/^v/, "");
+		if (current !== null && !isAhead(upcoming, current)) {
+			throw new VersioningError(`Release ${upcoming} is not newer than current ${current}`);
+		}
 		return {
 			mode: config.mode,
 			current,
