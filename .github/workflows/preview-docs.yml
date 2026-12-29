@@ -22,7 +22,7 @@ jobs:
       - name: Install exact workspace
         run: bun install --frozen-lockfile
       - name: Strict documentation graph and reference verification
-        run: bun scripts/build-docs.ts --check
+        run: bun .dev/scripts/build-docs.ts --check
       - name: Canonical no-argument documentation validation
         run: bun run docs
       - name: All documentation and artifact security tests
@@ -48,10 +48,10 @@ jobs:
           packages/docs/src/site.ts
           packages/docs/src/search.ts
           packages/docs/src/index.ts
-          scripts/build-docs.ts
+          .dev/scripts/build-docs.ts
           packages/docs/test/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
-        run: bun scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
+        run: bun .dev/scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
       - name: Check preview route and graph output
         run: |
           test -s "$RUNNER_TEMP/darkfactory-docs-preview/index.html"
