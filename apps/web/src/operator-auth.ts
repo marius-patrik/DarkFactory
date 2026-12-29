@@ -6,8 +6,8 @@ import {
 	persistSession,
 	projectAuthority,
 	restoreSessionWithRefresh,
-} from "../../auth/src/index.ts";
-import type { BrowserSession } from "../../auth/src/types.ts";
+} from "../../../packages/auth/src/index.ts";
+import type { BrowserSession } from "../../../packages/auth/src/types.ts";
 import type { OperatorReadSource } from "./operator-data.ts";
 
 export interface EffectiveAuthority {
@@ -42,4 +42,4 @@ export interface OperatorBroker {
 		body: string;
 		expectedUpdatedAt: string;
 		idempotencyKey: string;
-	}): Promise<{ id: number }¶»§q«^
+	}): Promise<{ id: number }ï¿½ï¿½ï¿½qï¿½^
