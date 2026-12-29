@@ -33,20 +33,20 @@ jobs:
       # this step the job runs in an empty workspace and fails with "module not found" on a file
       # that is committed -- which reads like a missing file rather than a missing checkout.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
       - name: Checkout pinned pipeline for consumers
         if: inputs.pipeline-ref != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: ${{ inputs.pipeline-repo }}
           ref: ${{ inputs.pipeline-ref }}
           path: .darkfactory-pipeline
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
       - name: Verify PR description binds a tracking issue
         # The gate lives with the rest of the pipeline's CI code, so the grammar a required check
