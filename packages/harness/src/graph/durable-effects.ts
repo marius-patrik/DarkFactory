@@ -165,6 +165,7 @@ export async function withGraphFileLock<T>(
 	} finally {
 		// Fail closed if ownership was unexpectedly replaced.
 		const owner = await readOptionalJson<{ token?: string }>(path);
+		// biome-ignore lint/correctness/noUnsafeFinally: lock ownership check must fail closed during cleanup
 		if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
 		await unlink(path);
 		await syncDirectory(directory);
