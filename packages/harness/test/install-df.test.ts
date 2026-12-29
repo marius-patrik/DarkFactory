@@ -22,7 +22,7 @@ async function harnessFixture(): Promise<string> {
 	await writeFile(join(root, "dist", "assets", "graph.darkfactory.json"), "{}");
 	await writeFile(join(root, "dist", "native", "darwin", "prebuilds", "darwin-platform.node"), "");
 	await mkdir(join(root, ".dev", "scripts"), { recursive: true });
-		await writeFile(join(root, ".dev/scripts", "df-wrapper.sh"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
+	await writeFile(join(root, ".dev/scripts", "df-wrapper.sh"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
 	return root;
 }
 
