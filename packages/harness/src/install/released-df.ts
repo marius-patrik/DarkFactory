@@ -78,7 +78,7 @@ export function executableReleaseVersion(path = process.execPath): string | unde
 }
 
 function parseFlags(args: string[]): { prefix: string; check: boolean; dryRun: boolean } {
-	let prefix = join(homedir(), ".darkfactory"),
+	let prefix = join(homedir(), ".agents"),
 		check = false,
 		dryRun = false;
 	for (let index = 0; index < args.length; index++) {

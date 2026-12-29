@@ -84,6 +84,8 @@ const NOT_CALLABLE = [
 	"candidate-release.yml",
 	"quality-python-versions.yml",
 	"finish-integration-verify.yml",
+	// Release owner-only read-only dispatch verification is not a reusable consumer workflow.
+	"df16-verification.yml",
 	// The Nix container verification matrix tests producer source and is not a consumer workflow.
 ];
 
@@ -600,11 +602,19 @@ describe("documentation publishing", () => {
 		}
 	});
 
-	it("test_the_deploy_workflow_is_main_actions_release: production documentation is a direct main deploy", () => {
+	it("production Pages requires explicit immutable release promotion, never a bare main push", () => {
 		const declared = triggers(deploy);
+		expect(declared.push).toBeUndefined();
 		expect(Object.keys(declared)).not.toContain("workflow_call");
-		expect((declared.push as { branches: string[] }).branches).toEqual(["main"]);
 		expect(Object.keys(declared)).toContain("workflow_dispatch");
+		const source = workflowSource("deploy-docs.yml");
+		expect(source).toContain("web_build_run_id");
+		expect(source).toContain("candidate_sha");
+		expect(source).toContain("promote:");
+		expect(source).toContain("build-web.yml");
+		expect(source).toContain("darkfactory-web-candidate");
+		expect(source).toContain("refs/tags/v");
+		expect(source).toContain("github-pages");
 	});
 
 	it("test_native_docs_owners_are_present: the current compiler, renderer and configuration exist", () => {
@@ -619,9 +629,14 @@ describe("documentation publishing", () => {
 		expect(existsSync(join(repoRoot, "apps", "web", "src", "docs.ts"))).toBe(true);
 	});
 
-	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
+	it("test_preview_validates_without_publishing: preview cannot deploy live Pages", () => {
 		const source = workflowSource("preview-docs.yml");
-		expect(steps(preview, "validate").map((step) => step.name)).toContain("Validate documentation projections");
+		expect(steps(preview, "validate").map((step) => step.name)).toContain(
+			"Strict documentation graph and reference verification",
+		);
+		expect(steps(preview, "validate").map((step) => step.name)).toContain(
+			"All documentation and artifact security tests",
+		);
 		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
@@ -675,7 +690,9 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
-		const tagIndex = steps(release, "publish").findIndex((step) => step.name === "Create the tag and the release");
+		const tagIndex = steps(release, "publish").findIndex(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
@@ -772,10 +789,13 @@ describe("branch roles", () => {
 		const identity = repoConfig().identity;
 		expect(identity.default_branch).toBe("main");
 		expect(identity.development_branch).toBe("main");
-		for (const name of ["ci.yml", "project-automation.yml", "deploy-docs.yml"]) {
+		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
 			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
 		}
+		// Pages is intentionally stricter than ordinary quality automation:
+		// even a successful main push is not release publication authority.
+		expect(triggers(parseWorkflow("deploy-docs.yml")).push).toBeUndefined();
 		const mergeGroup = triggers(parseWorkflow("ci.yml")).merge_group as { branches: string[] };
 		expect(mergeGroup.branches).toEqual(["main"]);
 	});
@@ -846,7 +866,7 @@ describe("the pipeline's GitHub identity", () => {
 	});
 
 	it("test_repository_documents_name_the_native_docs_contract: normative text points at the current owners", () => {
-		const prd = readFileSync(join(repoRoot, "README.md"), "utf8");
+		const prd = readFileSync(join(repoRoot, ".agents/PRD.md"), "utf8");
 		expect(prd).toContain("`docs` block");
 		expect(prd).toContain("@darkfactory/docs");
 		expect(prd).toContain("@darkfactory/web");
