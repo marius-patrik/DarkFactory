@@ -11,9 +11,9 @@ let
     outputHashMode = "recursive";
     outputHash =
       if pkgs.stdenv.hostPlatform.system == "x86_64-linux"
-      then "sha256-aY7jitTt4TemBdg9dFR2S030B6/Wm3mIZzy/EGsyoeE="
+      then "sha256-fBWP8HimPKkkZc3KEizg3pSC2J2Mr02ZoCZSF/klbJA="
       else if pkgs.stdenv.hostPlatform.system == "aarch64-linux"
-      then "sha256-q51Z8xIHXUWAlMZWhO4146+EIxv8LmRineYaK+J5ZGs="
+      then "sha256-N/nfqsKGizMafS6948ycn8ct4Ela+zlTUi21hnaIHAo="
       else throw "Unsupported DarkFactory agent platform";
 
     installPhase = ''
