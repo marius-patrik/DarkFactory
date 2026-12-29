@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executeQualityPlan, type QualityAction } from "../../src/ci/quality-runner.ts";
+import { executeQualityPlan, type QualityAction } from "../../../../packages/harness/src/ci/quality-runner.ts";
 
 const success = { exitCode: 0, timedOut: false, outputTail: "" };
 function action(packageId: string, kind: QualityAction["kind"], version?: string): QualityAction {
