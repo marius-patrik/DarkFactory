@@ -101,7 +101,7 @@ describe("the build and the verifier agree on where dist is", () => {
 
 	it("the verifier reads the directory the build writes", () => {
 		expect(verify).toContain('const dist = join(harnessRoot, "dist")');
-		// harnessRoot is `plugins/harness`, so both sides name the same directory.
+		// harnessRoot is `packages/harness`, so both sides name the same directory.
 		expect(verify).toContain("const harnessRoot = dirname(import.meta.dir)");
 	});
 
