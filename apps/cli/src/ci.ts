@@ -11,7 +11,12 @@ import {
 	computeRequiredChecks,
 	verifyBranchProtection,
 } from "../../../packages/github/src/ci/protection.ts";
-import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../../packages/github/src/ci/status.ts";
+import {
+	getCheckStatus,
+	getRunLogs,
+	getWorkflowRuns,
+	rerunWorkflowRun,
+} from "../../../packages/github/src/ci/status.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
