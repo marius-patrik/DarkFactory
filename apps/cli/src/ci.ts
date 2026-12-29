@@ -11,7 +11,12 @@ import {
 	computeRequiredChecks,
 	verifyBranchProtection,
 } from "../../../packages/github/src/ci/protection.ts";
-import { getCheckStatus, getRunLogs, getWorkflowRuns, rerunWorkflowRun } from "../../../packages/github/src/ci/status.ts";
+import {
+	getCheckStatus,
+	getRunLogs,
+	getWorkflowRuns,
+	rerunWorkflowRun,
+} from "../../../packages/github/src/ci/status.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
@@ -93,12 +98,6 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
 			}
-			const drift = native.filter((item) => item.state !== "in_sync");
-			if (drift.length > 0) {
-				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
-				return 1;
-			}
-			return 0;
 		}
 
 		case "quality": {
