@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { DarkFactoryShell } from "../../../packages/web/src/index.ts";
+import { DarkFactoryShell } from "../../../apps/web/src/index.ts";
 
 function renderAt(path: string, repository = "marius-patrik/DarkFactory"): string {
 	const hook = (): [string, (to: string) => void] => [path, () => undefined];
@@ -27,4 +27,4 @@ test("unknown routes fail closed with a recovery link", () => {
 	const output = renderAt("/unknown");
 	expect(output).toContain("Page not found");
 	expect(output).toContain("Return to overview");
-	expect(output).not.toContain("¶»§q«^
+	expect(output).not.toContain("ï¿½ï¿½ï¿½qï¿½^

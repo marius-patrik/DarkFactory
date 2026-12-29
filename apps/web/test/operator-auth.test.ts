@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { postVerifiedIssueComment, type OperatorBroker } from "../../../packages/web/src/operator-auth.ts";
-import type { OperatorReadSource } from "../../../packages/web/src/operator-data.ts";
+import { postVerifiedIssueComment, type OperatorBroker } from "../../../apps/web/src/operator-auth.ts";
+import type { OperatorReadSource } from "../../../apps/web/src/operator-data.ts";
 import type { BrowserSession } from "../../../packages/auth/src/types.ts";
 
 const session: BrowserSession = { id: "opaque-123", userId: "reviewer", expiresAt: Date.now() + 60000 };
@@ -39,4 +39,4 @@ describe("permission-aware browser mutation", () => {
 			comment: async () => {
 				calls++;
 				return { id: 123 };
-			}¶»§q«^
+			}ï¿½ï¿½ï¿½qï¿½^

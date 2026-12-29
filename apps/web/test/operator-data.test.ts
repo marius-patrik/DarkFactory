@@ -4,8 +4,8 @@ import {
 	createGitHubOperatorSource,
 	OperatorHttpError,
 	repositoryIdentity,
-} from "../../../packages/web/src/operator-data.ts";
-import { safeGitHubLink } from "../../../packages/web/src/operator-views.tsx";
+} from "../../../apps/web/src/operator-data.ts";
+import { safeGitHubLink } from "../../../apps/web/src/operator-views.tsx";
 
 describe("browser-safe GitHub reads", () => {
 	test("rejects cross-repository and URL-like slugs", () => {
@@ -34,4 +34,4 @@ describe("browser-safe GitHub reads", () => {
 		const source = createGitHubOperatorSource("alice/product", { fetch: fetcher });
 		const state = await source.read("repository");
 		expect(state.status).toBe("live");
-		if (state.status !== "live"¶»§q«^
+		if (state.status !== "live"ï¿½ï¿½ï¿½qï¿½^

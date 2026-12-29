@@ -3,11 +3,11 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-const outdir = resolve(process.argv[2] ?? "packages/web/dist");
+const outdir = resolve(process.argv[2] ?? "apps/web/dist");
 await rm(outdir, { recursive: true, force: true });
 await mkdir(outdir, { recursive: true });
 const output = await Bun.build({
-	entrypoints: [resolve("packages/web/src/browser.tsx")],
+	entrypoints: [resolve("apps/web/src/browser.tsx")],
 	outdir, target: "browser", format: "esm", minify: true, splitting: false,
 	naming: { entry: "app.js", chunk: "chunk-[hash].js", asset: "asset-[hash].[ext]" },
 	sourcemap: "none",
