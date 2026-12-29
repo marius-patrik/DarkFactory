@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { open, mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, rename, stat, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -97,6 +97,14 @@ function pidAlive(pid: number): boolean {
  * reclaimed only when its PID is confirmed dead; unknown ownership fails closed.
  * Lock acquisition is bounded, so active contention cannot hang forever.
  */
+/** Verify the lock is still ours before unlinking; never delete a replacement owner. */
+async function releaseOwnedGraphLock(path: string, token: string, directory: string): Promise<void> {
+	const owner = await readOptionalJson<{ token?: string }>(path);
+	if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
+	await unlink(path);
+	await syncDirectory(directory);
+}
+
 export async function withGraphFileLock<T>(
 	directory: string,
 	key: string,
@@ -124,7 +132,7 @@ export async function withGraphFileLock<T>(
 			if (errno(error) !== "EEXIST") throw error;
 			// A separate exclusive cleaner prevents two recovering actors from
 			// removing one another's freshly acquired replacement lock.
-			let cleanup;
+			let cleanup: Awaited<ReturnType<typeof open>> | undefined;
 			try {
 				cleanup = await open(cleanupPath, "wx", 0o600);
 			} catch (cleanError) {
@@ -162,11 +170,7 @@ export async function withGraphFileLock<T>(
 	try {
 		return await work();
 	} finally {
-		// Fail closed if ownership was unexpectedly replaced.
-		const owner = await readOptionalJson<{ token?: string }>(path);
-		if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
-		await unlink(path);
-		await syncDirectory(directory);
+		await releaseOwnedGraphLock(path, token, directory);
 	}
 }
 
@@ -273,8 +277,7 @@ export async function runObservedProductionEffect<T>(
 		} catch {
 			throw new IndeterminateEffectError(id);
 		}
-		if (!confirmed || confirmed.evidence !== result.evidence ||
-			!isDeepStrictEqual(confirmed.value, result.value))
+		if (!confirmed || confirmed.evidence !== result.evidence || !isDeepStrictEqual(confirmed.value, result.value))
 			throw new IndeterminateEffectError(id);
 		const record: EffectRecord<T> & { status: "completed" } = {
 			id,

@@ -1,6 +1,6 @@
-import { loadPluginsConfig, pluginRootsFromConfig, type PluginLayout, type PluginsConfig } from "./config.ts";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
+import { loadPluginsConfig, type PluginLayout, type PluginsConfig, pluginRootsFromConfig } from "./config.ts";
 
 /** A skill as declared by a plugin. */
 export interface PluginSkill {

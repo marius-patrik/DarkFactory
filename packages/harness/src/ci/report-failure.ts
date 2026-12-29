@@ -1,4 +1,4 @@
-import type { GitHubRepository } from "../github/repository";
+import type { GitHubRepository } from "../../../github/src/repository.ts";
 
 /** Label carried by every issue this module opens, so they can be found and filtered as a set. */
 /**
@@ -16,8 +16,8 @@ export const FAILURE_LABEL = "pipeline-failure";
 /**
  * Hidden marker naming the workflow an issue belongs to.
  *
- * Identity lives in the body rather than the title so that renaming an issue by hand — or an agent
- * rewording it — does not spawn a second issue for the same failing workflow.
+ * Identity lives in the body rather than the title so that renaming an issue by hand â€” or an agent
+ * rewording it â€” does not spawn a second issue for the same failing workflow.
  */
 export const failureMarker = (workflow: string): string => `<!-- pipeline-failure: ${workflow} -->`;
 interface ReportFailureOptions {
