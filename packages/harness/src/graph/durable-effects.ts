@@ -80,11 +80,17 @@ export async function replaceDurableJson(path: string, value: unknown): Promise<
 }
 
 async function readOptionalJson<T>(path: string): Promise<T | undefined> {
-	try {
-		return JSON.parse(await readFile(path, "utf8")) as T;
-	} catch (error) {
-		if (errno(error) === "ENOENT") return undefined;
-		throw error;
+	// A concurrent atomic rename can expose an empty/partial read on some
+	// filesystems (notably Windows); retry briefly before failing closed.
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return JSON.parse(await readFile(path, "utf8")) as T;
+		} catch (error) {
+			if (errno(error) === "ENOENT") return undefined;
+			const transient = error instanceof SyntaxError || errno(error) === "EPERM" || errno(error) === "EBUSY";
+			if (!transient || attempt >= 20) throw error;
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		}
 	}
 }
 
