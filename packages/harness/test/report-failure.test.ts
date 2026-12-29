@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	closeDuplicateFailures,
-	failureActionForConclusion,
 	FAILURE_LABEL,
+	failureActionForConclusion,
 	failureBody,
 	failureMarker,
 	findOpenFailure,
@@ -11,11 +11,11 @@ import {
 	incidentRunEventAllowed,
 	type ObservedWorkflowRun,
 	observeWorkflowCompletion,
-	verifyWorkflowCompletion,
 	reportFailure,
 	resolveFailure,
-} from "../../../packages/github/src/ci/report-failure";
-import type { GitHubRepository } from "../../../packages/github/src/repository";
+	verifyWorkflowCompletion,
+} from "../../../packages/harness/src/ci/report-failure";
+import type { GitHubRepository } from "../src/github/repository";
 
 interface FakeIssue {
 	number: number;
@@ -233,11 +233,26 @@ describe("operational failure observer scope", () => {
 	test("only default-branch workflow_run events may create repository-wide failure issues", () => {
 		const workflow = Bun.YAML.parse(
 			readFileSync(new URL("../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
-		) as { jobs: { report: { if: string } } };
+		) as {
+			on: { workflow_run: { workflows: string[] } };
+			jobs: { report: { if: string } };
+		};
+		const monitoredWorkflows = workflow.on.workflow_run.workflows;
+		for (const name of [
+			"DarkFactory Self-Hosted Control",
+			"Install Sweep",
+			"Quota Resume Sweep",
+			"Synchronize DarkFactory Fleet",
+			"Verify DarkFactory Self-Installation",
+		]) {
+			expect(monitoredWorkflows).toContain(name);
+		}
 		const guard = workflow.jobs.report.if;
-		expect(guard).toContain("github.event_name != 'workflow_run'");
-		expect(guard).toContain("github.event.workflow_run.event != 'pull_request'");
+		expect(guard).toContain("github.event_name == 'workflow_run'");
+		expect(guard).toContain("!startsWith(github.event.workflow_run.event, 'pull_request')");
+		expect(guard).toContain("github.event.workflow_run.event == 'push'");
 		expect(guard).toContain("github.event.workflow_run.head_branch == github.event.repository.default_branch");
+		expect(guard).toContain("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)");
 	});
 });
 
@@ -249,7 +264,8 @@ describe("workflow conclusion classification", () => {
 			["cancelled", "ignore"],
 			["skipped", "ignore"],
 			["neutral", "ignore"],
-			["timed_out", "ignore"],
+			["timed_out", "report"],
+			["startup_failure", "report"],
 			["action_required", "ignore"],
 			["stale", "ignore"],
 			["", "ignore"],
@@ -259,7 +275,7 @@ describe("workflow conclusion classification", () => {
 		expect(failureActionForConclusion(undefined)).toBe("ignore");
 	});
 
-	test("reusable callers can explicitly supply the observed event fields", () => {
+	test("reusable callers derive incident identity only from the original GitHub event", () => {
 		const workflow = Bun.YAML.parse(
 			readFileSync(new URL("../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
 		) as {
@@ -267,11 +283,391 @@ describe("workflow conclusion classification", () => {
 			jobs: { report: { steps: { env?: Record<string, string> }[] } };
 		};
 		for (const key of ["workflow-name", "conclusion", "run-url", "run-id"])
-			expect(workflow.on.workflow_call.inputs).toHaveProperty(key);
+			expect(workflow.on.workflow_call.inputs).not.toHaveProperty(key);
 		const observed = workflow.jobs.report.steps.at(-1)?.env;
-		expect(observed?.WORKFLOW_NAME).toContain("inputs.workflow-name || github.event.workflow_run.name");
-		expect(observed?.CONCLUSION).toContain("inputs.conclusion || github.event.workflow_run.conclusion");
-		expect(observed?.RUN_URL).toContain("inputs.run-url || github.event.workflow_run.html_url");
-		expect(observed?.RUN_ID).toContain("inputs.run-id || github.event.workflow_run.id");
+		expect(observed?.WORKFLOW_NAME).toBe("${{ github.event.workflow_run.name }}");
+		expect(observed?.CONCLUSION).toBe("${{ github.event.workflow_run.conclusion }}");
+		expect(observed?.RUN_URL).toBe("${{ github.event.workflow_run.html_url }}");
+		expect(observed?.RUN_ID).toBe("${{ github.event.workflow_run.id }}");
+		expect(observed?.TRIGGER_RUN_ID).toBe(observed?.RUN_ID);
+		const gate = workflow.jobs.report.steps.find(
+			(step) => (step as { name?: string }).name === "Validate pinned runtime source for callable observers",
+		) as { run?: string; if?: string } | undefined;
+		expect(gate?.if).toBe("inputs.pipeline-ref != ''");
+		expect(gate?.run).toContain('"$DF_PIPELINE_REPO" != "marius-patrik/DarkFactory"');
+		expect(gate?.run).toContain("DF_PIPELINE_REF");
+		expect(gate?.run).toContain("{40}");
+		expect(observed?.ACTIONS_READ_TOKEN).toBe("${{ github.token }}");
+		expect(observed?.GH_TOKEN).toBe("${{ steps.app-token.outputs.token || github.token }}");
+	});
+});
+
+const trustedInvocation = { eventName: "workflow_run", ref: "refs/heads/main", triggerRunId: "1" };
+
+describe("incident event eligibility", () => {
+	test("accepts only workflow_run observers tied to their triggering Actions run", () => {
+		expect(incidentInvocationAllowed(trustedInvocation, "main")).toBe(true);
+		for (const eventName of ["pull_request", "pull_request_target", "pull_request_review", "issue_comment", "push"]) {
+			expect(incidentInvocationAllowed({ ...trustedInvocation, eventName }, "main")).toBe(false);
+		}
+		expect(incidentInvocationAllowed({ ...trustedInvocation, ref: "refs/heads/feature" }, "main")).toBe(false);
+		expect(incidentInvocationAllowed({ ...trustedInvocation, triggerRunId: "0" }, "main")).toBe(false);
+		for (const eventName of ["push", "schedule", "workflow_dispatch", "repository_dispatch", "issues"])
+			expect(incidentRunEventAllowed(eventName)).toBe(true);
+		for (const eventName of ["issue_comment", "pull_request", "pull_request_target", "workflow_run", "merge_group"])
+			expect(incidentRunEventAllowed(eventName)).toBe(false);
+	});
+});
+
+describe("observed workflow identity verification", () => {
+	test("fetches repository and completed Actions run before writing issues", async () => {
+		const { repo, apiReads } = fakeRepo();
+		const observed = await verifyWorkflowCompletion({
+			...options,
+			repo,
+			conclusion: "failure",
+			invocation: trustedInvocation,
+		});
+		expect(observed.id).toBe(1);
+		expect(apiReads).toEqual(["/repos/owner/repo", "/repos/owner/repo/actions/runs/1"]);
+	});
+
+	test("rejects mismatched run metadata and never mutates incidents", async () => {
+		const invalid: Partial<ObservedWorkflowRun>[] = [
+			{ id: 100 },
+			{ workflow_id: 0 },
+			{ run_number: 0 },
+			{ name: "Release" },
+			{ html_url: "https://run/100" },
+			{ status: "in_progress" },
+			{ conclusion: "success" },
+			{ event: "pull_request" },
+			{ event: "pull_request_target" },
+			{ event: "merge_group" },
+			{ event: "issue_comment" },
+			{ head_branch: "feature" },
+			{ repository: { full_name: "other/repo" } },
+			{ head_repository: { full_name: "attacker/repo" } },
+			{ repository: null },
+			{ head_repository: null },
+		];
+		for (const overrides of invalid) {
+			const { repo, created, comments, closed } = fakeRepo([], overrides);
+			await expect(
+				observeWorkflowCompletion({
+					...options,
+					repo,
+					conclusion: "failure",
+					invocation: trustedInvocation,
+				}),
+			).rejects.toThrow();
+			expect(created).toEqual([]);
+			expect(comments).toEqual([]);
+			expect(closed).toEqual([]);
+		}
+	});
+
+	test("rejects invalid caller event, incorrect conclusion, and incomplete run identity", async () => {
+		for (const invocation of [
+			{ eventName: "pull_request_target", ref: "refs/heads/main", triggerRunId: "1" },
+			{ eventName: "pull_request_review_comment", ref: "refs/heads/main", triggerRunId: "1" },
+			{ eventName: "workflow_call", ref: "refs/heads/pr", triggerRunId: "1" },
+		]) {
+			const { repo, created } = fakeRepo();
+			await expect(
+				observeWorkflowCompletion({ ...options, repo, conclusion: "failure", invocation }),
+			).rejects.toThrow();
+			expect(created).toEqual([]);
+		}
+		for (const conclusion of [null, undefined]) {
+			const { repo, created, closed } = fakeRepo();
+			await expect(
+				observeWorkflowCompletion({
+					...options,
+					repo,
+					conclusion,
+					invocation: trustedInvocation,
+				}),
+			).rejects.toThrow();
+			expect(created).toEqual([]);
+			expect(closed).toEqual([]);
+		}
+		for (const entry of [
+			{ runId: "xyz" },
+			{ runId: "999" },
+			{ runUrl: "https://run/2" },
+			{ workflow: "Other" },
+			{ conclusion: "success" },
+		]) {
+			const { repo, created } = fakeRepo();
+			await expect(
+				observeWorkflowCompletion({
+					...options,
+					...entry,
+					repo,
+					conclusion: entry.conclusion ?? "failure",
+					invocation: trustedInvocation,
+				}),
+			).rejects.toThrow();
+			expect(created).toEqual([]);
+		}
+	});
+});
+
+describe("observed workflow result drives issue mutations", () => {
+	test("failure files an incident and explicit success closes the same incident", async () => {
+		const { repo, created, closed, comments } = fakeRepo();
+		expect(
+			await observeWorkflowCompletion({ ...options, repo, conclusion: "failure", invocation: trustedInvocation }),
+		).toBe("report");
+		expect(created).toHaveLength(1);
+		expect(created[0]?.body).toContain(failureMarker(42));
+		// A legitimate subsequent completed success is verified through the Actions API.
+		const successRepo = fakeRepo([{ number: 101, body: failureMarker(42) }], { conclusion: "success" });
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: successRepo.repo,
+				conclusion: "success",
+				invocation: trustedInvocation,
+			}),
+		).toBe("resolve");
+		expect(successRepo.closed).toEqual([101]);
+		expect(closed).toEqual([]);
+		expect(comments).toEqual([]);
+		expect(successRepo.comments.some((c) => c.body.includes("succeeded again"))).toBe(true);
+	});
+
+	test("a timed-out workflow and a runner startup failure open operational incidents", async () => {
+		for (const conclusion of ["timed_out", "startup_failure"]) {
+			const state = fakeRepo([], { conclusion });
+			expect(
+				await observeWorkflowCompletion({
+					...options,
+					repo: state.repo,
+					conclusion,
+					invocation: trustedInvocation,
+				}),
+			).toBe("report");
+			expect(state.created).toHaveLength(1);
+		}
+	});
+
+	test("non-recovery conclusions never query or mutate the repository", async () => {
+		for (const conclusion of ["cancelled", "skipped", "neutral", "stale", "action_required"]) {
+			const { repo, created, comments, closed } = fakeRepo([{ number: 7, body: failureMarker(42) }], {
+				conclusion,
+			});
+			let requested = 0;
+			const proxy = new Proxy(repo, {
+				get(target, property, receiver) {
+					if (
+						typeof property === "string" &&
+						["listIssues", "createIssue", "createComment", "closeIssue"].includes(property)
+					)
+						return (...args: unknown[]) => {
+							requested++;
+							return (Reflect.get(target, property, receiver) as (...args: unknown[]) => unknown).apply(target, args);
+						};
+					return Reflect.get(target, property, receiver);
+				},
+			});
+			expect(
+				await observeWorkflowCompletion({ ...options, repo: proxy, conclusion, invocation: trustedInvocation }),
+			).toBe("ignore");
+			expect(requested).toBe(0);
+			expect(created).toEqual([]);
+			expect(comments).toEqual([]);
+			expect(closed).toEqual([]);
+		}
+	});
+});
+
+describe("durable workflow identity", () => {
+	test("two workflows with the same display name never share or close each others incidents", async () => {
+		const state = fakeRepo(
+			[
+				{ number: 7, body: failureMarker(42) },
+				{ number: 8, body: failureMarker(99) },
+			],
+			{ conclusion: "success" },
+		);
+		await observeWorkflowCompletion({
+			...options,
+			repo: state.repo,
+			conclusion: "success",
+			invocation: trustedInvocation,
+		});
+		expect(state.closed).toEqual([7]);
+	});
+});
+
+describe("ordered incident observations", () => {
+	test("a late old failure reconciles the newer successful run", async () => {
+		const seed = fakeRepo();
+		const newest = { ...seed.run, id: 2, run_number: 2, html_url: "https://run/2", conclusion: "success" };
+		const target = fakeRepo([{ number: 7, body: failureMarker(42) }], {}, [newest, seed.run]);
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: target.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("resolve");
+		expect(target.closed).toEqual([7]);
+		expect(target.created).toEqual([]);
+	});
+	test("a late old success reconciles the newer failure", async () => {
+		const seed = fakeRepo();
+		const newest = { ...seed.run, id: 2, run_number: 2, html_url: "https://run/2", conclusion: "failure" };
+		const target = fakeRepo([], { conclusion: "success" }, [newest]);
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: target.repo,
+				conclusion: "success",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(target.created[0]?.body).toContain("https://run/2");
+		expect(target.closed).toEqual([]);
+	});
+});
+
+describe("eventual consistency of authenticated Actions listings", () => {
+	test("paginates beyond 100 irrelevant completed runs to the latest actionable result", async () => {
+		const state = fakeRepo();
+		const irrelevant = Array.from({ length: 100 }, (_, index) => ({
+			...state.run,
+			id: 1000 - index,
+			run_number: 1000 - index,
+			conclusion: "cancelled",
+		}));
+		const originalRest = state.repo.client.rest.bind(state.repo.client);
+		const pages: number[] = [];
+		const reader = {
+			async rest<T>(method: string, path: string): Promise<T> {
+				if (path.includes("/actions/workflows/42/runs?")) {
+					const pageNumber = Number(new URLSearchParams(path.split("?")[1]).get("page"));
+					pages.push(pageNumber);
+					return { workflow_runs: pageNumber === 1 ? irrelevant : [state.run] } as T;
+				}
+				return originalRest<T>(method, path);
+			},
+		};
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				reader,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(pages).toEqual([1, 2]);
+		expect(state.created).toHaveLength(1);
+	});
+
+	test("retries an eventually consistent listing before filing the verified failure", async () => {
+		const state = fakeRepo();
+		const originalRest = state.repo.client.rest.bind(state.repo.client);
+		let listingReads = 0;
+		const reader = {
+			async rest<T>(method: string, path: string): Promise<T> {
+				if (path.startsWith("/repos/owner/repo/actions/workflows/42/runs?")) {
+					listingReads++;
+					return { workflow_runs: listingReads === 1 ? [] : [state.run] } as T;
+				}
+				return originalRest<T>(method, path);
+			},
+		};
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				reader,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(listingReads).toBe(2);
+		expect(state.created).toHaveLength(1);
+	});
+
+	test("missing actionable run evidence never silently drops a genuine failure", async () => {
+		const state = fakeRepo([], {}, []);
+		await expect(
+			observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).rejects.toThrow("omitted");
+		expect(state.created).toEqual([]);
+		expect(state.closed).toEqual([]);
+	});
+});
+
+describe("incident idempotence and deduplication", () => {
+	test("replaying the same run leaves one issue and no extra comments", async () => {
+		const state = fakeRepo();
+		for (let attempt = 0; attempt < 3; attempt++) {
+			expect(
+				await observeWorkflowCompletion({
+					...options,
+					repo: state.repo,
+					conclusion: "failure",
+					invocation: trustedInvocation,
+				}),
+			).toBe("report");
+		}
+		expect(state.created).toHaveLength(1);
+		expect(state.comments).toEqual([]);
+	});
+	test("two simultaneous reporters converge on one surviving incident", async () => {
+		const state = fakeRepo();
+		const listIssues = state.repo.listIssues.bind(state.repo);
+		let initialReads = 0;
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const racingRepo = new Proxy(state.repo, {
+			get(target, key, receiver) {
+				if (key === "listIssues") {
+					return async (args: Parameters<GitHubRepository["listIssues"]>[0]) => {
+						if (initialReads < 2) {
+							initialReads++;
+							if (initialReads === 2) release();
+							await gate;
+							return [];
+						}
+						return listIssues(args);
+					};
+				}
+				return Reflect.get(target, key, receiver);
+			},
+		});
+		await Promise.all([
+			reportFailure({ ...options, repo: racingRepo }),
+			reportFailure({ ...options, repo: racingRepo }),
+		]);
+		const survivors = await listIssues({ state: "open", labels: [FAILURE_LABEL] });
+		expect(state.created).toHaveLength(2);
+		expect(survivors.map((issue) => issue.number)).toEqual([101]);
+		expect(state.closed).toContain(102);
+	});
+
+	test("competing reporters always keep the lowest numbered incident", async () => {
+		for (const keep of [4, 9]) {
+			const state = fakeRepo([
+				{ number: 4, body: failureMarker(42) },
+				{ number: 9, body: failureMarker(42) },
+			]);
+			expect(await closeDuplicateFailures(state.repo, 42, keep)).toEqual([9]);
+			expect(state.closed).toEqual([9]);
+		}
 	});
 });

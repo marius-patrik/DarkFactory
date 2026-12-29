@@ -16,7 +16,7 @@ import {
 	planAssets,
 	resolveRelease,
 	syncMetadata,
-} from "../../../../packages/harness/src/release/release.ts";
+} from "../../src/release/release.ts";
 
 const roots: string[] = [];
 

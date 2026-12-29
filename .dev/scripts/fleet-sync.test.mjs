@@ -1,28 +1,28 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	CONTROL_CONFIG,
+	CONTROL_RECEIPT,
+	CONTROL_WORKFLOW,
+	controlFiles,
+	DEFAULT_BRIDGE,
+	renderDefaultBridge,
+	renderLegacyDefaultBridge,
+	SUBMODULE_CONTROL_RECEIPT,
+} from "./fleet-control.mjs";
 import {
 	api as githubApi,
 	inspectConfig,
 	inspectWorkflow,
+	isFleetExcluded,
 	mergeConfigSources,
 	planMainInstallation,
-	retireMergedProposalRef,
 	refreshPendingInstallation,
-	isFleetExcluded,
 	renderConfig,
 	renderLegacyWorkflow,
 	renderWorkflow,
-} from "../../../scripts/fleet-sync.mjs";
-import {
-	CONTROL_CONFIG,
-	CONTROL_RECEIPT,
-	SUBMODULE_CONTROL_RECEIPT,
-	CONTROL_WORKFLOW,
-	DEFAULT_BRIDGE,
-	controlFiles,
-	renderDefaultBridge,
-	renderLegacyDefaultBridge,
-} from "../../../scripts/fleet-control.mjs";
+	retireMergedProposalRef,
+} from "./fleet-sync.mjs";
 
 const old = {
 	tag: "v0.3.2",
@@ -237,7 +237,7 @@ test("merge config sources imports missing branch fields but never overwrites co
 	assert.ok(obj.providers);
 });
 
-test("a consumer-owned .agents gitlink installs the receipt in .github without modifying the submodule", () => {
+test("a consumer-owned .darkfactory gitlink installs the receipt in .github without modifying the submodule", () => {
 	const result = planMainInstallation({
 		slug,
 		base: "main",
@@ -335,11 +335,7 @@ test("repin the only verified installer review from latest default branch withou
 	async function api(method, path, _token, data) {
 		calls.push({ method, path, data });
 		if (method === "GET" && path.endsWith("/pulls/42/files?per_page=100"))
-			return [
-				{ filename: ".darkfactory/installation.json" },
-				{ filename: CONTROL_CONFIG },
-				{ filename: CONTROL_WORKFLOW },
-			];
+			return [{ filename: CONTROL_CONFIG }, { filename: CONTROL_WORKFLOW }];
 		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha: oldSHA } };
 		if (method === "GET" && path.endsWith("/contents/repo.dfconfig?ref=" + encodeURIComponent(branch)))
 			return { type: "file", encoding: "base64", content: Buffer.from("old").toString("base64") };
@@ -381,7 +377,7 @@ test("repinning never replaces a PR containing unrelated edits", async () => {
 	const calls = [];
 	async function api(method) {
 		calls.push(method);
-		return [{ filename: ".agents/PRD.md" }, { filename: CONTROL_CONFIG }];
+		return [{ filename: "README.md" }, { filename: CONTROL_CONFIG }];
 	}
 	await assert.rejects(
 		refreshPendingInstallation({

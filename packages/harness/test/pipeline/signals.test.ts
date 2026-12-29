@@ -35,7 +35,7 @@ describe("quota exhaustion", () => {
 		expect(isQuotaExhausted(message)).toBe(true);
 	});
 
-	test.each(["compilation failed: expected `;`", "test failure in .dev/tests/test_codec.py", ""])(
+	test.each(["compilation failed: expected `;`", "test failure in tests/test_codec.py", ""])(
 		"does not mistake %p for exhaustion",
 		(message) => {
 			expect(isQuotaExhausted(message)).toBe(false);

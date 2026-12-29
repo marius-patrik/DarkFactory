@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { DarkFactoryShell } from "../../../packages/web/src/index";
+import { DarkFactoryShell } from "../../../apps/web/src/index";
 
 // A plain location hook rather than wouter's `memoryLocation`.
 //
@@ -8,7 +8,7 @@ import { DarkFactoryShell } from "../../../packages/web/src/index";
 // `renderToString` refuses a store with no `getServerSnapshot` — the error surfaces inside react-dom's
 // server renderer and reads like a React bug. Bumping React would silence it; passing a hook that is
 // not store-backed fixes it, because what this package owns is "given a location, render the right
-// view", and a fixed pair is exactly that claim. `apps/web` has no server entry and nothing in
+// view", and a fixed pair is exactly that claim. `packages/web` has no server entry and nothing in
 // `src` calls `renderToString`, so server-rendering wouter's store is not a capability being tested.
 //
 // The hook is still the package's own: `DarkFactoryShell` renders its own `Router`, so an outer
