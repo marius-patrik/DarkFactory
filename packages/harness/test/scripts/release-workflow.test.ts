@@ -236,7 +236,7 @@ describe("release workflow", () => {
 });
 
 describe("source-free candidate gate", () => {
-	const candidatePath = join(import.meta.dir, "..", "..", "..", "..", ".github", "workflows", "candidate-release.yml");
+	const candidatePath = join(import.meta.dir, "..", "..", "..", ".github", "workflows", "candidate-release.yml");
 
 	test("executes for every final PR and merge queue revision without path-filter omissions", async () => {
 		const doc = Bun.YAML.parse(await readFile(candidatePath, "utf8")) as {
