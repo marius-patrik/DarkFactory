@@ -14,9 +14,8 @@ async function repo(): Promise<string> {
 	roots.push(root);
 	await writeFile(
 		join(root, "repo.dfconfig"),
-		JSON.stringify({ repo: { versioning: { mode: "semver", initial: "1.0.0", tag_prefix: "v" } } }),
+		JSON.stringify({ repo: { versioning: { mode: "semver", initial: "1.0.0", tag_prefix: "v", next: "1.0.0" } } }),
 	);
-	await writeFile(join(root, "VERSION"), "1.0.0\n");
 	await writeFile(join(root, "package.json"), JSON.stringify({ name: "test", version: "1.0.0", private: true }));
 	git(root, "init", "-q", "-b", "main");
 	git(root, "config", "user.email", "test@example.com");
