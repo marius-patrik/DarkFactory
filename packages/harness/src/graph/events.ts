@@ -120,6 +120,8 @@ function translateCheckSuite(p: Record<string, unknown>): TranslatedEvent {
 			return { kind: "skip", reason: "check_suite names multiple pull requests; refusing to choose one" };
 		if (pullRequests.length > 1)
 			return { kind: "skip", reason: "check_suite names multiple pull requests; refusing to choose one" };
+		if (pullRequests.length > 1)
+			return { kind: "skip", reason: "check_suite names multiple pull requests; refusing to choose one" };
 		const pr = asRecord(pullRequests[0]);
 		if (!pr) return { kind: "skip", reason: "check_suite has no pull requests" };
 		const ref = commitSha(checkSuite.head_sha);
