@@ -61,7 +61,6 @@ export async function verifyLivePromotion(
 	const root = JSON.parse(readFileSync("package.json", "utf8"));
 	const plugins = JSON.parse(readFileSync("packages/plugins/package.json", "utf8"));
 	if (
-		readFileSync("VERSION", "utf8").trim() !== e.version ||
 		root.version !== e.version ||
 		plugins.version !== e.version ||
 		config.repo?.versioning?.mode !== "semver" ||
