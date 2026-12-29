@@ -652,15 +652,3 @@ jobs:
             printf '%s\n' "${ASSETS[@]}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Record the released version
-        env:
-          # The App first: only its installation token may open a pull request. `GITHUB_TOKEN` is the
-          # fallback for a repository with no App key.
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
-          VERSION: ${{ needs.resolve.outputs.version }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-        run: |
-          bun packages/harness/src/release/cli.ts \
-            --repo-root . \
-            --record-version "$VERSION" \
-            --released-tag "$TAG"

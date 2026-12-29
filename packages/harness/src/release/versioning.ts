@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+// Aliased deliberately: this module exports a `resolve` of its own, which would otherwise shadow
+// the path helper for the whole file and make every internal `resolve(root, "VERSION")` recursive.
+import { resolve as resolvePath } from "node:path";
 import { configBlock, parseConfigDocument, resolveConfigDocumentPath } from "../../../protocol/src/config-document.ts";
 import { runGit } from "../workspace/git.ts";
 
@@ -266,6 +269,22 @@ export function nextVersion(mode: VersioningMode, current: string | null, bump: 
 	return `${major}.${minor}.${patch + 1}`;
 }
 
+/**
+ * Reads the version the `VERSION` file declares.
+ *
+ * This is one of the stable-release authorities: the first stable release is
+ * only reachable when it declares the exact target.
+ *
+ * @param repoRoot Repository root.
+ * @returns The declared version, or `null` when the file is absent or empty.
+ */
+export function readManualVersion(repoRoot: string): string | null {
+	const path = resolvePath(repoRoot, "VERSION");
+	if (!existsSync(path)) return null;
+	const content = readFileSync(path, "utf8").trim();
+	return content.length > 0 ? content : null;
+}
+
 /** Lists the repository's tags, or an empty list when git cannot answer. */
 function gitTags(repoRoot: string): string[] {
 	try {
@@ -318,7 +337,7 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 	const config = loadConfig(repoRoot);
 	const prefix = config.tagPrefix;
 
-	const declared = config.next;
+	const declared = config.next ?? readManualVersion(repoRoot);
 	const prefer = declared === null ? null : (parseVersion(declared)?.scheme ?? null);
 	// Numeric SemVer and ZeroVer are distinct from historical scheme-suffixed releases.
 	// Only tags with this repository's prefix and three numeric components belong
