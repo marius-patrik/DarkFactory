@@ -26,7 +26,7 @@ describe("standalone packaging", () => {
 		const entry = await readFile(new URL("../../../apps/cli/src/image-resize-worker.ts", import.meta.url), "utf8");
 		expect(build).toContain("./apps/cli/src/image-resize-worker.ts");
 		expect(cli).toContain('new Worker(new URL("./image-resize-worker.ts", import.meta.url))');
-		expect(entry).toContain('import "../../harness/src/image-resize-worker.ts"');
+		expect(entry).toContain('import "../../../packages/harness/src/image-resize-worker.ts"');
 	});
 });
 
@@ -43,9 +43,12 @@ describe("packageAssets without a native pi-tui module", () => {
 			await writeFile(join(root, "node_modules", "@silvia-odwyer", "photon-node", "photon_rs_bg.wasm"), "wasm");
 			await makeDir(join(root, "assets"), { recursive: true });
 			await writeFile(join(root, "assets", "a.json"), "{}");
+			await writeFile(join(root, "assets", "graph.darkfactory.json"), "{}");
+			await makeDir(join(root, "packages", "harness", "src", "graph"), { recursive: true });
+			await writeFile(join(root, "packages", "harness", "src", "graph", "graph.schema.json"), "{}");
 			await packageAssets(root, "linux", "x64");
-			expect(existsSync(join(root, "dist", "photon_rs_bg.wasm"))).toBe(true);
-			expect(existsSync(join(root, "dist", "assets", "a.json"))).toBe(true);
+			expect(existsSync(join(root, "packages", "harness", "dist", "photon_rs_bg.wasm"))).toBe(true);
+			expect(existsSync(join(root, "packages", "harness", "dist", "assets", "a.json"))).toBe(true);
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}

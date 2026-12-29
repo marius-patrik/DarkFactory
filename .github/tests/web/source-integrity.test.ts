@@ -6,13 +6,13 @@ import { normalizeSiteBasePath, validateWebConfig } from "../../../apps/web/src/
 const root = resolve(import.meta.dir, "../../..");
 test("all DF-03 transferred sources are complete, not 1506-byte marker blobs", () => {
 	for (const path of [
-		"packages/web/DF-04-HANDOFF.md",
-		"packages/web/src/browser.tsx",
-		"packages/web/src/operator-auth.ts",
-		"packages/web/src/operator-data.ts",
-		"packages/web/src/operator-views.tsx",
-		"packages/web/src/site-contract.ts",
-		"packages/web/src/web-shell.tsx",
+		"apps/web/DF-04-HANDOFF.md",
+		"apps/web/src/browser.tsx",
+		"apps/web/src/operator-auth.ts",
+		"apps/web/src/operator-data.ts",
+		"apps/web/src/operator-views.tsx",
+		"apps/web/src/site-contract.ts",
+		"apps/web/src/web-shell.tsx",
 		".github/tests/web/operator-auth.test.ts",
 		".github/tests/web/operator-data.test.ts",
 		".github/tests/web/web-shell.test.tsx",

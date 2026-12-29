@@ -28,7 +28,7 @@ try {
 		const asset = releaseAssetName(target.name);
 		const dest = join(runtime, target.name);
 		await mkdir(dest, { recursive: true });
-		const process = Bun.spawn(["tar", "-xzf", join(source, `${asset}.tar.gz`), "-C", dest], {
+		const process = Bun.spawn(["tar", ...(process.platform === "win32" ? ["--force-local"] : []), "-xzf", join(source, `${asset}.tar.gz`), "-C", dest], {
 			stdout: "pipe",
 			stderr: "pipe",
 		});

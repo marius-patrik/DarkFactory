@@ -97,7 +97,7 @@ for (const required of [asset, "assets", "plugins", "schemas", "photon_rs_bg.was
 	if (!contents.includes(required)) throw new Error(`df bundle is missing ${required}`);
 }
 async function tarCommand(args: string[], cwd: string): Promise<void> {
-	const child = Bun.spawn(["tar", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn(["tar", ...(process.platform === "win32" ? ["--force-local"] : []), ...args], { cwd, stdout: "pipe", stderr: "pipe" });
 	const [exit, stdout, stderr] = await Promise.all([
 		child.exited,
 		new Response(child.stdout).text(),
