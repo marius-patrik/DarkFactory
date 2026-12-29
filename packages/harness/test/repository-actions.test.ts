@@ -1,12 +1,12 @@
-﻿import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
-import { detectRepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
 import codeCapability from "../../../.agents/plugins/code/capability.ts";
 import mathCapability from "../../../.agents/plugins/math/capability.ts";
 import paperCapability from "../../../.agents/plugins/paper/capability.ts";
+import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
+import { detectRepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
 
 const roots: string[] = [];
 
@@ -137,7 +137,7 @@ describe("the pinned runtime checkout is not the consumer's content", () => {
 	// `ci.yml` checks the pipeline out into `.darkfactory-runtime` inside the workspace it is
 	// building, and then detects packages over that same workspace. `.darkfactory-runtime` holds the
 	// pipeline's own sources, including its `packages/*`, so without pruning a consumer's matrix
-	// acquired the pipeline's packages and built them from inside the consumer's run ΓÇö rows such as
+	// acquired the pipeline's packages and built them from inside the consumer's run — rows such as
 	// `node:.darkfactory-runtime/packages/plugins:test`.
 	//
 	// Found in this repository rather than in a consumer: the `github.repository != '<pipeline>'`
@@ -192,7 +192,7 @@ test("consumer discovery excludes packaged Codex extension runtimes while retain
 		await writeFile(join(root, "apps", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
 
 		const evidence = await detectRepositoryEvidence(root);
-		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "packages/cli"]);
+		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "apps/cli"]);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
