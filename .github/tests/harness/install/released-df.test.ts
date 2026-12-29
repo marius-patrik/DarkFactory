@@ -98,7 +98,7 @@ describe("source-free complete release installer", () => {
 	it("keeps stable platform shims independent of the installed version", () => {
 		expect(managedWrapper("linux", "df-linux-x64")).toContain("current.txt");
 		expect(managedWrapper("win32", "df-win32-x64.exe")).toContain("%DF_RELEASE%");
-		expect(executableReleaseVersion("/home/example/.darkfactory/versions/v0.3.3/df-linux-x64")).toBe("v0.3.3");
+		expect(executableReleaseVersion("/home/example/.agents/versions/v0.3.3/df-linux-x64")).toBe("v0.3.3");
 	});
 
 	it("installs and updates whole bundles without touching credentials or customized wrappers", async () => {

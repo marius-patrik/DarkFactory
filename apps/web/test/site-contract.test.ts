@@ -3,7 +3,7 @@ import {
 	normalizeSiteBasePath,
 	operatorPathFromLocation,
 	operatorStaticRoutes,
-} from "../../../packages/web/src/site-contract.ts";
+} from "../../../apps/web/src/site-contract.ts";
 
 test("normalizes root and nested Pages prefixes", () => {
 	expect(normalizeSiteBasePath("/")).toBe("/");

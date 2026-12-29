@@ -196,7 +196,7 @@ export async function dispatch(
 	const subject = extractSubject(translated);
 
 	// Load or create RunState
-	const runsDir = opts.runsPath ?? ".darkfactory/runs";
+	const runsDir = opts.runsPath ?? ".agents/runs";
 	if (options?.runtime) {
 		const boundSubject = translated.subject.is_pr
 			? await resolveRequestRunForPullRequest(runsDir, translated.subject.number)

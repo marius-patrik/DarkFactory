@@ -126,7 +126,7 @@ DarkFactory is a root Bun workspace with stable first-party package boundaries:
 - `@darkfactory/harness`
 - `@darkfactory/cli`
 - `@darkfactory/web`
-Agentic/product behavior is implemented as versioned capabilities under `.darkfactory/plugins/`. Core owns reusable mechanisms, harness owns runtime orchestration and the governed agent workflow, and capabilities own feature/domain behavior. CLI owns the public command/TUI interface without duplicating harness runtime execution.
+Agentic/product behavior is implemented as versioned capabilities under `.agents/plugins/`. Core owns reusable mechanisms, harness owns runtime orchestration and the governed agent workflow, and capabilities own feature/domain behavior. CLI owns the public command/TUI interface without duplicating harness runtime execution.
 Each concern has one final implementation owner. The existing TypeScript harness is retained as a final package; working code is not relocated solely to remove `packages/harness/`. Any duplicated registries, state, configuration, commands, routing, and engine implementations must be consolidated at their actual authoritative owner.
 ### Consequences
 Package dependencies remain acyclic and browser-safe boundaries are explicit. Official and third-party capabilities use the same ABI/loader. Harness is an explicit supported package rather than deletion-bound legacy code. Historical implementation shape is not a compatibility contract.
