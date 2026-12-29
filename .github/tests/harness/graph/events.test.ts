@@ -177,7 +177,7 @@ describe("translateGitHubEvent", () => {
 		expect(
 			translateGitHubEvent("check_suite", {
 				action: "completed",
-				check_suite: { head_sha: "c".repeat(40), pull_requests: [{ number: 3 }] },
+				check_suite: { head_sha: "abc", pull_requests: [{ number: 3 }] },
 			}),
 		).toMatchObject({ kind: "skip", reason: "check suite lacks immutable commit evidence" });
 	});
