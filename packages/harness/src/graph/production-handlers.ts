@@ -163,11 +163,7 @@ export function createProductionGraphHandlers(options: ProductionGraphHandlerOpt
 			if (
 				code.verification.length === 0 ||
 				code.verification.some(
-					(check) =>
-						!check.action.command ||
-						!check.result ||
-						check.result.exitCode !== 0 ||
-						check.result.timedOut,
+					(check) => !check.action.command || !check.result || check.result.exitCode !== 0 || check.result.timedOut,
 				)
 			) {
 				return {
