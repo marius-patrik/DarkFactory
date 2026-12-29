@@ -10,6 +10,8 @@ import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import {
 	failureActionForConclusion,
 	reportFailure,
@@ -92,8 +94,6 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { GitHubClient } from "../../harness/src/github/client.ts";
-import { GitHubRepository } from "../../harness/src/github/repository.ts";
 import { formatCaptureSchema } from "./capture-schema.ts";
 import { runCiCli } from "./ci.ts";
 
