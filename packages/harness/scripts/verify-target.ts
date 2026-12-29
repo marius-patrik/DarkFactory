@@ -114,7 +114,8 @@ await tarCommand(["-czf", bundle, ...contents], dist);
 // relative lookups and archive layout problems before publishing the release.
 const standalone = await mkdtemp(join(tmpdir(), "df-standalone-"));
 try {
-	await tarCommand(["-xzf", join(dist, bundle), "-C", standalone], standalone);
+	await copyFile(join(dist, bundle), join(standalone, bundle));
+	await tarCommand(["-xzf", bundle, "-C", "."], standalone);
 	await run([join(standalone, asset), "__packaging-smoke"], "standalone packaging smoke", true, standalone);
 	const child = Bun.spawn([join(standalone, asset), "--version"], { cwd: standalone, stdout: "pipe", stderr: "pipe" });
 	const [exit, output, diagnostics] = await Promise.all([
