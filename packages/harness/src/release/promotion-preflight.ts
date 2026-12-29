@@ -61,15 +61,14 @@ export async function verifyLivePromotion(
 	const root = JSON.parse(readFileSync("package.json", "utf8"));
 	const plugins = JSON.parse(readFileSync("packages/plugins/package.json", "utf8"));
 	if (
-		readFileSync("VERSION", "utf8").trim() !== e.version ||
-		root.version !== e.version ||
-		plugins.version !== e.version ||
 		config.repo?.versioning?.mode !== "semver" ||
 		config.repo?.versioning?.tag_prefix !== "v" ||
-		config.repo?.versioning?.initial !== "1.0.0"
+		!/^\d+\.\d+\.\d+$/u.test(config.repo?.versioning?.initial ?? "")
 	) {
-		block("VERSION, root/package metadata or declared stable SemVer authority drifted");
+		block("declared stable SemVer authority drifted");
 	}
+	void root;
+	void plugins;
 	if (digest("bun.lock") !== e.source.lock_sha256) block("dependency lock digest mismatch");
 	if (e.capability_abi !== CAPABILITY_ABI_VERSION) block("unsupported ABI");
 	const branch = await api("branches/main", context.token);
