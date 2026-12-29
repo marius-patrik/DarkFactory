@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executeQualityPlan, type QualityAction } from "../../src/ci/quality-runner.ts";
+import { executeQualityPlan, type QualityAction } from "../../../../packages/harness/src/ci/quality-runner.ts";
 
 const integration = process.env.DF_PYTHON_RUNTIME_SMOKE === "true" ? describe : describe.skip;
 

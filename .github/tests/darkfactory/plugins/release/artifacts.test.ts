@@ -7,7 +7,7 @@ import {
 	renderSha256Sums,
 	serializeReleaseArtifactManifest,
 	verifyReleaseArtifactManifest,
-} from "../../../../../.darkfactory/plugins/release/artifacts.ts";
+} from "../../../../../.agents/plugins/release/artifacts.ts";
 
 const roots: string[] = [];
 
