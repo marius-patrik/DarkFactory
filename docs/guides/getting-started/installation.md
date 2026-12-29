@@ -8,7 +8,7 @@
 2. Install an appropriate Bun runtime.
 3. In the repository root run `bun install --frozen-lockfile`.
 4. Execute `bun run typecheck`, `bun run lint`, and `bun run test`. Some tests depend on supported local tooling and credentials; a skipped required acceptance action is not a pass.
-5. Read `bun packages/cli/src/cli.ts --help` or the [generated CLI reference](../../../packages/cli/src/cli.ts). Verify actual help in your build.
+5. Read `bun apps/cli/src/cli.ts --help` or the [generated CLI reference](../../../apps/cli/src/cli.ts). Verify actual help in your build.
 
 ## Native release installation
 
@@ -28,8 +28,8 @@ Record the exact binary digest, installed version, OS/architecture, exit status 
 
 ```sh
 bun install --frozen-lockfile
-bun packages/cli/src/cli.ts --help
-bun packages/cli/src/cli.ts graph validate
+bun apps/cli/src/cli.ts --help
+bun apps/cli/src/cli.ts graph validate
 bun run docs
 bun run format:check
 bun run lint

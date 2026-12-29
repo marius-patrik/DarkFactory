@@ -1,6 +1,6 @@
 # CLI and TUI
 
-The [generated CLI reference](../../../packages/cli/src/cli.ts) is extracted directly from the current `usage()` function in `packages/cli/src/cli.ts`; it must match source and update automatically.
+The [generated CLI reference](../../../apps/cli/src/cli.ts) is extracted directly from the current `usage()` function in `apps/cli/src/cli.ts`; it must match source and update automatically.
 
 ## Command families
 
@@ -20,18 +20,18 @@ If command help and these docs differ, trust the exact binary's `--help`, report
 
 ## Reproducible source-checkout commands
 
-The following exact commands are declared by `packages/cli/src/cli.ts`. In a developer checkout with Bun and installed dependencies, invoke the real dispatch path:
+The following exact commands are declared by `apps/cli/src/cli.ts`. In a developer checkout with Bun and installed dependencies, invoke the real dispatch path:
 
 ```sh
-bun packages/cli/src/cli.ts --help
-bun packages/cli/src/cli.ts --version
-bun packages/cli/src/cli.ts graph validate
-bun packages/cli/src/cli.ts providers
+bun apps/cli/src/cli.ts --help
+bun apps/cli/src/cli.ts --version
+bun apps/cli/src/cli.ts graph validate
+bun apps/cli/src/cli.ts providers
 ```
 
 The first should print `Usage:` followed by command families. The version command prints `df <release>` or `df development/unmanaged` if no installed release identity is available; **not** necessarily `1.0.0`. The graph validator reads the bundled graph by default, validates it and reports graph version, node count and edge count. Provider listing reports a tabular header, but network availability and usable provider credentials are separate acceptance conditions. This page does not assert these commands were executed on this SHA.
 
-To validate an alternate graph without mutating remote state use `bun packages/cli/src/cli.ts graph validate /path/to/graph.json` with an existing validated graph document. `graph plan` requires both `--event` and `--state` paths containing valid JSON matching source-owned graph event and run-state contracts; it reports a JSON plan, **not** GitHub authorization or execution. The source also dispatches `graph dispatch`, but it is not advertised by the printed `usage()` and should not be promoted as a stable user command without #2702/#2698 review.
+To validate an alternate graph without mutating remote state use `bun apps/cli/src/cli.ts graph validate /path/to/graph.json` with an existing validated graph document. `graph plan` requires both `--event` and `--state` paths containing valid JSON matching source-owned graph event and run-state contracts; it reports a JSON plan, **not** GitHub authorization or execution. The source also dispatches `graph dispatch`, but it is not advertised by the printed `usage()` and should not be promoted as a stable user command without #2702/#2698 review.
 
 ## Source-level exit and error behavior
 

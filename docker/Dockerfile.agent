@@ -4,7 +4,7 @@ WORKDIR /src
 COPY package.json bun.lock tsconfig.json tsconfig.base.json VERSION ./
 COPY packages/ ./packages/
 COPY scripts/ ./scripts/
-COPY .darkfactory/ ./.darkfactory/
+COPY .agents/ ./.agents/
 RUN bun install --frozen-lockfile
 RUN bun run build --target=linux-x64 \
     && bun packages/harness/scripts/verify-target.ts --target linux-x64
