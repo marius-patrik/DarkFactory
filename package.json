@@ -1,10 +1,10 @@
 {
   "name": "@darkfactory/darkfactory",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun scripts/run-tests.ts",
+    "test": "bun test --timeout=30000",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "bun packages/harness/scripts/build.ts",
     "install:df": "bun packages/harness/scripts/install.ts",
@@ -24,7 +24,7 @@
     "typescript": "5.9.2"
   },
   "bin": {
-    "df": "packages/cli/src/cli.ts"
+    "df": "apps/cli/src/cli.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "0.85.1",
