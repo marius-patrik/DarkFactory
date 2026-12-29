@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-	branchName,
-	capability,
-	commitTypes,
-	conventionalCommit,
-	testsTouched,
-} from "./capability.ts";
+import { branchName, capability, commitTypes, conventionalCommit, testsTouched } from "./capability.ts";
 import type { CapabilityHookContext, CapabilityRuntimeContext } from "../../../packages/capability/src/index.ts";
 
 const runtime: CapabilityRuntimeContext = {
