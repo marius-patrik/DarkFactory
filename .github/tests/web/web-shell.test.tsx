@@ -1,24 +1,8 @@
 import { expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { DarkFactoryShell } from "../../../apps/web/src/index.ts";
+import { DarkFactoryShell } from "../../../packages/web/src/index.ts";
 
-// A plain location hook rather than wouter's `memoryLocation`.
-//
-// `memoryLocation` is store-backed: it reports the path through `useSyncExternalStore`, and React 18's
-// `renderToString` refuses a store with no `getServerSnapshot` — the error surfaces inside react-dom's
-// server renderer and reads like a React bug. Bumping React would silence it; passing a hook that is
-// not store-backed fixes it, because what this package owns is "given a location, render the right
-// view", and a fixed pair is exactly that claim. `apps/web` has no server entry and nothing in
-// `src` calls `renderToString`, so server-rendering wouter's store is not a capability being tested.
-//
-// The hook is still the package's own: `DarkFactoryShell` renders its own `Router`, so an outer
-// `<Router hook={...}>` is overridden by the inner one handed `hook: undefined` — and wouter's answer
-// to an undefined hook is the browser location, which reads a global `location` that does not exist
-// while rendering to a string. The `hook` prop is the capability a component library owes its
-// embedders, not a test seam.
-function renderAt(path: string): string {
-	// Mutable, not `as const`: wouter's `BaseLocationHook` is a mutable tuple, and a readonly
-	// one is a type error rather than a location.
+function renderAt(path: string, repository = "marius-patrik/DarkFactory"): string {
 	const hook = (): [string, (to: string) => void] => [path, () => undefined];
 	return renderToString(<DarkFactoryShell hook={hook} repository={repository} />);
 }

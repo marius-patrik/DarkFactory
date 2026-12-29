@@ -143,7 +143,7 @@ describe("@darkfactory/docs", () => {
 		expect(await readFile(join(site, "index.html"), "utf8")).toContain("See");
 		const apiPage = await readFile(join(site, "api", "index.html"), "utf8");
 		expect(apiPage).toContain("FixtureApi");
-		expect(apiPage).toContain('href="../darkfactory-plugins-df-rules-skills-001-test/"');
+		expect(apiPage).toContain('href="../agents-plugins-df-rules-skills-001-test/"');
 		expect(JSON.parse(await readFile(join(site, "content.json"), "utf8")).api.name).toBe("Fixture API");
 	});
 });
