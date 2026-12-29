@@ -23,7 +23,7 @@ describe("standalone packaging", () => {
 		// Worker constructor. Real packaged execution is verified across all target platforms.
 		const build = await readFile(new URL("../../../packages/harness/scripts/build.ts", import.meta.url), "utf8");
 		const cli = await readFile(new URL("../../../apps/cli/src/cli.ts", import.meta.url), "utf8");
-		const entry = await readFile(new URL("../../cli/src/image-resize-worker.ts", import.meta.url), "utf8");
+		const entry = await readFile(new URL("../../../apps/cli/src/image-resize-worker.ts", import.meta.url), "utf8");
 		expect(build).toContain("./apps/cli/src/image-resize-worker.ts");
 		expect(cli).toContain('new Worker(new URL("./image-resize-worker.ts", import.meta.url))');
 		expect(entry).toContain('import "../../../packages/harness/src/image-resize-worker.ts"');
