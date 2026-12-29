@@ -29,6 +29,10 @@ export interface NodeResult {
 export interface NodeContext {
 	/** Directory owned by this run (or this fan-out child) for scratch files. */
 	runDir: string;
+	/** Stable run identity for durable effect ids, when known. */
+	runId?: string;
+	/** Originating event identity for durable effect ids, when known. */
+	eventId?: string;
 	/** The run's outputs so far; for a fan-out child it also holds the item under `foreach.as`. */
 	outputs: Record<string, unknown>;
 	/** The fan-out item, for a child of a `foreach` node. */
