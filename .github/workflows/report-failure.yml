@@ -29,7 +29,8 @@ on:
       - Verify DarkFactory Self-Installation
     types: [completed]
 
-  # Consumers call this rather than copying it, so the runtime it runs lives in one place.
+  # Consumers call this with their original workflow_run event: GitHub preserves the caller event
+  # context, while the runtime independently re-reads the run through authenticated Actions API.
   workflow_call:
     inputs:
       pipeline-ref:
@@ -42,26 +43,6 @@ on:
         required: false
         type: string
         default: "marius-patrik/DarkFactory"
-      workflow-name:
-        description: "Failed or recovered workflow name for callers without workflow_run context."
-        required: false
-        type: string
-        default: ""
-      conclusion:
-        description: "Observed conclusion: failure, success, cancelled, timed_out, skipped or neutral."
-        required: false
-        type: string
-        default: ""
-      run-url:
-        description: "URL of the observed completed workflow run."
-        required: false
-        type: string
-        default: ""
-      run-id:
-        description: "Identifier of the observed completed workflow run."
-        required: false
-        type: string
-        default: ""
     secrets:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
 
