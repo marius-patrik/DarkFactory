@@ -77,7 +77,7 @@ export async function stage({ root, prefix }: StageOptions): Promise<StageResult
 if (import.meta.main) {
 	const prefixArgument = process.argv.indexOf("--prefix");
 	const prefix =
-		prefixArgument === -1 ? join(process.env.HOME ?? process.cwd(), ".darkfactory") : process.argv[prefixArgument + 1]!;
+		prefixArgument === -1 ? join(process.env.HOME ?? process.cwd(), ".agents") : process.argv[prefixArgument + 1]!;
 
 	const { $ } = await import("bun");
 	if (!existsSync(join(process.cwd(), "dist"))) {
