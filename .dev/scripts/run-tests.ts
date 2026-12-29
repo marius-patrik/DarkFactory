@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-const root = resolve(import.meta.dir, "..");
+const root = resolve(import.meta.dir, "..", "..");
 const testsRoot = join(root, ".github", "tests");
 if (!existsSync(testsRoot)) throw new Error("Canonical .github/tests directory is missing");
 
