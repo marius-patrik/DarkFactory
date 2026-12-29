@@ -624,7 +624,9 @@ describe("documentation publishing", () => {
 
 	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
 		const source = workflowSource("preview-docs.yml");
-		expect(steps(preview, "validate").map((step) => step.name)).toContain("Strict documentation graph and reference verification");
+		expect(steps(preview, "validate").map((step) => step.name)).toContain(
+			"Strict documentation graph and reference verification",
+		);
 		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
@@ -678,9 +680,7 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
-		const tagIndex = steps(release, "publish").findIndex((step) =>
-			step.name === "Create the tag and the release",
-		);
+		const tagIndex = steps(release, "publish").findIndex((step) => step.name === "Create the tag and the release");
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
