@@ -183,7 +183,10 @@ describe("translateGitHubEvent", () => {
 	});
 
 	test("check_suite with no pull requests is skipped", () => {
-		const payload = { action: "completed", check_suite: { conclusion: "success", head_sha: "c".repeat(40), pull_requests: [] } };
+		const payload = {
+			action: "completed",
+			check_suite: { conclusion: "success", head_sha: "c".repeat(40), pull_requests: [] },
+		};
 		expect(translateGitHubEvent("check_suite", payload)).toEqual(skip("check_suite has no pull requests"));
 	});
 
