@@ -56,8 +56,8 @@ describe("real Python version quality verification", () => {
 		const push = triggers(policy).push as { paths: string[] };
 		for (const path of [
 			"repo.dfconfig",
-			"packages/harness/src/ci/repo-settings.ts",
-			"packages/harness/src/ci/protection.ts",
+			"packages/github/src/ci/repo-settings.ts",
+			"packages/github/src/ci/protection.ts",
 			"packages/harness/src/install/manifest.ts",
 		]) {
 			expect(push.paths).toContain(path);
