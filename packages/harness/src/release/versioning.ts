@@ -364,7 +364,11 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 		) {
 			throw new VersioningError("The first stable release requires an explicit 1.0.0 intent");
 		}
-		if (requested && !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.test(requested)) {
+		if (
+			requested &&
+			!(BUMPS as readonly string[]).includes(requested) &&
+			!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.test(requested)
+		) {
 			throw new VersioningError("Stable SemVer intent must be exact three-component numeric SemVer");
 		}
 	}
