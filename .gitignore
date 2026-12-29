@@ -67,3 +67,4 @@ uv.lock
 .ast-reachability.*
 
 paper/out/
+.darkfactory/generated/
