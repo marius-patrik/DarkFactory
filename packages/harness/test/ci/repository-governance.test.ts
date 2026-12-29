@@ -600,10 +600,10 @@ describe("documentation publishing", () => {
 		}
 	});
 
-	it("test_the_deploy_workflow_is_main_actions_release: production documentation is a direct main deploy", () => {
+	it("test_the_deploy_workflow_is_main_actions_release: production documentation is promotion-only", () => {
 		const declared = triggers(deploy);
 		expect(Object.keys(declared)).not.toContain("workflow_call");
-		expect((declared.push as { branches: string[] }).branches).toEqual(["main"]);
+		expect(declared.push).toBeUndefined();
 		expect(Object.keys(declared)).toContain("workflow_dispatch");
 	});
 
@@ -774,7 +774,7 @@ describe("branch roles", () => {
 		const identity = repoConfig().identity;
 		expect(identity.default_branch).toBe("main");
 		expect(identity.development_branch).toBe("main");
-		for (const name of ["ci.yml", "project-automation.yml", "deploy-docs.yml"]) {
+		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
 			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
 		}
