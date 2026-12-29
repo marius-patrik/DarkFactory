@@ -275,6 +275,14 @@ export class GitHubRepository {
 		required: string[],
 	): Promise<{ state: "success" | "pending" | "failure"; missing: string[]; failing: string[] }> {
 		const values = await this.checkStates(ref);
+		// Fail closed: neutral/skipped required checks are not green, even though
+		// lane protection treats them as non-blocking.
+		const runs = await this.#client.rest<{ check_runs?: { name: string; conclusion?: string }[] }>(
+			"GET",
+			this.#path(`/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`),
+		).catch(() => ({ check_runs: [] }));
+		for (const run of runs.check_runs ?? [])
+			if (run.conclusion === "neutral" || run.conclusion === "skipped") values.set(run.name, "failure");
 		const missing = required.filter((name) => !values.has(name));
 		const failing = required.filter((name) => values.get(name) === "failure");
 		const pending = required.some((name) => values.get(name) === "pending");
@@ -296,7 +304,8 @@ export class GitHubRepository {
 
 	async getDefaultBranchHeadSha(): Promise<string> {
 		const repoInfo = await this.#client.rest<{ default_branch?: string }>("GET", this.#path(""));
-		const defaultBranch = repoInfo.default_branch ?? "main";
+		const defaultBranch = repoInfo.default_branch;
+		if (!defaultBranch) throw new Error("Repository metadata did not declare a default branch");
 		const refInfo = await this.#client.rest<{ object?: { sha?: string } }>(
 			"GET",
 			this.#path(`/git/ref/heads/${encodeURIComponent(defaultBranch)}`),

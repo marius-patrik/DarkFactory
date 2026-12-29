@@ -162,6 +162,7 @@ async function runForeach(
 	runDir: string,
 	handlers: NodeHandlers,
 	iteration: number,
+	options: RunGraphOptions = {},
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -324,7 +325,7 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires a fresh approved ${node.requires_review_approval} review`);
 		}
 		if (node.foreach) {
-			current = await runForeach(node, action, state, runDir, handlers, iteration);
+			current = await runForeach(node, action, state, runDir, handlers, iteration, options);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
 			const existingReview = reviewConfig ? state.reviews[reviewConfig.subject] : undefined;

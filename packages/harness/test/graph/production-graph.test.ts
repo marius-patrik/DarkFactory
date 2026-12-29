@@ -178,7 +178,7 @@ describe("production graph effects", () => {
 			journal,
 			workspace: {
 				changedFiles: async () => ["src/foo.ts"],
-				scopeCheck: async () => ({ outside: [], untouchedTests: [] }),
+				scopeCheck: async () => ({ changed: [], outside: [], untouchedTests: [] }),
 				runDetectedVerification: async () => [
 					{ action: { kind: "test", command: "bun test" }, result: { exitCode: 0, timedOut: false } },
 				],
@@ -386,7 +386,7 @@ describe("production graph effects", () => {
 					journal: new MemoryJournal(),
 					workspace: {
 						changedFiles: async () => [],
-						scopeCheck: async () => ({ outside: [], untouchedTests: [] }),
+						scopeCheck: async () => ({ changed: [], outside: [], untouchedTests: [] }),
 						runDetectedVerification: async () => [],
 					},
 					loadPlanningContext: async () => ({
