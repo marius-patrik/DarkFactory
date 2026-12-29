@@ -60,7 +60,7 @@ async function fixture(basePath = "/DarkFactory/"): Promise<{ source: string; ou
 
 describe("documentation source-backed truth", () => {
 	test("CLI reference parses the real usage declaration", () => {
-		const source = readFileSync(join(repoRoot, "packages/cli/src/cli.ts"), "utf8");
+		const source = readFileSync(join(repoRoot, "apps/cli/src/cli.ts"), "utf8");
 		const usage = cliUsageFromSource(source);
 		expect(usage.some((line) => line.includes("df --version"))).toBe(true);
 		expect(usage.some((line) => line.includes("df graph"))).toBe(true);
