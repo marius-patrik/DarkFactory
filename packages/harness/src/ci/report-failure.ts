@@ -1,4 +1,4 @@
-import type { GitHubRepository } from "../github/repository";
+import type { GitHubRepository } from "../../../github/src/repository.ts";
 
 /** Label carried by every issue this module opens, so they can be found and filtered as a set. */
 /**

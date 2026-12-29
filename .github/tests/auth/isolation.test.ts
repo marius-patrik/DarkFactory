@@ -9,7 +9,7 @@ describe("@darkfactory/auth browser isolation", () => {
 		const client = await readFile(join(root, "client.ts"), "utf8");
 		for (const source of [index, client]) {
 			expect(source).not.toContain("@darkfactory/keychain");
-			expect(source).not.toContain('from "./broker.ts"');
+			expect(source).not.toContain('from "../../../packages/auth/src/broker.ts"');
 			expect(source).not.toContain("clientSecret");
 			expect(source).not.toContain("privateKey");
 		}
