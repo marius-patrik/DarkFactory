@@ -31,7 +31,7 @@ const asset = releaseAssetName(target.name);
 // One root, one dist: `packageAssets` below derives the same directory from the root it is given,
 // and this script used `process.cwd()` twice for two different purposes, which is how they drifted.
 const root = process.cwd();
-const version = readFileSync(join(root, "VERSION"), "utf8").trim();
+const version = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version;
 if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid native release VERSION: ${version}`);
 const versionDefine = `DF_BUILD_VERSION=${JSON.stringify(version)}`;
 const dist = join(root, "packages", "harness", "dist");
