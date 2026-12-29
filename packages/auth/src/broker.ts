@@ -81,7 +81,7 @@ function sessionFromRecord(
 	config: AuthBrokerConfig,
 	now: number,
 ): BrowserSession {
-	const configuredExpiry = now + (config.sessionTtlMs ?? 8 * 60 * 60 * 1_000);
+	const configuredExpiry = record.sessionExpiresAt ?? now + (config.sessionTtlMs ?? 8 * 60 * 60 * 1_000);
 	const expiresAt =
 		record.accessExpiresAt === undefined ? configuredExpiry : Math.min(configuredExpiry, record.accessExpiresAt);
 	return { id: sessionId, expiresAt, ...(record.userId ? { userId: record.userId } : {}) };
@@ -136,7 +136,10 @@ export async function createBrokerSession(
 ): Promise<BrowserSession> {
 	const now = options.now ?? Date.now();
 	const token = await exchangeCodeForToken(config, payload);
-	const record = recordFromToken(token, now, options.userId);
+	const record = {
+		...recordFromToken(token, now, options.userId),
+		sessionExpiresAt: now + (config.sessionTtlMs ?? 8 * 60 * 60 * 1_000),
+	};
 	const sessionId = options.sessionId ?? crypto.randomUUID();
 	await store.set(sessionId, record);
 	return sessionFromRecord(sessionId, record, config, now);
@@ -155,7 +158,10 @@ export async function refreshBrokerSession(
 	if (current.refreshExpiresAt !== undefined && current.refreshExpiresAt <= now)
 		throw new Error("Authentication refresh token has expired");
 	const token = await refreshAccessToken(config, current.token.refresh_token);
-	const record = recordFromToken(token, now, current.userId);
+	const record = {
+		...recordFromToken(token, now, current.userId),
+		...(current.sessionExpiresAt !== undefined ? { sessionExpiresAt: current.sessionExpiresAt } : {}),
+	};
 	await store.set(sessionId, record);
 	return sessionFromRecord(sessionId, record, config, now);
 }
