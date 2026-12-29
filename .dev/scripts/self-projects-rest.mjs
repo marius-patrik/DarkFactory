@@ -33,7 +33,7 @@ export async function readProjectsRest(owner, token, fetcher = fetch, requiredTi
 		throw new Error("User-owned Projects v2 requires a classic project-scoped user token");
 	const byTitle = new Map();
 	const selected = requiredTitles === null ? null : new Set(requiredTitles);
-	let url = API + "/users/" + owner + "/projectsV2?per_page=100";
+	let url = `${API}/users/${owner}/projectsV2?per_page=100`;
 	const visited = new Set();
 	while (url) {
 		if (visited.has(url)) throw new Error("Repeated Projects v2 pagination cursor");
@@ -41,14 +41,14 @@ export async function readProjectsRest(owner, token, fetcher = fetch, requiredTi
 		const response = await fetcher(url, {
 			headers: {
 				Accept: "application/vnd.github+json",
-				Authorization: "Bearer " + token,
+				Authorization: `Bearer ${token}`,
 				"X-GitHub-Api-Version": "2026-03-10",
 				"User-Agent": "DarkFactory-Self-Projects",
 			},
 		});
 		if (!response.ok)
 			throw new Error(
-				"Projects v2 REST read failed (" + response.status + "): " + (await response.text()).slice(0, 250),
+				`Projects v2 REST read failed (${response.status}): ${(await response.text()).slice(0, 250)}`,
 			);
 		const entries = parseProjectsPage(await response.json());
 		for (const project of entries) {
@@ -57,7 +57,7 @@ export async function readProjectsRest(owner, token, fetcher = fetch, requiredTi
 			if (project.closed_at || project.state === "closed") continue;
 			// Only open, explicitly managed projects require unique titles.
 			if (selected && !selected.has(project.title)) continue;
-			if (byTitle.has(project.title)) throw new Error("Ambiguous duplicate owner Project: " + project.title);
+			if (byTitle.has(project.title)) throw new Error(`Ambiguous duplicate owner Project: ${project.title}`);
 			byTitle.set(project.title, {
 				title: project.title,
 				number: project.number,
@@ -86,7 +86,7 @@ export async function runSelfProjectsRest(env = process.env) {
 	if (env.GITHUB_STEP_SUMMARY) {
 		appendFileSync(
 			env.GITHUB_STEP_SUMMARY,
-			"\n### Self-hosted Projects v2 REST inventory\n\n" + JSON.stringify(summary, null, 2) + "\n",
+			`\n### Self-hosted Projects v2 REST inventory\n\n${JSON.stringify(summary, null, 2)}\n`,
 		);
 	}
 	return summary;
