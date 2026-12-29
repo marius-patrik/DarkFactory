@@ -638,7 +638,7 @@ describe("documentation publishing", () => {
 		expect(steps(preview, "validate").map((step) => step.name)).toContain(
 			"All documentation and artifact security tests",
 		);
-		expect(workflowScripts(preview)).toContain("bun scripts/build-docs.ts");
+		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
 		expect(source).not.toContain("target-folder: pr-");
