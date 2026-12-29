@@ -66,7 +66,7 @@ jobs:
         env:
           DF_PLAYWRIGHT_HOME: ${{ runner.temp }}/df-browser
           DF_BROWSER_SCREENSHOTS: ${{ runner.temp }}/df12-screenshots
-        run: node .github/tests/web/browser-acceptance.mjs site
+        run: node apps/web/test/browser-acceptance.mjs site
       - name: Upload actual browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -96,7 +96,7 @@ jobs:
         shell: bash
         run: |
           files=(
-            .github/tests/web/browser-acceptance.mjs
+            apps/web/test/browser-acceptance.mjs
             .github/tests/web/operator-data.test.ts
             apps/web/src/operator-data.ts
             apps/web/src/operator-views.tsx
