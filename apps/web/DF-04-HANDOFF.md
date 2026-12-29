@@ -5,8 +5,8 @@ The operator Web and the static documentation are **one packaged Pages site**. F
 Build from the *exact checkout*:
 
 ```sh
-DF_WEB_BASE_PATH=/DarkFactory/ DF_WEB_REPOSITORY=marius-patrik/DarkFactory bun packages/web/scripts/build.ts packages/web/dist
-bun scripts/build-docs.ts --web-dist packages/web/dist --base-path /DarkFactory/ --out site
+DF_WEB_BASE_PATH=/DarkFactory/ DF_WEB_REPOSITORY=marius-patrik/DarkFactory bun packages/web/scripts/build.ts apps/web/dist
+bun .dev/scripts/build-docs.ts --web-dist apps/web/dist --base-path /DarkFactory/ --out site
 ```
 
 The Web build emits **one** `darkfactory-web-manifest.json`, matching `packages/docs/src/site.ts::WebBundleManifest` exactly: `schemaVersion:1`, `kind:"darkfactory-operator"`, `status:"candidate"`, `entry:"index.html"`, normalized `basePath`, `routeMode:"hash"`, Git HEAD `sourceSha`, and sorted `assets:[{path,sha256}]` covering *every* generated regular file except the manifest. The `index.html` <base> equals the declared path. DF-04 verifies SHA-256 and includes these bytes, adding `docs/**` and final `site-manifest.json`. There is no `web-manifest.json`.
