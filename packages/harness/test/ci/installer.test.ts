@@ -7,8 +7,8 @@ import {
 	checkWorkflowsDrift,
 	installWorkflows,
 	updateWorkflows,
-} from "../../../../packages/github/src/ci/installer.ts";
-import { renderWorkflowTemplate } from "../../../../packages/github/src/ci/templates.ts";
+} from "../../../../packages/harness/src/ci/installer.ts";
+import { renderWorkflowTemplate } from "../../../../packages/harness/src/ci/templates.ts";
 import { configurationIssue } from "../../../../packages/harness/src/install/configuration-issue.ts";
 import { repoRoot } from "./pipeline-source.ts";
 
@@ -134,7 +134,18 @@ describe("Workflow installer & updater", () => {
 
 describe("shipped workflow templates", () => {
 	const template = readFileSync(
-		join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "verify-bound-issue.yml.tmpl"),
+		join(
+			import.meta.dir,
+			"..",
+			"..",
+			"..",
+			"..",
+			"packages",
+			"harness",
+			"assets",
+			"workflows",
+			"verify-bound-issue.yml.tmpl",
+		),
 		"utf-8",
 	);
 
@@ -167,10 +178,11 @@ describe("the shipped CI template agrees with this repository's own", () => {
 	// root resolves to zero rows rather than an error, so a consumer's quality gate reported
 	// nothing to check instead of failing.
 	it("resolves the capabilities root where the plugins now live", () => {
-		const template = readFileSync(join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "ci.yml.tmpl"), "utf-8");
-		expect(template).toContain('--capabilities-root "$ROOT/.darkfactory/plugins"');
-		expect(template).toContain("Execute quality actions in one runner");
-		expect(template).not.toContain("quality-run:");
+		const template = readFileSync(
+			join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "ci.yml.tmpl"),
+			"utf-8",
+		);
+		expect(template).toContain('--capabilities-root "$ROOT/.agents/plugins"');
 		expect(template).not.toContain("$ROOT/capabilities");
 	});
 

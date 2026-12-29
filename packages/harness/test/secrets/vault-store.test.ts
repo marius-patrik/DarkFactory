@@ -136,15 +136,15 @@ describe("vault file format and atomic writes", () => {
 		await writeFile(join(tempRoot, "config.dfconfig"), JSON.stringify({ providers: { dataRepo: custom } }), "utf8");
 		const resolved = await resolveDataRepoPath(dfHome, tempRoot);
 		expect(resolved).toBe(custom);
-		await Bun.spawn(["mkdir", "-p", join(tempRoot, ".agents")]).exited;
+		await Bun.spawn(["mkdir", "-p", join(tempRoot, ".darkfactory")]).exited;
 		await writeFile(
-			join(tempRoot, ".agents", "repo.dfconfig"),
+			join(tempRoot, ".darkfactory", "repo.dfconfig"),
 			JSON.stringify({ providers: { dataRepo: "ambiguous" } }),
 			"utf8",
 		);
 		await expect(resolveDataRepoPath(dfHome, tempRoot)).rejects.toThrow("candidates exist in both the repository root");
 		await rm(join(tempRoot, "config.dfconfig"));
-		await rm(join(tempRoot, ".agents"), { recursive: true, force: true });
+		await rm(join(tempRoot, ".darkfactory"), { recursive: true, force: true });
 		const def = await resolveDataRepoPath(join(tempRoot, "nonexistent-home"), tempRoot);
 		expect(def.endsWith("data-df")).toBe(true);
 	});

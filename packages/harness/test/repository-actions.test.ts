@@ -2,11 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import codeCapability from "../../../.agents/plugins/code/capability.ts";
+import mathCapability from "../../../.agents/plugins/math/capability.ts";
+import paperCapability from "../../../.agents/plugins/paper/capability.ts";
 import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
 import { detectRepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
-import codeCapability from "../../../.darkfactory/plugins/code/capability.ts";
-import mathCapability from "../../../.darkfactory/plugins/math/capability.ts";
-import paperCapability from "../../../.darkfactory/plugins/paper/capability.ts";
 
 const roots: string[] = [];
 

@@ -5,7 +5,7 @@ import {
 	type ResolvedRepositoryAction,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
-import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
+import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
 
 /** Result of a verification command run via {@link runVerify}. */
 export interface VerifyResult {

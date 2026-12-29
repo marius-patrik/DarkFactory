@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CanonicalStatus } from "../../../../packages/protocol/src/workflow.ts";
 import {
 	extractBoundIssues,
 	extractClosingIssues,
@@ -29,6 +28,7 @@ import {
 	settledStatus,
 } from "../../../../packages/harness/src/board/status.ts";
 import { STATUS_NAMES } from "../../../../packages/harness/src/board/taxonomy.ts";
+import type { CanonicalStatus } from "../../../../packages/protocol/src/workflow.ts";
 
 /**
  * The pure half of the board automation: what an item reads as, and what holds it `Blocked`.
@@ -452,7 +452,10 @@ describe("the canonical taxonomy", () => {
 	});
 
 	test("the status taxonomy is not hardcoded into the port either", () => {
-		const source = readFileSync(join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "src", "board", "taxonomy.ts"), "utf8");
+		const source = readFileSync(
+			join(import.meta.dir, "..", "..", "..", "..", "packages", "harness", "src", "board", "taxonomy.ts"),
+			"utf8",
+		);
 		expect(source).toContain("@darkfactory/protocol/workflow");
 	});
 });
