@@ -136,7 +136,7 @@ The combined configuration rules are:
 - root `repo.dfconfig` is canonical, with root `config.dfconfig` and root `.dfconfig` accepted as aliases for the same logical document;
 - the JSON document owns `repo`, `docs`, and `providers` blocks, and every consumer selects its declared block;
 - `repo` owns repository identity and policy, `providers` owns runtime/provider settings, and `docs` owns documentation settings;
-- when root candidates exist they are selected, otherwise candidates under `DF_CONFIG_DIR` (default `.darkfactory`) are selected;
+- when root candidates exist they are selected, otherwise candidates under `DF_CONFIG_DIR` (default `.agents`) are selected;
 - two aliases in the selected scope, or candidates in both root and the configured folder, fail closed as ambiguous;
 - separate candidate files are never silently merged;
 

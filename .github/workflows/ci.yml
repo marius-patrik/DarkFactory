@@ -201,7 +201,7 @@ jobs:
           # `.dev/tests/test_workflows.py::test_the_workflow_gate_and_the_resolver_agree_on_the_candidate_matrix`
           # runs both against the same fixtures so the two cannot drift.
           CONFIG_FILENAMES="repo.dfconfig config.dfconfig .dfconfig"
-          DEFAULT_CONFIG_DIR=".darkfactory"
+          DEFAULT_CONFIG_DIR=".agents"
           # Lexical path normalisation, the equivalent of the resolver's `os.path.normpath`: collapse
           # `.`, `..` and repeated separators without touching the filesystem. `realpath -m` would
           # also resolve symlinks, which the resolver does not, and is a GNU-only option.

@@ -181,7 +181,7 @@ branch dependency at runtime and no automatic deletion of unverified work.
 - Canonical root `repo.dfconfig` owns one combined configuration document; root `config.dfconfig` and root `.dfconfig` are accepted aliases for that same document.
 - The `repo` block is the repository/product declaration, `providers` is runtime/user/provider configuration, and `docs` is documentation configuration.
 - Consumers select only their named block from the selected document.
-- `DF_CONFIG_DIR` (default `.darkfactory`) is a supported fallback discovery folder, but `.darkfactory` is not a committed source in this repository.
+- `DF_CONFIG_DIR` (default `.agents`) is a supported fallback discovery folder, but `.agents` is not a committed source in this repository.
 - Root and folder candidates may not coexist, aliases may not coexist in one scope, and separate files are never silently merged.
 - Repository/package/ecosystem/domain evidence is detected by the TypeScript runtime.
 - Versioned capabilities resolve applicable test, typecheck, lint, format, docs, setup and release actions.

@@ -191,7 +191,7 @@ jobs:
           [ -f "$GITHUB_WORKSPACE/repo.dfconfig" ] && ROOT_REPO=true
           [ -f "$GITHUB_WORKSPACE/config.dfconfig" ] && ROOT_CONFIG=true
           [ -f "$GITHUB_WORKSPACE/.dfconfig" ] && ROOT_EMPTY=true
-          CONFIG_DIR="${DF_CONFIG_DIR:-.darkfactory}"
+          CONFIG_DIR="${DF_CONFIG_DIR:-.agents}"
           case "$CONFIG_DIR" in
             /*) FOLDER="$(realpath -m "$CONFIG_DIR")" ;;
             *) FOLDER="$(realpath -m "$GITHUB_WORKSPACE/$CONFIG_DIR")" ;;

@@ -12,16 +12,16 @@ afterEach(async () => {
 async function run(home: string, args: string[], extraEnv: Record<string, string> = {}) {
 	const child = Bun.spawn([process.execPath, "run", join(import.meta.dir, "../../../apps/cli/src/cli.ts"), ...args], {
 		cwd: process.cwd(),
-			env: {
-				DF_HOME: home,
-				DF_OFFLINE: "1",
-				PATH: process.env.PATH ?? "",
-				SYSTEMROOT: process.env.SYSTEMROOT ?? "C:\\Windows",
-				...extraEnv,
-			},
-			stdout: "pipe",
-			stderr: "pipe",
+		env: {
+			DF_HOME: home,
+			DF_OFFLINE: "1",
+			PATH: process.env.PATH ?? "",
+			SYSTEMROOT: process.env.SYSTEMROOT ?? "C:\\Windows",
+			...extraEnv,
 		},
+		stdout: "pipe",
+		stderr: "pipe",
+	});
 	);
 	const [stdout, stderr, exitCode] = await Promise.all([
 		new Response(child.stdout).text(),

@@ -50,7 +50,7 @@ Executable declarations use the final DarkFactory contracts:
 - the declarable workflow graph for execution topology;
 - `.agents/plugins/df-rules/skills/` for mandatory contribution/governance behavior, one skill per governed concern.
 
-`DF_CONFIG_DIR` (default `.darkfactory`) may hold the same combined document for supported discovery, but `.darkfactory` is not a committed source in this repository. Ambiguous root/folder or alias candidates fail closed and are never merged.
+`DF_CONFIG_DIR` (default `.agents`) may hold the same combined document for supported discovery, but `.agents` is not a committed source in this repository. Ambiguous root/folder or alias candidates fail closed and are never merged.
 
 Superseded/historical decisions are removed from the live note set and remain in Git/GitHub history
 instead.
