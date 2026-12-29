@@ -61,7 +61,11 @@ import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.t
 import { buildQuotaReport } from "../../../packages/harness/src/limits/quota-report.ts";
 import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
 import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
-import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../../packages/harness/src/models/catalog.ts";
+import {
+	type CatalogResult,
+	isRunnableCatalogModel,
+	ModelCatalog,
+} from "../../../packages/harness/src/models/catalog.ts";
 import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
 import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
 import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
