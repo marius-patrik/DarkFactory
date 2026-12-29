@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { runCiCli } from "../../src/ci/cli.ts";
 import { GitHubClient } from "../../src/github/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
-import { json, scripted } from "../github/helpers.ts";
+import { json, scripted } from "../../../../.github/tests/harness/github/helpers.ts";
 
 describe("df ci CLI commands", () => {
 	it("executes install and offline doctor without ci.json", async () => {
