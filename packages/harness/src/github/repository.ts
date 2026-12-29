@@ -244,7 +244,7 @@ export class GitHubRepository {
 			{ id: pullRequestId, method },
 		);
 	}
-	async checkStates(ref: string): Promise<Map<string, "success" | "pending" | "failure">> {
+	async checkStates(ref: string, failClosed = false): Promise<Map<string, "success" | "pending" | "failure">> {
 		const runs = await this.#client.rest<{
 			check_runs?: Array<{ name: string; status: string; conclusion: string | null }>;
 		}>("GET", this.#path(`/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`));
@@ -258,7 +258,8 @@ export class GitHubRepository {
 				run.name,
 				run.status !== "completed"
 					? "pending"
-					: run.conclusion === "success" || run.conclusion === "neutral" || run.conclusion === "skipped"
+					: run.conclusion === "success" ||
+							(!failClosed && (run.conclusion === "neutral" || run.conclusion === "skipped"))
 						? "success"
 						: "failure",
 			);
@@ -274,17 +275,9 @@ export class GitHubRepository {
 		ref: string,
 		required: string[],
 	): Promise<{ state: "success" | "pending" | "failure"; missing: string[]; failing: string[] }> {
-		const values = await this.checkStates(ref);
 		// Fail closed: neutral/skipped required checks are not green, even though
 		// lane protection treats them as non-blocking.
-		const runs = await this.#client
-			.rest<{ check_runs?: { name: string; conclusion?: string }[] }>(
-				"GET",
-				this.#path(`/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`),
-			)
-			.catch(() => ({ check_runs: [] }));
-		for (const run of runs.check_runs ?? [])
-			if (run.conclusion === "neutral" || run.conclusion === "skipped") values.set(run.name, "failure");
+		const values = await this.checkStates(ref, true);
 		const missing = required.filter((name) => !values.has(name));
 		const failing = required.filter((name) => values.get(name) === "failure");
 		const pending = required.some((name) => values.get(name) === "pending");

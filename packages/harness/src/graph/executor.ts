@@ -268,13 +268,32 @@ export async function runGraph(
 	state.hints ??= [];
 	state.iterations ??= {};
 	state.reviews ??= {};
+	state.processed_events ??= [];
 	const save = () => writeJson(statePath, state);
+	const ingressEventId = event.event_id;
+	if (ingressEventId) state.active_event_id = ingressEventId;
+	if (ingressEventId && state.processed_events.includes(ingressEventId)) return state;
+	const finishIngress = async (): Promise<RunState> => {
+		delete state.resume_event;
+		delete state.active_event_id;
+		delete state.pending_action;
+		if (ingressEventId && !state.processed_events!.includes(ingressEventId))
+			state.processed_events!.push(ingressEventId);
+		await save();
+		return state;
+	};
 	await save();
 	await record({ type: "event", event });
+	if (state.pending_action) {
+		await options.onAction?.(state.pending_action, state);
+		delete state.pending_action;
+		return finishIngress();
+	}
 
 	const maxSteps = options.maxSteps ?? 1000;
 	let steps = 0;
-	let current: GraphEvent = event;
+	let current: GraphEvent =
+		ingressEventId && state.resume_event?.event_id === ingressEventId ? state.resume_event : event;
 	for (;;) {
 		refreshReviewContexts(graph, state);
 		const currentNode = graph.nodes.find((node) => node.id === state.current_node);
@@ -291,8 +310,7 @@ export async function runGraph(
 		}
 		await record({ type: "action", action });
 		if (action.type === "none") {
-			await save();
-			return state;
+			return finishIngress();
 		}
 		if (action.type !== "run") {
 			state.current_node = action.node;
@@ -300,9 +318,11 @@ export async function runGraph(
 			if (action.type === "gate" || action.type === "comment")
 				state.blocked_since ??= (options.now?.() ?? new Date()).toISOString();
 			if (action.type === "comment" && /quota/iu.test(action.message)) state.quota_blocked = true;
+			state.pending_action = action;
 			await save();
 			await options.onAction?.(action, state);
-			return state;
+			delete state.pending_action;
+			return finishIngress();
 		}
 		const nodeId = action.nodes[0];
 		const node = graph.nodes.find((candidate) => candidate.id === nodeId);
@@ -317,7 +337,7 @@ export async function runGraph(
 		await save();
 		if (node.kind === "check-reference" || node.kind === "gate") {
 			// Nothing to execute: the run waits for the checks (or gate) event.
-			return state;
+			return finishIngress();
 		}
 		if (node.kind === "agent" && node.requires_review_approval) {
 			const review = state.reviews[node.requires_review_approval];
@@ -378,8 +398,26 @@ export async function runGraph(
 			}
 			state.outputs = { ...state.outputs, ...result.outputs };
 			refreshReviewContexts(graph, state);
-			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs };
+			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
+				state.checkpoints ??= [];
+				const existing = state.checkpoints.find(
+					(checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id,
+				);
+				if (existing) existing.eligible = false;
+				else state.checkpoints.push({ run_id: state.run_id, node: node.id, eligible: false });
+			}
+			if (node.kind === "automation" && node.side_effects?.clear_checkpoints && result.outcome === "success") {
+				state.checkpoints = [];
+			}
+			current = {
+				type: "node.completed",
+				node: node.id,
+				outcome: result.outcome,
+				outputs: result.outputs,
+				...(ingressEventId ? { event_id: ingressEventId } : {}),
+			};
 		}
+		state.resume_event = current;
 		await save();
 		await record({ type: "event", event: current });
 	}

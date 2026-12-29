@@ -115,6 +115,18 @@ export async function dispatch(
 	let gateResult: ChecksGateResult | undefined;
 
 	if (translated.event.type === "checks.completed") {
+		if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN && !options?.checkStateSource) {
+			// Without API access the suite conclusion is the evidence available.
+			const conclusion = (translated.event as { conclusion?: string }).conclusion;
+			gateResult = {
+				conclusion: conclusion === "success" || conclusion === "required_green" ? "required_green" : "failed",
+				missing: [],
+				pending: [],
+				failing: [],
+			} as ChecksGateResult;
+			(translated.event as { type: "checks.completed"; conclusion: string }).conclusion =
+				gateResult.conclusion === "required_green" ? "required_green" : "failed";
+		}
 		const env: GitHubTokenEnv & GitHubRepoEnv = {
 			GH_TOKEN: process.env.GH_TOKEN,
 			GITHUB_TOKEN: process.env.GITHUB_TOKEN,
@@ -176,6 +188,7 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
