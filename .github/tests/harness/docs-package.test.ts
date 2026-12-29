@@ -123,7 +123,7 @@ describe("@darkfactory/docs", () => {
 	test("does not emit executable schemes from Markdown hyperlinks", async () => {
 		const root = await fixture();
 		await writeFile(
-			join(root, "README.md"),
+			join(root, ".agents", "PRD.md"),
 			"# Home\n\n[unsafe](javascript:alert) [data](data:text/html) [spaced]( javascript:alert ) [valid](https://github.com)\n",
 		);
 		const site = join(root, "site");

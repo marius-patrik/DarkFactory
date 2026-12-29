@@ -1,5 +1,6 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { renderDocsSite } from "../../apps/web/src/docs.ts";
 import {
 	assertCurrentDocumentation,
 	assertStrictDocumentation,
@@ -10,7 +11,6 @@ import {
 	stageWebBundle,
 	verifyUnifiedSite,
 } from "../../packages/docs/src/index.ts";
-import { renderDocsSite } from "../../apps/web/src/docs.ts";
 
 function option(name: string): string | undefined {
 	const index = process.argv.indexOf(name);
@@ -122,7 +122,7 @@ try {
 	await rm(outputDir, { recursive: true, force: true });
 	await rename(stage, outputDir);
 	await mkdir(join(repoRoot, ".agents", "generated"), { recursive: true });
-	await writeFile(join(repoRoot, ".darkfactory", "generated", "docs.json"), `${JSON.stringify(graph, null, 2)}\n`);
+	await writeFile(join(repoRoot, ".agents", "generated", "docs.json"), `${JSON.stringify(graph, null, 2)}\n`);
 	console.log(
 		(docsOnly ? "Built nonpublishable documentation preview" : "Packaged unpublished Web + Docs candidate") +
 			" with " +
