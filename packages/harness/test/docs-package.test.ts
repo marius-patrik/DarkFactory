@@ -92,6 +92,7 @@ describe("@darkfactory/docs", () => {
 			"home",
 			"agents-plugins-df-rules-skills-001-test",
 			"agents-adrs-md-adr-0001-test",
+			"architecture-decisions",
 		]);
 		expect(graph.pages[0]?.source).toBe("README.md");
 		expect(graph.workflows).toEqual([{ source: ".github/workflows/ci.yml", name: "CI", jobs: ["test"] }]);
