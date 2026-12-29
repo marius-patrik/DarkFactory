@@ -1,6 +1,6 @@
 # System architecture
 
-The normative package table is in the [README](../../../README.md); decisions are exclusively maintained in the [ADRs](../../../.agents/ADRs.md).
+The normative package table is in the [README](../../../.agents/PRD.md); decisions are exclusively maintained in the [ADRs](../../../.agents/ADRs.md).
 
 ## Ownership
 
