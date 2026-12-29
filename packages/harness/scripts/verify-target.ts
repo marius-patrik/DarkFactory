@@ -98,7 +98,7 @@ for (const required of [asset, "assets", "plugins", "schemas", "photon_rs_bg.was
 }
 async function tarCommand(args: string[], cwd: string): Promise<void> {
 	const relativeArgs = args.map((arg) =>
-		arg.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(arg) ? relative(cwd, arg) : arg,
+		arg.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(arg) ? relative(cwd, arg) || "." : arg,
 	);
 	const child = Bun.spawn(["tar", ...relativeArgs], { cwd, stdout: "pipe", stderr: "pipe" });
 	const [exit, stdout, stderr] = await Promise.all([
