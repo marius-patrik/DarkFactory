@@ -48,9 +48,9 @@ describe("combined DarkFactory configuration", () => {
 		expect(resolveConfigDocumentPath(root, { DF_CONFIG_DIR: "configuration" })).toBe(expected);
 	});
 
-	test("falls back to the default .darkfactory directory", async () => {
+	test("falls back to the default .agents directory", async () => {
 		const root = await fixture();
-		const expected = await writeConfig(root, ".darkfactory/config.dfconfig");
+		const expected = await writeConfig(root, ".agents/config.dfconfig");
 		expect(resolveConfigDocumentPath(root, {})).toBe(expected);
 	});
 
@@ -65,7 +65,7 @@ describe("combined DarkFactory configuration", () => {
 	test("rejects root and folder candidates together", async () => {
 		const root = await fixture();
 		await writeConfig(root, "repo.dfconfig");
-		await writeConfig(root, ".darkfactory/config.dfconfig");
+		await writeConfig(root, ".agents/config.dfconfig");
 		expect(() => resolveConfigDocumentPath(root, {})).toThrow("candidates exist in both the repository root");
 	});
 
@@ -79,7 +79,7 @@ describe("combined DarkFactory configuration", () => {
 	test("resolves the same combined document for every supported filename", async () => {
 		const blocks = {
 			repo: { identity: { repo: "example" } },
-			docs: { version: 1, home: ".agents/PRD.md" },
+			docs: { version: 1, home: "README.md" },
 			providers: { defaultChain: "example/model@default" },
 		};
 		for (const filename of ["repo.dfconfig", "config.dfconfig", ".dfconfig"]) {
@@ -97,13 +97,13 @@ describe("combined DarkFactory configuration", () => {
 		const document = parseConfigDocument(
 			JSON.stringify({
 				repo: { identity: { repo: "example" } },
-				docs: { version: 1, home: ".agents/PRD.md" },
+				docs: { version: 1, home: "README.md" },
 				providers: { defaultChain: "example/model@default" },
 			}),
 			"repo.dfconfig",
 		);
 		expect(configBlock(document, "repo", "repo.dfconfig")).toEqual({ identity: { repo: "example" } });
-		expect(configBlock(document, "docs", "repo.dfconfig")).toEqual({ version: 1, home: ".agents/PRD.md" });
+		expect(configBlock(document, "docs", "repo.dfconfig")).toEqual({ version: 1, home: "README.md" });
 		expect(configBlock(document, "providers", "repo.dfconfig")).toEqual({
 			defaultChain: "example/model@default",
 		});

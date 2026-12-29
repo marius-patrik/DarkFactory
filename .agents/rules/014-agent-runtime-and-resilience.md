@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-014
+name: agent-runtime-and-resilience
+description: Use when running or changing agentic work: route it through the TypeScript df runtime and versioned capabilities rather than a harness registry, generate host adapters from one canonical implementation, select providers, accounts and models by sensitivity, policy, capability and quota, and resume interrupted work without repeating completed effects.
 title: Capability-driven agent runtime and resilience
 status: normative
 applies_to: [agents, automation]
 activation: always
 owners: [core, capability]
+license: MIT
 ---
-# Rule 14 — Capability-driven agent runtime and resilience
+
+# Capability-driven agent runtime and resilience
 
 ## Requirement
 

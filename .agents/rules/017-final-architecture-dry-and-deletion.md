@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-017
+name: final-architecture-dry-and-deletion
+description: Use when adding, moving or replacing code, configuration, docs or commands: give every concern one final owner, delete the previous owner and dead code instead of keeping compatibility, fallback or alias layers, abstract only repeated mechanisms at the lowest stable owner, keep exports intentional and helpers private, and keep dependencies acyclic.
 title: Final architecture, DRY, and deletion
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [core, capability]
+license: MIT
 ---
-# Rule 17 — Final architecture, DRY, and deletion
+
+# Final architecture, DRY, and deletion
 
 ## Requirement
 
@@ -38,9 +41,13 @@ contract.
 
 ## Enforcement
 
-Dependency/reachability analysis, package-boundary tests, current-truth docs checks and final
-repository audits reject duplicate/deletion-bound ownership and unexplained unreachable first-party
-code.
+`packages/harness/test/ci/repository-governance.test.ts` verifies that the first-party package dependency graph
+read from package manifests is closed and acyclic, and the documentation currentness check rejects
+retired documentation paths and broken discovery aliases.
+
+Neither is reachability analysis. No tool in this repository walks the source import graph, so
+unreachable first-party code and source-level dependency cycles are not detected, and the duplicate
+and deletion-bound ownership this rule prohibits is caught by review rather than by a check.
 
 ## Exceptions
 

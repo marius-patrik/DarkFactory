@@ -4,7 +4,11 @@ import type {
 	ReviewIterationRecord,
 	ReviewRuntimeState,
 	ReviewSubject,
+<<<<<<<< HEAD:packages/core/src/graph/review-loop.ts
 } from "@darkfactory/protocol/review";
+========
+} from "../../../protocol/src/review.ts";
+>>>>>>>> origin/main:packages/harness/src/graph/review-loop.ts
 
 function canonical(value: unknown): string {
 	if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -52,8 +56,7 @@ function normalizeFinding(subject: ReviewSubject, value: unknown): ReviewFinding
 		...base,
 	};
 }
-
-export function normalizeReviewFindings(subject: ReviewSubject, value: unknown): ReviewFinding[] {
+function normalizeReviewFindings(subject: ReviewSubject, value: unknown): ReviewFinding[] {
 	const raw = Array.isArray(value)
 		? value
 		: value && typeof value === "object" && Array.isArray((value as { findings?: unknown }).findings)

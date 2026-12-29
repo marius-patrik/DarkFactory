@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-019
+name: orchestrated-integration-and-worker-isolation
+description: Use when running parallel implementation work: keep one integration authority per delivery branch, isolate workers in disjoint worktrees and path ownership, keep shared integration surfaces orchestrator-owned, have workers return a commit SHA, changed-file set, verification and assumptions, and record exact-head evidence before dependent work starts.
 title: Orchestrated integration and worker isolation
 status: normative
 applies_to: [agents, automation]
 activation: always
 owners: [planning, git, ci]
+license: MIT
 ---
-# Rule 19 — Orchestrated integration and worker isolation
+
+# Orchestrated integration and worker isolation
 
 ## Requirement
 

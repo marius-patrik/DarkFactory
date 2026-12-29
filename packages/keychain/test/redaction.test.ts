@@ -68,7 +68,7 @@ describe("@darkfactory/keychain redaction", () => {
 
 describe("@darkfactory/keychain browser isolation", () => {
 	test("@darkfactory/web does not import the machine keychain boundary", async () => {
-		const webRoot = resolve(import.meta.dir, "../../web/src");
+		const webRoot = resolve(import.meta.dir, "../../../apps/web/src");
 		for (const path of await sourceFiles(webRoot)) {
 			const content = await readFile(path, "utf8");
 			expect(content).not.toContain("@darkfactory/keychain");

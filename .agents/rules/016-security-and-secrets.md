@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-016
+name: security-and-secrets
+description: Use when changing code, committing, logging, writing issues or pull requests, generating documentation or web assets, or handling credentials, tokens, cookies, client secrets or private keys: keep machine custody in the keychain and browser sessions in auth, scope other capabilities to declared access, keep private-key code out of browser bundles, and never commit, log, publish or leak secrets.
 title: Security and secrets
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [keychain, auth]
+license: MIT
 ---
-# Rule 16 — Security and secrets
+
+# Security and secrets
 
 ## Requirement
 
@@ -28,7 +31,11 @@ Centralized custody and explicit browser/machine trust boundaries minimize secre
 
 ## Enforcement
 
-Keychain/auth import-boundary, redaction, secret-scan and credential-flow tests; workflow/browser artifact audits.
+Keychain and auth import-boundary, redaction and credential-flow tests exist and enforce the custody
+and browser-trust boundaries above.
+
+Two checks this rule names do not exist. No secret scan runs over repository, generated or published
+content, and no browser artifact audit inspects built web output for embedded credentials.
 
 ## Exceptions
 

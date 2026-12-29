@@ -1,10 +1,12 @@
-import type { RepositoryEvidence } from "@darkfactory/core/repository-evidence";
+import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
+import type { RepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
+import { adrDocumentSource, RULES_PLUGIN } from "./content.ts";
 
 /** High-level kinds of change that can require canonical documentation updates. */
-export type DocumentationImpactKind = "public-api" | "product" | "governance";
+type DocumentationImpactKind = "public-api" | "product" | "governance";
 
 /** Deterministic documentation-impact classification for one computed change set. */
-export interface DocumentationImpactClassification {
+interface DocumentationImpactClassification {
 	changedFiles: readonly string[];
 	documentationFiles: readonly string[];
 	impactKinds: readonly DocumentationImpactKind[];
@@ -13,20 +15,20 @@ export interface DocumentationImpactClassification {
 }
 
 /** Parsed form of an explicit `Docs: none (<reason>)` PR annotation. */
-export interface DocsNoneAnnotation {
+interface DocsNoneAnnotation {
 	present: boolean;
 	valid: boolean;
 	reason?: string;
 }
 
 /** One deterministic docs-impact policy violation. */
-export interface DocumentationImpactFinding {
+interface DocumentationImpactFinding {
 	code: "docs-required" | "docs-none-missing" | "docs-none-invalid" | "docs-none-not-permitted";
 	message: string;
 }
 
 /** Complete deterministic result of evaluating documentation impact for one proposed change. */
-export interface DocumentationImpactEvaluation {
+interface DocumentationImpactEvaluation {
 	classification: DocumentationImpactClassification;
 	docsNone: DocsNoneAnnotation;
 	findings: readonly DocumentationImpactFinding[];
@@ -37,10 +39,7 @@ function normalizePath(path: string): string {
 }
 
 function configDocumentPaths(): ReadonlySet<string> {
-	const directory = (process.env.DF_CONFIG_DIR?.trim() || ".darkfactory")
-		.replaceAll("\\", "/")
-		.replace(/^\.\//u, "")
-		.replace(/\/$/u, "");
+	const directory = darkFactoryDirectory();
 	return new Set(
 		[
 			"repo.dfconfig",
@@ -58,11 +57,9 @@ function configDocumentPaths(): ReadonlySet<string> {
 function isDocumentationFile(path: string): boolean {
 	return (
 		path === ".agents/PRD.md" ||
-		path === ".agents/AGENTS.md" ||
 		configDocumentPaths().has(path) ||
-		path.startsWith(".agents/rules/") ||
-		path.startsWith(".agents/adr/") ||
-		path.startsWith(".agents/notes/")
+		path.startsWith(`${RULES_PLUGIN}/skills/`) ||
+		path === adrDocumentSource()
 	);
 }
 
@@ -77,11 +74,10 @@ function isProductContractFile(path: string): boolean {
 
 function isGovernanceFile(path: string): boolean {
 	return (
-		path === ".agents/AGENTS.md" ||
-		path.startsWith(".agents/rules/") ||
-		path.startsWith(".agents/adr/") ||
+		path.startsWith(`${RULES_PLUGIN}/skills/`) ||
+		path === adrDocumentSource() ||
 		path.startsWith(".github/workflows/") ||
-		path.startsWith("harness/assets/workflows/")
+		path.startsWith("packages/harness/assets/workflows/")
 	);
 }
 

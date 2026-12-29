@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-011
+name: review-approval-and-governed-merge
+description: Use when deciding whether a pull request may merge: require valid current base and stack, green required checks, clean implementation review, final Planning alignment, any required scope amendment and official final authorization from an authorized actor, then reconcile bound Requests, PR state and safe branch cleanup after merge.
 title: Pull request review approval and governed merge
 status: normative
 applies_to: [agents, automation]
 activation: always
 owners: [review, github]
+license: MIT
 ---
-# Rule 11 — Pull request review approval and governed merge
+
+# Pull request review approval and governed merge
 
 ## Requirement
 

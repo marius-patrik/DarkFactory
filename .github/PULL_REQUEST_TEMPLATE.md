@@ -2,7 +2,7 @@
 <!-- What changed and why. -->
 
 ## Bound Request(s)
-<!-- Required by DF-RULE-009. Bind every active Request this PR satisfies.
+<!-- Required by the `issue-binding-and-board-status` skill. Bind every active Request this PR satisfies.
      Use Closes/Fixes/Resolves for terminal delivery and Advances for partial delivery. -->
 - Closes #
 
@@ -23,7 +23,7 @@
 
 ## Verification
 - [ ] Behavior changes have tests at the owning package/capability boundary.
-- [ ] Targeted tests/checks passed while implementing.
+- [ ] Targeted .dev/tests/checks passed while implementing.
 - [ ] All applicable detected/capability-resolved quality actions pass for the current head.
 - [ ] Required GitHub checks are green, current, and match branch protection.
 - [ ] Implementation review/fix is clean.

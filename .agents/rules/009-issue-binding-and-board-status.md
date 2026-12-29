@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-009
+name: issue-binding-and-board-status
+description: Use when opening or updating a delivery pull request, cleaning up merged branches or reconciling Request, Epic, PR and project status: bind every active Request the PR satisfies, record failures as evidence on that bound work, clean up only when nothing unique is lost, and derive desired state from current evidence rather than webhook payload order.
 title: Request binding, branch cleanup and board status
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [github, epics]
+license: MIT
 ---
-# Rule 9 — Request binding, branch cleanup and board status
+
+# Request binding, branch cleanup and board status
 
 ## Requirement
 

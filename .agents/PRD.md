@@ -1,426 +1,427 @@
-<!-- Generated from .agents/adr/** by @darkfactory/docs. Do not edit .agents/PRD.md directly. -->
+# DarkFactory — Product Requirements Document
 
-# Product Requirements
+**Status: NORMATIVE.**
 
-# ADR-0006 — The pipeline runs only df
+DarkFactory is a self-hosting autonomous software-delivery system built around a declarable workflow graph, versioned capabilities and GitHub as its durable control plane. This document defines stable product outcomes and architectural constraints. The active Request/Planning record carries the concrete implementation checklist, approvals and validation evidence in GitHub.
 
-**Status**: Accepted
+## 1. Authority
 
-**Related rules**: `DF-RULE-014`, `DF-RULE-017`
+1. `.agents/PRD.md` defines product requirements and architecture.
+2. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope.
+3. Accepted ADRs in `.agents/ADRs.md`, authored once at `.agents/ADRs.md` and symlinked at the root, record durable decisions and rationale.
+4. The combined `repo.dfconfig` document (or accepted root `config.dfconfig` or `.dfconfig` alias) and the workflow graph are executable declarations.
+5. `.agents/plugins/df-rules/skills/` define mandatory contribution/governance behavior, one skill per rule.
+6. Generated docs/web views are projections, not independent sources of truth.
 
-## Decision
+A material deviation from this document requires owner approval and an accepted ADR.
 
-All model-backed pipeline execution goes through the `df` runtime.
+## 2. Product vision
 
-- External coding-agent CLIs are not invoked directly by the production pipeline.
-- Provider/account/model selection, credentials, quota handling, failover and execution are owned by df.
-- CI and workflow orchestration call one DarkFactory runtime surface rather than provider-specific harnesses.
+DarkFactory turns a repository into a governed autonomous software factory.
 
-## Consequences
+A human supplies intent and approvals. DarkFactory performs planning, implementation, deterministic verification, review/fix iteration, alignment, Git/GitHub mutation, CI coordination, merge/reconciliation, release and audit through one production engine.
 
-The production pipeline has one execution owner and one routing/credential/quota model. Provider-specific behavior is expressed through DarkFactory configuration and runtime interfaces.
+The system must be:
 
----
+- **self-hosting** — df is used to finish and evolve DarkFactory itself;
+- **governed** — explicit approval gates bind human intent;
+- **resumable** — interruption, quota exhaustion and conflicts do not lose completed effects;
+- **truthful** — completion/mutation claims come from observed state, not agent prose;
+- **extensible** — new project-specific behavior can be added as capabilities rather than rebuilding core;
+- **multi-domain** — one repository may contain code, papers, mathematics and other supported package types;
+- **GitHub-native** — GitHub remains the durable issue/PR/check/project/event/authorization control plane;
+- **source-free in production** — released df installs and runs without a DarkFactory source checkout.
 
-# ADR-0008 — Providers are configuration-driven
+## 3. Actors
 
-**Status**: Accepted
+| Actor | Responsibility |
+|---|---|
+| Maintainer/operator | Supplies intent, approves Planning/scope amendments/final merge as required, operates df through CLI/TUI/web. |
+| DarkFactory engine | Executes graph/runtime mechanisms, routing, persistence, capability loading and deterministic effects. |
+| Capability | Implements agentic/product behavior such as planning, review, git, docs, CI, recovery or domain-specific work. |
+| DarkFactory GitHub App | Automation identity and privileged GitHub execution identity. |
+| Authenticated web user | Human identity used by DarkFactory Web for user-attributed GitHub access/actions. |
+| Consumer repository | Supplies project-specific declarations/data while consuming released df and the shared web application. |
 
-**Related rules**: `DF-RULE-014`, `DF-RULE-017`
+## 4. Workspace and package architecture
 
-## Decision
+DarkFactory is a root Bun workspace.
 
-Provider behavior is declared through configuration and generic dialect/runtime mechanisms.
+The final first-party package boundaries are:
 
-Provider declarations cover endpoints, API dialect, authentication, credential slots, headers, model discovery and quota/error mapping. Provider-specific behavior does not get its own independent orchestration subsystem.
+- `@darkfactory/protocol` — browser/runtime-safe schemas, serialized state/event contracts and shared types;
+- `@darkfactory/core` — reusable execution, configuration and repository mechanisms that are not themselves agent orchestration;
+- `@darkfactory/capability` — capability ABI, discovery/loader/resolution and deterministic adapter/build tooling;
+- `@darkfactory/github` — typed GitHub REST/GraphQL substrate with explicit browser/server-safe entrypoints;
+- `@darkfactory/keychain` — machine/runtime credential custody and authentication;
+- `@darkfactory/auth` — human/browser GitHub App authentication and sessions;
+- `@darkfactory/docs` — headless documentation compiler/content graph;
+- `@darkfactory/plugins` — plugin discovery, validation, loading and host integration;
+- `@darkfactory/harness` — the production agent runtime, graph orchestration, planning/review lifecycle, routing and durable execution;
+- `@darkfactory/cli` — `df` command, command composition and interactive TUI ownership;
+- `@darkfactory/web` — the sole first-party web application/renderer.
 
-## Consequences
+Package dependencies must remain acyclic. Browser-safe entrypoints cannot import machine-secret/private-key/runtime-only implementations.
 
-Adding or changing a provider is primarily a configuration/data change. Shared runtime mechanisms own transport, routing, authentication integration and failure handling.
+## 5. Capability architecture
 
----
+Core owns mechanisms. Agentic/product behavior belongs in versioned capabilities under `.agents/plugins/`.
 
-# ADR-0009 — Accounts have named credential slots
+The first-party plugins that exist today are:
 
-**Status**: Accepted
+- code;
+- paper;
+- math;
+- hooks;
+- release;
+- df-operations;
+- plugin-builder;
+- df-rules;
+- thesis.
 
-**Related rules**: `DF-RULE-014`, `DF-RULE-016`
+Capability-owned deterministic actions live separately in the `@darkfactory/capability` package,
+which is what a quality matrix row resolves to. This list is the current set, not a target; an earlier
+version of this section named fourteen capabilities, nine of which do not exist.
 
-## Decision
+A capability may contribute:
 
-DarkFactory models credentials as:
+- setup and ecosystem/package-specific deterministic actions;
+- tools and commands;
+- graph-node behavior;
+- deterministic actions;
+- verification/quality actions;
+- hooks/rules;
+- documentation;
+- web surfaces/metadata;
+- release outputs;
+- audit records;
+- credential requirements.
 
-`provider → accounts[] → named credential slots`.
+Capabilities do not own raw credential storage.
 
-An account may contain multiple required values such as access token, refresh token, API key, organization/project identifier, cookie or custom header.
+One canonical TypeScript capability definition is the implementation source. Build tooling deterministically produces supported integration forms, including:
 
-## Consequences
+- native DarkFactory/Pi integration;
+- Pi ExtensionAPI tools/commands;
+- standalone MCP server form;
+- supported Claude/Codex/agent skills/plugins/manifests.
 
-Routing and quota state can address accounts independently. Runtime adapters receive the selected account view without collapsing DarkFactory's full credential model.
+There must not be independent handwritten implementations of the same capability for each runtime surface, agent integration, or consumer.
 
----
+Official capabilities use the same loader/ABI as third-party capabilities. The normal df distribution includes the official capability set so standard installation remains batteries-included.
 
-# ADR-0011 — The quota engine is the availability authority
+The capability ABI is versioned independently from product SemVer.
 
-**Status**: Accepted
+## 6. Domains, ecosystems and project detection
 
-**Related rules**: `DF-RULE-014`, `DF-RULE-018`
+DarkFactory retains separate concepts:
 
-## Decision
+- **ecosystem** — toolchain/package format, such as Bun/Node, Python, Rust, Typst, LaTeX or Lean;
+- **package** — one buildable unit in a repository/workspace;
+- **domain** — the semantic kind of work, initially including `code`, `paper` and `math`;
+- **capability** — behavior DarkFactory can perform.
 
-Provider/model/account availability is determined by DarkFactory's quota engine.
+Repositories may be polyglot and multi-domain simultaneously.
 
-The engine combines declared limits with observed response headers, usage data, errors and provider usage endpoints. Routing does not spend requests merely to probe availability.
+Detection discovers repository/package/domain evidence. Capability resolution then selects applicable capability-contributed actions such as test, lint, format, docs, setup and release behavior.
 
-Capacity admission is authoritative state, not an advisory preflight. Concurrent model calls reserve request/token/concurrency capacity atomically before dispatch and settle or release that reservation from observed usage. Corrupt or unreadable authoritative quota state fails closed rather than being interpreted as empty usage.
+The final system must not rely on one ever-growing repository-specific language/command table when behavior can be provided by a capability.
 
-## Consequences
+## 7. Configuration and persisted state
 
-All routing and operator status surfaces consume one availability model. Quota accounting is shared across processes and supports deterministic wait/skip/failover behavior without concurrent calls consuming the same remaining capacity.
+### 7.1 Combined repository/runtime configuration
 
----
+The combined configuration rules are:
 
-# ADR-0012 — Routing is limit-aware and capability-tiered
+- root `repo.dfconfig` is canonical, with root `config.dfconfig` and root `.dfconfig` accepted as aliases for the same logical document;
+- the JSON document owns `repo`, `docs`, and `providers` blocks, and every consumer selects its declared block;
+- `repo` owns repository identity and policy, `providers` owns runtime/provider settings, and `docs` owns documentation settings;
+- when root candidates exist they are selected, otherwise candidates under `DF_CONFIG_DIR` (default `.agents`) are selected;
+- two aliases in the selected scope, or candidates in both root and the configured folder, fail closed as ambiguous;
+- separate candidate files are never silently merged;
 
-**Status**: Accepted
+### 7.2 Documentation configuration and output
 
-**Related rules**: `DF-RULE-014`
+The `docs` block in the combined configuration is the only DarkFactory documentation configuration contract.
 
-## Decision
+Generated documentation sites and JSON content graphs are CI outputs and must not be committed. The rules themselves are skills and are checked by the skill validator, which enforces the front matter every host needs.
 
-The router selects candidates using task kind, required capabilities, context, sensitivity/data policy, live quota and configured capability tiers.
+### 7.3 State
 
-- Provider eligibility is evaluated before model strength.
-- The lowest sufficient capability tier is preferred.
-- Failure escalation moves deterministically to a stronger eligible tier.
-- Explicit graph/CLI routing remains an override subject to hard eligibility/capacity constraints.
+DarkFactory-owned state, result, review and audit artifacts use established structured formats such as JSON or Markdown with explicit schemas where needed. The schema for each persisted artifact must be explicit and machine-verifiable.
 
-## Consequences
+## 8. Governed Request lifecycle
 
-Lightweight models can serve appropriate work without consuming scarce high-capability capacity, while sensitive and capability-constrained work still fails closed.
+The final Request lifecycle is:
 
----
+1. capture verbatim Request/context and relationships;
+2. generate one unified Planning artifact;
+3. independently review Planning;
+4. automatically fix/re-review Planning until clean;
+5. one explicit owner Planning Approval;
+6. implement;
+7. deterministic verification;
+8. implementation review/fix loop until clean;
+9. scope-amendment approval only when implementation/review identifies material work outside approved Planning;
+10. final alignment against approved Planning plus approved amendments;
+11. external/static checks;
+12. final review/merge authorization;
+13. merge and deterministic reconciliation.
 
-# ADR-0013 — df runs the workflow graph
+The lifecycle has one reviewed Planning artifact and one Planning Approval gate.
 
-**Status**: Accepted
+Planning/review/fix state is durable and resumable. Planning becomes stale when material Request, dependency, recovery or base context changes; stale approval is never silently reused.
 
-**Related rules**: `DF-RULE-010`, `DF-RULE-011`, `DF-RULE-012`, `DF-RULE-013`, `DF-RULE-014`, `DF-RULE-018`
+A model stopping naturally is valid completion. Code-node truth derives from engine-observed workspace/diff/scope/verification/commit evidence. Judgement prose may be structurally extracted through ordinary routed model calls.
 
-## Decision
+Model claims such as “pushed”, “merged”, “committed” or “resolved” are not accepted as mutation proof without corresponding observed effects.
 
-DarkFactory executes delivery as a declarative graph of agent, gate, automation and check-reference nodes with explicit edges and loop semantics.
+## 9. Runtime, routing and resilience
 
-Planning, implementation, review/fix, alignment and deterministic effects are orchestrated by the graph/runtime. Static CI checks may remain external and are observed through check-reference nodes.
+- Pipeline stages pass explicit semantic task kind where known.
+- Undeclared inference separates task subject from required capability; engineering work about images/video must not be misrouted to media-generation tools.
+- Routing respects sensitivity, data-collection policy, provider/account availability, capability requirements and capability tiers.
+- Capability tiers prefer the lowest sufficient tier and escalate deterministically according to the shipped routing contract.
+- Quota/provider failover is durable and does not repeat already-completed deterministic effects.
+- Execution is serializable per durable run identity: concurrent ingress for the same run cannot lose state, run the same node concurrently, or overwrite a newer transition.
+- External effects are serializable per deterministic effect identity. Concurrent callers of the same effect cannot both enter the mutation; crash recovery reconciles external evidence before retrying.
+- Transport retries are method/effect aware. A mutation is never blindly replayed after an ambiguous transport/server outcome; the engine reconciles external state or uses an operation with equivalent conditional/idempotent semantics first.
+- Authoritative state uses crash-consistent transactions appropriate to its scope. A rename-only single-file update is not described as durable across power loss unless file and directory durability are actually established; logically multi-file state commits through one generation/transaction boundary.
+- Every agent-backed logical stage has one bounded wall-clock budget across model failover and tool work.
+- Planning decomposes work into the smallest practical independently verifiable chunks with explicit dependencies, scope/file ownership and minimum capability/tier metadata sufficient to decide safe parallelism.
+- Independent chunks may execute concurrently only through the same persisted graph runtime in isolated engine worktrees backed by the one deterministic git substrate. Verified chunk commits integrate in dependency order; sibling failure, interruption and conflict repair remain resumable without repeating completed effects.
+- Quota admission is atomic with respect to concurrent model calls: declared/learned capacity is reserved before dispatch and settled/released from observed usage so parallel chunks cannot all consume the same remaining slot.
+- Turn limits and elapsed-time limits are independent safety bounds.
+- Timeout, quota exhaustion, authentication failure, model failure and user cancellation are distinct outcomes.
+- The runtime remains containerizable/non-root for CI execution.
 
-Execution is serializable per durable run identity. Concurrent ingress for the same run cannot execute the same transition concurrently or overwrite a newer persisted transition. External effects are separately serialized by deterministic effect identity and reconciled after ambiguous interruption.
+## 10. Git, GitHub and governance
 
-## Consequences
+Production GitHub interaction uses `@darkfactory/github`; production shell/subprocess `gh` mutation is not allowed.
 
-Execution state is durable and resumable. Workflow topology has one declarative source rather than duplicated script orchestration, and duplicate/out-of-order ingress cannot create duplicate logical mutations.
+Deterministic workspace/git mechanisms own status/diff/log/fetch/branch/update/rebase/merge/cherry-pick/conflict continuation/abort and lease-safe pushes. A push contract identifies both the expected old remote SHA and the new local SHA, verifies the resulting remote ref, and refuses stale remote state. Models may assist conflict resolution but do not own deterministic git state.
 
----
+GitHub webhook/workflow events are triggers, not authoritative lifecycle snapshots. Status, labels,
+project fields, bindings and cleanup decisions are reconciled from current GitHub/runtime state so
+delayed or out-of-order events are idempotent and cannot roll newer state backward.
 
-# ADR-0015 — The engine owns deterministic steps
+Capabilities provide higher-level behaviors such as:
 
-**Status**: Accepted
+- GitHub Request/PR/project operations;
+- hooks/rule enforcement;
+- Epic/Request relationships;
+- stacked PR topology;
+- recovery intake/reconciliation.
 
-**Related rules**: `DF-RULE-007`, `DF-RULE-018`
+Static CI checks remain external to the runtime graph where appropriate; graph check-reference nodes observe them rather than duplicating them.
 
-## Decision
+The repository default branch is always discovered from repository state/config, never hard-coded to `main`.
 
-DarkFactory owns deterministic workspace and delivery effects, including repository state inspection, checkout/update operations, scope verification, commits, pushes, pull-request operations and deterministic verification.
+## 11. Keychain and machine credentials
 
-Models perform judgement and file edits. Natural model stop is valid completion. Code-result truth is derived from observed workspace/effect state; judgement results may be structurally extracted after the model stops.
+`@darkfactory/keychain` is the sole machine/runtime credential owner.
 
-Remote mutation uses observed evidence and conditional semantics. Git pushes identify the expected old remote SHA and the new local SHA, refuse stale remote state and verify the resulting ref. Ambiguous write outcomes are reconciled before retry rather than blindly replayed.
+Credential/account/vault updates are transactionally serialized. Multi-file vault representations cannot expose a mixed generation after interruption. Replicated/synchronized secret state converges deterministically regardless of merge direction, represents deletion explicitly so removed secrets cannot be resurrected by stale replicas, and does not resolve equal-version conflicts by caller-local preference.
 
-## Consequences
+It covers:
 
-Models are not required to print control JSON, perform git operations or submit completion tools. Mutation and completion claims are backed by observed effects, and deterministic retries cannot silently duplicate or overwrite newer external state.
+- OS-native secure storage;
+- encrypted fallback where supported;
+- environment/import sources;
+- provider API keys;
+- provider OAuth/device/login flows;
+- access/refresh token refresh and rotation;
+- multiple accounts/credential slots;
+- borrowed external-CLI credentials without mutating the source CLI;
+- GitHub App private key/JWT/installation-token handling;
+- CLI-side GitHub user credentials;
+- scopes/audience/expiry metadata;
+- redaction;
+- secret scanning;
+- import/export;
+- diagnostics.
 
----
+Other packages/capabilities request scoped credential handles. They do not directly inspect secret environment variables, credential files or OS keychains.
 
-# ADR-0016 — Model resolution is live
+Secret values are never committed, written to issues/PRs, included in generated docs/static Pages assets or emitted in logs.
 
-**Status**: Accepted
+## 12. Human web authentication
 
-**Related rules**: `DF-RULE-014`
+`@darkfactory/auth` is separate from keychain and owns DarkFactory Web human authentication.
 
-## Decision
+It uses the existing DarkFactory GitHub App.
 
-DarkFactory discovers usable models from configured provider catalogs/accounts at runtime.
+The normal browser flow provides:
 
-Provider configuration contains the minimum information required to reach and authenticate to the provider. Routing uses live/cached catalog state plus quota/runtime outcomes rather than depending on hand-maintained model inventories.
+- GitHub App user authorization;
+- PKCE and state/CSRF protection;
+- minimal confidential token exchange/refresh broker;
+- expiring access-token/session management;
+- refresh;
+- logout/revocation;
+- session restoration.
 
-## Consequences
+The broker is authentication infrastructure only. It has no DarkFactory project database, Request/pipeline state, model credentials or execution API.
 
-Model availability can change without editing routing source. Invalid or unavailable models fall out of eligibility through the shared catalog/quota mechanisms.
+Authorization derives from GitHub user permissions plus the App installation/permissions. DarkFactory does not maintain a second RBAC database.
 
----
+Human-attributed GitHub actions retain user identity. Privileged automation remains the GitHub App/df identity.
 
-# ADR-0017 — Modular packages and first-class capabilities
+Browser artifacts cannot contain/import the GitHub App private key, confidential broker credentials or keychain implementation.
 
-**Status**: Accepted
+## 13. Documentation
 
-**Related rules**: `DF-RULE-014`, `DF-RULE-017`
+`@darkfactory/docs` is the final documentation engine.
 
-## Decision
+It compiles one typed content graph from:
 
-DarkFactory is a root Bun workspace with stable first-party package boundaries:
+- canonical Markdown documents under `.agents/`;
+- ADRs and rules;
+- actual TypeScript/TSDoc API extraction;
+- capability-contributed documentation;
+- repository/graph/workflow metadata;
+- supported API extractors for other ecosystems.
 
-- `@darkfactory/protocol`
-- `@darkfactory/core`
-- `@darkfactory/capability`
-- `@darkfactory/github`
-- `@darkfactory/keychain`
-- `@darkfactory/auth`
-- `@darkfactory/docs`
-- `@darkfactory/cli`
-- `@darkfactory/web`
+TypeDoc may be used internally as the TypeScript/TSDoc extractor.
 
-Agentic/product behavior is implemented as versioned capabilities under root `capabilities/`. Core owns execution mechanisms; capabilities own behavior.
+Documentation builds are deterministic, strict and zero-warning for required API surfaces.
 
-Each concern has one final implementation owner. Final packages do not forward implementation to a deletion-bound legacy tree, and duplicate internal registries/state/config/command owners are not maintained for migration convenience.
+`.agents/PRD.md` **is** the canonical product-documentation homepage: a regular file at the repository root, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`, symlinked here as `.agents/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
 
-## Consequences
+## 14. DarkFactory Web
 
-Package dependencies remain acyclic and browser-safe boundaries are explicit. Official and third-party capabilities use the same ABI/loader. No monolithic harness package is part of the public architecture, and internal historical architecture is not a compatibility surface.
+`@darkfactory/web` is the only first-party web UI.
 
----
+It is a prebuilt React/TypeScript application released once per DarkFactory version and reused unchanged by consumer repositories.
 
-# ADR-0019 — GitHub backs the web control plane
+Preferred design stack:
 
-**Status**: Accepted
+- React;
+- TypeScript;
+- shadcn/ui;
+- lucide-animated;
+- Motion;
+- Dagre;
+- Wouter;
+- Dockview where a docking/workspace layout is materially useful.
 
-**Related rules**: `DF-RULE-009`, `DF-RULE-011`, `DF-RULE-016`, `DF-RULE-018`
+A consumer does not rebuild the frontend. Its Pages artifact combines the released web bundle with repository-specific compiled content/data.
 
-## Decision
+The application remains dynamic on GitHub Pages by reading live GitHub REST/GraphQL state through browser-safe GitHub/auth interfaces.
 
-DarkFactory Web uses GitHub as the durable issue/PR/check/project/event/authorization control plane.
+The target web surface includes, as shipped capabilities become available:
 
-The browser application reads live GitHub state through browser-safe GitHub/auth interfaces. Human-attributed actions use the authenticated GitHub user; privileged automation uses the DarkFactory GitHub App identity.
+- repository overview;
+- Requests and Planning;
+- Epics/dependencies;
+- recovery;
+- PRs/stacks;
+- checks/runs;
+- graph execution;
+- providers/accounts/quota status where safe;
+- releases;
+- capabilities;
+- project configuration;
+- audit;
+- documentation.
 
-Webhook/workflow events are triggers, not authoritative state snapshots. Reconciliation derives desired status, bindings and project state from current GitHub/runtime evidence so delayed or out-of-order events are idempotent and cannot roll newer state backward.
+DarkFactory Web becomes the primary day-to-day operator interface. Direct use of github.com UI is optional for normal DarkFactory operation except where GitHub itself requires a consent/review surface.
 
-## Consequences
+The web application is not a second state database or privileged mutation engine.
 
-The web application does not maintain a second project database or privileged mutation backend. Consumer Pages deployments reuse the shared application and repository-specific compiled content/data, while reconciliation remains current-state driven rather than event-order driven.
+## 15. CLI and TUI
 
----
+The supported command is `df` from `@darkfactory/cli`.
 
-# ADR-0020 — Browser auth and machine keychain are separate trust boundaries
+One command registry composes core/capability commands and drives:
 
-**Status**: Accepted
+- CLI dispatch/help;
+- wrapper/system-`df` coexistence;
+- interactive TUI;
+- web/operator command metadata where applicable.
 
-**Related rules**: `DF-RULE-016`, `DF-RULE-018`
+Bare interactive `df` enters the TUI when appropriate. Headless commands remain scriptable.
 
-## Decision
+The CLI/TUI/web surfaces consume the same protocol/state/provider/capability models.
 
-`@darkfactory/keychain` owns machine credentials, provider accounts, token refresh, secure storage and GitHub App machine identity.
+## 16. Installation, release and versioning
 
-`@darkfactory/auth` owns human/browser GitHub authentication and session management.
+First-party packages and official capabilities are published under the planned `darkfactory` GitHub organization.
 
-Browser-safe packages cannot import machine-secret/private-key implementations.
+Initial first-party versioning is lockstep: one DarkFactory SemVer across first-party packages/capabilities, with a separate capability ABI version.
 
-Credential/account updates are transactionally serialized. Multi-file logical credential state cannot expose mixed generations after interruption. Replicated vault state converges deterministically, represents deletion explicitly until safe compaction, and does not resolve equal-version conflicts by caller-local preference. Browser-session refresh/revoke also uses atomic state transitions so rotating refresh tokens cannot race a concurrent revocation.
+The final release contains, as required:
 
-## Consequences
+- Node-compatible npm execution path;
+- supported native artifacts where CI can build **and execute** them;
+- source commit/version provenance;
+- checksums;
+- official capabilities;
+- capability adapter artifacts/MCP/plugin/skill forms;
+- graph/schema/runtime data;
+- prebuilt DarkFactory Web bundle.
 
-Human authorization and machine automation authority remain distinct. Secret-bearing machine state never enters static/browser artifacts, and concurrent/replicated credential operations converge without resurrecting stale secrets.
+Initial installation must not require Python, a source checkout or a pre-existing df installation.
 
----
+Before a release-affecting delivery PR merges, an unpublished source-free candidate built from its exact head/tree must pass the applicable DarkFactory and fleet acceptance contract. Final publication occurs from canonical after merge without behavioral source changes; the published artifacts must reproduce the proven candidate behavior/assets aside from canonical source-provenance metadata.
 
-# ADR-0021 — Repository declarations, runtime detection and capability-resolved actions
+The standard installation includes official capabilities while allowing third-party capabilities through the same loader.
 
-**Status**: Accepted
+## 17. Consumer/fleet model
 
-**Related rules**: `DF-RULE-003`, `DF-RULE-006`, `DF-RULE-015`
+The managed fleet is discovered from GitHub App installations by stable repository identity.
+It includes all active, eligible consumer repositories and the producer; retired
+`*-old` and Agent OS repositories are explicitly excluded. Repositories outside
+the App installation are reported instead of silently skipped.
 
-## Decision
+Consumers receive released df and managed project-specific setup. They do not receive copied DarkFactory source trees and do not rebuild the shared React application.
 
-- Canonical root `repo.dfconfig` owns one combined configuration document; root `config.dfconfig` and root `.dfconfig` are accepted aliases for that same document.
-- The `repo` block is the repository/product declaration, `providers` is runtime/user/provider configuration, and `docs` is documentation configuration.
-- Consumers select only their named block from the selected document.
-- `DF_CONFIG_DIR` (default `.darkfactory`) is a supported fallback discovery folder, but `.darkfactory` is not a committed source in this repository.
-- Root and folder candidates may not coexist, aliases may not coexist in one scope, and separate files are never silently merged.
-- Repository/package/ecosystem/domain evidence is detected by the TypeScript runtime.
-- Versioned capabilities resolve applicable test, typecheck, lint, format, docs, setup and release actions.
-- Domain and capability are separate axes.
-- Repository identity, taxonomy and non-detectable policy are data, not hard-coded source.
-- The canonical/default branch is discovered from repository state/configuration.
-- Detection and action resolution fail closed on malformed/unreadable declared evidence, unknown explicit declarations, ambiguous ownership and missing required quality actions.
-- Every first-party package/capability is covered exactly once by an owning action or an explicit justified workspace-level/not-applicable declaration.
+Capabilities should handle project/repository-specific setup wherever possible, including quality actions, docs, hooks, release and workflow configuration.
 
-## Consequences
+All consumers, like DarkFactory itself, keep **one canonical configuration and their managed
+GitHub Actions workflows on the repository default branch**. A permanent `darkfactory`
+control branch is not part of installation. The small event workflow calls the
+same-commit local reusable workflow; released engine artifacts and upstream
+governance workflows remain independently pinned to immutable release SHAs.
 
-Repository behavior is determined by current declarations plus detected evidence and capability resolution. The final runtime has one strict configuration/detection model, and a green quality result proves complete resolved coverage rather than silently skipping unsupported packages/actions.
+Install/update proposes an atomic, reviewable PR with `repo.dfconfig`,
+`.github/workflows/darkfactory-control.yml` and `.github/workflows/darkfactory.yml`,
+plus a sealed installation receipt. Its path is `.agents/installation.json`
+unless `.agents` is owned by a submodule or symlink, in which case it
+lives at `.github/darkfactory-installation.json`. The receipt fingerprints
+the config and reusable control workflow. Consumer-owned CI, settings and
+custom configuration are preserved.
+Unexpected changes or conflicting configuration stop automated installation
+and require explicit review. The obsolete control branch is deleted only
+after a sealed equivalent installation exists on the default branch; review
+branches remain temporary and follow normal merge protection.
 
----
+Install/update is idempotent and drift-aware.
 
-# ADR-0022 — Complete the final system directly
+## 18. Security requirements
 
-**Status**: Accepted
+- No credential/token/private key in source, logs, issues, PRs, docs or Pages assets.
+- Browser packages have enforced import boundaries from machine-secret code.
+- Third-party capabilities receive only declared/scoped credential access.
+- GitHub user authorization is not treated as GitHub App installation authority.
+- History rewriting uses lease-safe expected-old-SHA semantics; blind force push is forbidden.
+- Recovery never pushes secret-bearing local material.
+- Authentication and authorization failures fail closed.
 
-**Related rules**: `DF-RULE-003`, `DF-RULE-013`, `DF-RULE-017`, `DF-RULE-019`
+## 19. Final acceptance
 
-## Decision
+DarkFactory is final only when the exact pre-merge candidate has passed the declared acceptance/fleet contract and the final canonical publication can reproduce it without behavioral source changes, and:
 
-DarkFactory implementation targets the final architecture directly.
-
-- Missing behavior is implemented in its final TypeScript package/capability owner.
-- Useful existing TypeScript is moved/reused rather than rewritten solely to change ownership.
-- Duplicate production implementations are not maintained in parallel.
-- Internal backward-compatibility, migration, parity, shadow, canary, fallback and alias layers are forbidden unless an external supported contract explicitly required by `.agents/PRD.md` needs them.
-- Previous internal architecture is not a compatibility target and is never kept "just in case".
-- Dead/unreachable code, stale configuration, unused assets, obsolete tests, superseded docs and transitional adapters are deleted rather than documented or tested into permanence.
-- Shared mechanisms are abstracted once at the lowest stable owner when repetition represents the same invariant; speculative abstraction and API widening solely for tests are avoided.
-- Legacy DarkFactory Python and deletion-bound harness ownership are removed once their required behavior is represented by final owners; they are not maintained as parity/fallback paths.
-- Independent final-product work proceeds concurrently whenever consumed interfaces are stable.
-- Tightly coupled final completion work may be consolidated into one owner-approved Request/Planning record and one integration PR instead of being artificially split into child delivery PRs.
-- Before that final integration PR merges, an unpublished source-free release candidate built from its exact head/tree is validated through the complete DarkFactory acceptance and declared consumer-fleet acceptance.
-- Known defects found by exact-head/fleet acceptance are fixed on the integration branch and re-proven before merge.
-- Final supported publication occurs from canonical after merge without introducing behavioral source changes; publication must reproduce the proven candidate behavior/assets aside from canonical provenance metadata.
-
-## Consequences
-
-Completion sequencing is optimized for the shortest safe path to one final, proven merge. The repository remains current-only and small: unsupported internal history lives in Git/issues rather than compatibility code, and fleet defects cannot be deferred into a post-merge stabilization phase.
-
----
-
-# ADR-0023 — First-party docs use the combined docs block and one renderer
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-002`, `DF-RULE-003`
-
-## Decision
-
-- `@darkfactory/docs` is the headless documentation compiler/content-graph owner.
-- The `docs` block of the combined DarkFactory configuration is the only documentation configuration contract.
-- The compiler builds one typed content graph from canonical Markdown, ADRs/rules, TypeScript/TSDoc API extraction, capability-contributed documentation and repository/graph/workflow metadata.
-- TypeDoc may be used internally as the TypeScript/TSDoc extractor.
-- `@darkfactory/web` is the only first-party web renderer.
-- `.agents/PRD.md` is the product homepage. `.agents/rules/**` and `.agents/adr/**` are canonical. Root `README.md` is a symlink to the canonical product document; `.agents/AGENTS.md` is the deterministic generated projection of canonical rules. Supported discovery aliases may point to canonical documents or generated projections, but internal legacy aliases are not retained.
-- Consumer repositories use the released web bundle plus repository-specific compiled content/data; generated sites and JSON content graphs remain CI outputs rather than committed sources.
-
-## Consequences
-
-Documentation has one compiler/configuration contract and one first-party renderer while product docs, rules and long-term notes retain distinct canonical sources and generated discovery projections.
-
----
-
-# ADR-0024 — Effects are serializable and authoritative state is crash-consistent
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-018`
-
-## Decision
-
-DarkFactory correctness is defined across duplicate delivery, concurrent execution, interruption and ambiguous external-write outcomes.
-
-- Authoritative transitions serialize at the identity they mutate: run, effect, account, branch/worktree, quota reservation, release and other durable state.
-- Check-then-act is insufficient without an atomic claim, lease, transaction or compare-and-set.
-- A deterministic effect identity produces at most one logical external mutation, including concurrent duplicate invocation.
-- After an ambiguous non-idempotent write outcome, DarkFactory reconciles current external state before retrying.
-- Remote mutation uses expected-old-version/SHA semantics where available and fails closed on stale state.
-- Multi-file logical state commits through one generation/transaction boundary.
-- Lock recovery cannot remove another owner's replacement lock.
-- Replicated state converges independent of merge direction and represents deletion until stale replicas can no longer resurrect it.
-- Concurrency/idempotency/atomicity claims are tested with simultaneous actors and injected failures at real durable boundaries, not only sequential replay after success.
-
-## Consequences
-
-Crash recovery and concurrency safety are one protocol rather than separate best-effort features. Advisory telemetry may use weaker durability only when it cannot authorize work, affect mutation truth, consume capacity authority or change reconciliation decisions.
-
----
-
-# ADR-0025 — Each delivery branch has one integration authority
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-005`, `DF-RULE-007`, `DF-RULE-019`
-
-## Decision
-
-Parallel implementation uses one authoritative remote delivery branch writer.
-
-- The orchestrator alone advances the authoritative delivery branch and owns integration.
-- Parallel workers use isolated local worktrees/branches with explicit prerequisites and disjoint subsystem/path ownership.
-- Workers return coherent commits, changed-file sets, targeted verification and assumptions; they do not mutate the authoritative remote branch.
-- Shared integration surfaces remain orchestrator-owned unless one non-overlapping edit is explicitly delegated.
-- Dependent work begins only after its consumed interface is integrated and verified.
-- CI is read-only on delivery branches.
-- Each implementation gate records exact-head evidence before downstream work treats it as satisfied.
-- Coherent commit boundaries are preserved; one PR does not imply one opaque squash commit.
-
-## Consequences
-
-Parallelism improves throughput without introducing lost updates, shared-file races or evidence attached to obsolete heads. Integration authority may be transferred explicitly, but there is never more than one active authority for one delivery branch.
-
----
-
-# ADR-0026 — Verification proves invariants and fails closed
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-001`, `DF-RULE-006`, `DF-RULE-008`
-
-## Decision
-
-Tests and CI prove product/architecture invariants rather than freezing incidental repository shape.
-
-- Behavioral tests live at the owning package/capability boundary and survive valid refactors.
-- Static tests inspect semantic structure—parsed declarations/workflows, schemas, import/dependency graphs, public exports or generated artifacts—when static structure is the actual contract.
-- Exact filenames, source substrings, internal symbol names and workflow step labels are not normally product invariants.
-- Duplicate/shadowed tests are invalid verification.
-- Concurrency/idempotency/atomicity tests exercise simultaneous actors and crash/failure windows.
-- Typecheck is a first-class TypeScript quality action.
-- CI fails closed on missing, unsupported, ambiguous or stale required quality actions and accounts for every detected first-party package/capability exactly once.
-- Required skipped/neutral/missing/stale checks are not treated as proven success unless they were explicitly declared not applicable before matrix construction.
-- CI validates but does not mutate delivery branches; deterministic formatting/fixes happen before the governed commit.
-- Release proof executes the built/source-free candidate rather than substituting source-workspace imports.
-
-## Consequences
-
-A green head means the declared invariants were actually evaluated. The suite remains useful during aggressive cleanup because it protects behavior and architecture rather than stale implementation text.
-
----
-
-# ADR-0027 — Repository-authored artifacts use English
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-004`
-
-## Decision
-
-Repository-authored code, identifiers, comments, docstrings, commit messages, issues, pull-request text and documentation use English as the common written language.
-
-Quoted verbatim user input and fixtures/content whose meaning depends on another language are explicit exceptions.
-
-Machine enforcement is limited to surfaces that can be checked deterministically. Natural-language prose remains a review invariant rather than being protected by a brittle heuristic language detector.
-
-## Consequences
-
-Human and agent contributors share one review language across source, GitHub and generated documentation without pretending that unreliable natural-language classification is a correctness gate.
-
----
-
-# ADR-0028 — Integrate Paper as a repository domain
-
-**Status**: Accepted
-
-**Related rules**: `DF-RULE-020`
-
-## Decision
-
-- DarkFactory has one first-party Paper domain for the thesis manuscript and its publication.
-- The Paper has one authored manuscript source and one publication owner.
-- Paper publication produces the repository release artifact `PAPER.pdf`; it does not own repository documentation Markdown.
-- The Paper uses the shared documentation, capability, CI, and release contracts.
-
-## Consequences
-
-The thesis remains a first-class repository concern without creating a second documentation owner or a second product surface.
+- df is the only normal production orchestration/mutation engine;
+- production orchestration and mutation are owned by the final TypeScript df system;
+- package/capability architecture is shipped;
+- official capabilities and representative generated adapters are proven;
+- keychain/auth security boundaries are proven;
+- real TypeScript API docs are published;
+- the rules are skills under `.agents/plugins/df-rules/skills/`, each declaring its own `name` and `description`; root `.agents/PRD.md` is the canonical product document itself, not a projection;
+- shared web UI is deployed across the fleet without consumer frontend rebuild;
+- the source-free pre-merge candidate installs/updates cleanly, and the canonical publication reproduces that behavior;
+- all eligible consumers pass governance, detection, capability, docs/web, release-candidate and drift checks before the integration merge;
+- machine-readable audit results are internally consistent and derived from observed evidence;
+- installed fleet acceptance is green across the supported consumer set before merge;
+- the declarable-graph product contract passes against the installed exact-head candidate and is re-smoked against the canonical publication.

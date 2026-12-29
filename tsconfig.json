@@ -1,22 +1,16 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "allowImportingTsExtensions": true,
-    "noUncheckedIndexedAccess": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "types": ["bun"],
-    "jsx": "react-jsx"
-  },
+  "extends": "./tsconfig.base.json",
   "include": [
     "packages/*/src",
     "packages/*/test",
-    "capabilities/**/*.ts",
-    "harness/src",
-    "harness/test",
-    "scripts/**/*.ts"
-  ]
+    "packages/*/scripts",
+    ".agents/plugins/*",
+    "paper",
+    ".dev/scripts",
+    ".dev/tests",
+    "apps/*/src",
+    "apps/*/test",
+    "apps/*/scripts"
+  ],
+  "exclude": ["node_modules", "**/node_modules", "**/dist"]
 }

@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-018
+name: concurrency-atomicity-and-idempotency
+description: Use when mutating authoritative state or external effects, or handling duplicate delivery, retries, webhooks or quota: serialize transitions with an atomic claim, lease or CAS, make one deterministic effect produce at most one mutation, use expected-old-version remote writes, reconcile before replaying an ambiguous write, and keep durable state crash-consistent.
 title: Concurrency, atomicity, and idempotency
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [core, git, github, keychain]
+license: MIT
 ---
-# Rule 18 — Concurrency, atomicity, and idempotency
+
+# Concurrency, atomicity, and idempotency
 
 ## Requirement
 

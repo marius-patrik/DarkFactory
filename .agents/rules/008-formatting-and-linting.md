@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-008
+name: formatting-and-linting
+description: Use when formatting or linting code, changing formatter and linter configuration, staging a commit or its message, or when CI validates a tree: resolve commands from the canonical detection and capability contract, format deterministically before commit, keep CI read-only instead of pushing corrective commits, and block on lints where supported.
 title: Automated formatting and linting
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [hooks, ci]
+license: MIT
 ---
-# Rule 8 — Automated formatting and linting
+
+# Automated formatting and linting
 
 ## Requirement
 

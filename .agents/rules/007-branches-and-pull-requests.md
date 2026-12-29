@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-007
+name: branches-and-pull-requests
+description: Use when creating branches, opening pull requests or merging work: deliver every product change through a reviewed delivery branch and pull request into the protected canonical branch, with lowercase descriptive branch names, the canonical bot identity, draft PRs while work is active, and lease-safe pushes that never force blindly.
 title: Branch and pull request workflow
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [git, github]
+license: MIT
 ---
-# Rule 7 — Branch and pull request workflow
+
+# Branch and pull request workflow
 
 ## Requirement
 

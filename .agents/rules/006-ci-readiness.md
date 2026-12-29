@@ -1,12 +1,15 @@
 ---
-id: DF-RULE-006
+name: ci-readiness
+description: Use when judging whether a head is green or when changing CI, required checks or quality coverage: keep the canonical branch green, fail closed on unresolved required gaps, account for every detected package exactly once with required test, typecheck, lint, format and documentation actions, and evaluate them at the exact head without CI mutating the branch.
 title: CI readiness and verification
 status: normative
 applies_to: [agents, automation, contributors]
 activation: always
 owners: [ci]
+license: MIT
 ---
-# Rule 6 — CI readiness and verification
+
+# CI readiness and verification
 
 ## Requirement
 
@@ -42,7 +45,7 @@ unevaluated.
 ## Rationale
 
 A single green status is meaningful only when its underlying coverage is complete. Failing closed on
-quality gaps prevents a package from escaping tests/typechecking simply because it forgot to declare a
+quality gaps prevents a package from escaping .dev/tests/typechecking simply because it forgot to declare a
 script. Read-only CI also preserves exact-head evidence and avoids races with deterministic
 orchestration.
 

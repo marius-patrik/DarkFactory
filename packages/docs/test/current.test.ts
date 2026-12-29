@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { renderAgentsMarkdown, renderNotesMarkdown, renderPrdMarkdown } from "../src/agents.ts";
 import type { DocsContentGraph } from "../src/content.ts";
 import { assertCurrentDocumentation, currentDocumentationFindings } from "../src/current.ts";
 
@@ -12,118 +11,124 @@ function graph(): DocsContentGraph {
 		site: { name: "DarkFactory" },
 		home: "home",
 		pages: [
-			{ id: "home", kind: "home", title: "DarkFactory", source: ".agents/README.md", markdown: "# DarkFactory\n" },
+			{ id: "home", kind: "home", title: "DarkFactory", source: ".agents/PRD.md", markdown: "# DarkFactory\n" },
 			{
 				id: "rule-001",
 				kind: "rule",
 				title: "Rule 1 — Test",
-				source: ".agents/rules/001-test.md",
+				source: ".agents/plugins/df-rules/skills/001-test/SKILL.md",
 				markdown:
 					"---\nid: DF-RULE-001\ntitle: Test\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Test\n\n## Requirement\n\nTest.\n\n## Rationale\n\nTest.\n\n## Enforcement\n\nTest.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nTest.\n",
 			},
 			{
-				id: "adr-0001",
+				id: "darkfactory-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
-				source: ".agents/adr/0001-test.md",
+				source: ".agents/ADRs.md",
 				markdown:
 					"# ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n## Decision\n\nTest.\n\n## Consequences\n\nTest.\n",
-			},
-			{
-				id: "notes-overview",
-				kind: "note",
-				title: "Overview",
-				source: ".agents/notes/overview.md",
-				markdown: "# Overview\n\nTest note.\n",
 			},
 		],
 		workflows: [],
 	};
 }
 
-function withRepo(run: (repoRoot: string, content: DocsContentGraph) => void): void {
+function withRepo(run: (repoRoot: string) => void): void {
 	const repoRoot = mkdtempSync(join(tmpdir(), "darkfactory-docs-current-"));
 	try {
-		run(repoRoot, graph());
+		run(repoRoot);
 	} finally {
 		rmSync(repoRoot, { recursive: true, force: true });
 	}
 }
 
-function writeCanonicalRepo(repoRoot: string, content: DocsContentGraph): void {
+function writeCurrentAliases(repoRoot: string): void {
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-	writeFileSync(join(repoRoot, ".agents", "AGENTS.md"), renderAgentsMarkdown(content));
-	writeFileSync(join(repoRoot, ".agents", "PRD.md"), renderPrdMarkdown(content));
-	writeFileSync(join(repoRoot, ".agents", "README.md"), renderNotesMarkdown(content));
-	for (const [path, target] of [
-		["AGENTS.md", ".agents/AGENTS.md"],
-		["CONTRIBUTING.md", ".agents/AGENTS.md"],
-		["PRD.md", ".agents/PRD.md"],
-		["README.md", ".agents/README.md"],
-	] as const) {
-		symlinkSync(target, join(repoRoot, path));
-	}
+	// The root README is the canonical product document itself, so the fixture lays down a real file
+	// there rather than a projection.
+	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
+	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
+	// and then the alias, exactly as the repository does.
+	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
 }
 
 describe("current documentation truth", () => {
-	test("accepts the three generated projections and root aliases", () => {
-		withRepo((repoRoot, content) => {
-			writeCanonicalRepo(repoRoot, content);
+	test("accepts the canonical documentation layout", () => {
+		withRepo((repoRoot) => {
+			const content = graph();
+			writeCurrentAliases(repoRoot);
 			expect(currentDocumentationFindings(repoRoot, content)).toEqual([]);
 			expect(() => assertCurrentDocumentation(repoRoot, content)).not.toThrow();
 		});
 	});
 
-	test("fails when a generated projection drifts", () => {
-		for (const path of [".agents/AGENTS.md", ".agents/PRD.md", ".agents/README.md"]) {
-			withRepo((repoRoot, content) => {
-				writeCanonicalRepo(repoRoot, content);
-				writeFileSync(join(repoRoot, path), "# stale\n");
-				expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-					path,
-					message: `committed ${path === ".agents/AGENTS.md" ? "AGENTS" : path === ".agents/PRD.md" ? "PRD" : "README"} differs from its canonical source projection`,
-				});
-			});
-		}
-	});
-
-	test("fails when a required root alias is missing or copied", () => {
-		withRepo((repoRoot, content) => {
-			writeCanonicalRepo(repoRoot, content);
-			unlinkSync(join(repoRoot, "CONTRIBUTING.md"));
+	test("fails when a retired documentation surface returns", () => {
+		withRepo((repoRoot) => {
+			const content = graph();
+			writeCurrentAliases(repoRoot);
+			mkdirSync(join(repoRoot, "harness"), { recursive: true });
+			writeFileSync(join(repoRoot, "harness", "README.md"), "# retired\n");
 			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: "CONTRIBUTING.md",
-				message: "required documentation discovery alias is missing",
-			});
-		});
-		withRepo((repoRoot, content) => {
-			writeCanonicalRepo(repoRoot, content);
-			unlinkSync(join(repoRoot, "README.md"));
-			writeFileSync(join(repoRoot, "README.md"), "# copied\n");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: "README.md",
-				message: "documentation discovery alias must remain a symlink, not a copied document",
-			});
-		});
-	});
-
-	test("fails when an old split path returns", () => {
-		withRepo((repoRoot, content) => {
-			writeCanonicalRepo(repoRoot, content);
-			mkdirSync(join(repoRoot, ".agents", "notes", "rules"), { recursive: true });
-			writeFileSync(join(repoRoot, ".agents", "notes", "rules", "old.md"), "retired\n");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: ".agents/notes/rules",
+				path: "harness/README.md",
 				message: "retired documentation surface must not exist",
 			});
 		});
 	});
 
-	test("keeps notes as a valid non-normative source", () => {
-		withRepo((repoRoot, content) => {
-			writeCanonicalRepo(repoRoot, content);
-			mkdirSync(join(repoRoot, ".agents", "notes"), { recursive: true });
-			expect(currentDocumentationFindings(repoRoot, content)).toEqual([]);
+	test("retires the old root Claude and documentation paths", () => {
+		withRepo((repoRoot) => {
+			const content = graph();
+			writeCurrentAliases(repoRoot);
+			for (const path of [
+				"AGENTS.md",
+				"CLAUDE.md",
+				"PLAN.md",
+				"PRD.md",
+				"docs.df",
+				join(".agents", "docs.df"),
+				join("docs", "home.md"),
+				"tsconfig.docs.json",
+				".claude",
+				join(".agents", "README.md"),
+				join(".agents", "CLAUDE.md"),
+				join(".agents", "notes"),
+				join(".agents", "adr"),
+			]) {
+				const absolute = join(repoRoot, path);
+				mkdirSync(join(absolute, ".."), { recursive: true });
+				writeFileSync(absolute, "retired\n");
+			}
+			const findings = currentDocumentationFindings(repoRoot, content);
+			for (const path of [
+				"AGENTS.md",
+				"CLAUDE.md",
+				"PLAN.md",
+				"PRD.md",
+				"docs.df",
+				".agents/docs.df",
+				"docs/home.md",
+				"tsconfig.docs.json",
+				".claude",
+				".agents/README.md",
+				".agents/CLAUDE.md",
+				".agents/notes",
+				".agents/adr",
+			]) {
+				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });
+			}
+		});
+	});
+
+	test("removes a broken old alias without weakening current validation", () => {
+		withRepo((repoRoot) => {
+			const content = graph();
+			writeCurrentAliases(repoRoot);
+			symlinkSync("../missing.md", join(repoRoot, ".agents", "CLAUDE.md"));
+			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
+				path: ".agents/CLAUDE.md",
+				message: "retired documentation surface must not exist",
+			});
+			unlinkSync(join(repoRoot, ".agents", "CLAUDE.md"));
 		});
 	});
 });

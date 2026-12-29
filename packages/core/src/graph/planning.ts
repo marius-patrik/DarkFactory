@@ -1,5 +1,10 @@
+<<<<<<<< HEAD:packages/core/src/graph/planning.ts
 import type { PlanningArtifact, PlanningContextPacket } from "@darkfactory/protocol/planning";
 import type { ReviewFinding } from "@darkfactory/protocol/review";
+========
+import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/src/planning.ts";
+import type { ReviewFinding } from "../../../protocol/src/review.ts";
+>>>>>>>> origin/main:packages/harness/src/graph/planning.ts
 import { contextFingerprint, type ReviewSubjectAdapter } from "./review-loop.ts";
 
 function finding(id: string, category: string, message: string, extra: Partial<ReviewFinding> = {}): ReviewFinding {

@@ -59,7 +59,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.repository == 'marius-patrik/DarkFactory' && 'develop' || '' }}
+          ref: ${{ github.repository == 'marius-patrik/DarkFactory' && 'main' || '' }}
           submodules: recursive
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token || secrets.GH_PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
@@ -93,7 +93,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-pipeline" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-pipeline"
           fi
-          bun "$ROOT/packages/cli/src/bin.ts" submodules | tee "$RUNNER_TEMP/report.md"
+          bun "$ROOT/apps/cli/src/bin.ts" submodules | tee "$RUNNER_TEMP/report.md"
 
       - name: Nothing to do
         if: steps.update.outputs.moved != 'true'

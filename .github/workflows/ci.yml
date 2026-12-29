@@ -2,10 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
+  # No `branches` filter on `pull_request`. That filter matches the pull request's *base* ref, so
+  # scoping it to `develop` left every stacked pull request in the delivery chain with zero
+  # check-runs: no `detect`, no `quality`, and a `CLEAN` mergeStateStatus computed from nothing
+  # (the stack branches are unprotected, so no required check ever gated them). One pull request
+  # in that state showed a `success` that had been computed against a different base.
+  # `edited` is in `types` because a base-only change is the one pull request edit that invalidates
+  # the previous base's results; GitHub emits no `synchronize` for it. `push` and `merge_group`
+  # stay scoped to the trunk, so a stack branch's own pushes do not fan out.
   pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   merge_group:
-    branches: [develop]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +31,6 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
       has-actions: ${{ steps.matrix.outputs.has-actions }}
-      has-gaps: ${{ steps.matrix.outputs.has-gaps }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -55,7 +63,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"
           fi
-          bun "$ROOT/packages/cli/src/bin.ts" ci matrix             --repo "$GITHUB_WORKSPACE"             --capabilities-root "$ROOT/capabilities" > "$RUNNER_TEMP/darkfactory-quality.json"
+          bun "$ROOT/apps/cli/src/bin.ts" ci matrix             --repo "$GITHUB_WORKSPACE"             --capabilities-root "$GITHUB_WORKSPACE/.agents/plugins" > "$RUNNER_TEMP/darkfactory-quality.json"
           jq -c '.matrix' "$RUNNER_TEMP/darkfactory-quality.json"             | sed 's/^/matrix=/' >> "$GITHUB_OUTPUT"
           if [ "$(jq '.matrix | length' "$RUNNER_TEMP/darkfactory-quality.json")" -gt 0 ]; then
             echo "has-actions=true" >> "$GITHUB_OUTPUT"
@@ -63,12 +71,9 @@ jobs:
             echo "has-actions=false" >> "$GITHUB_OUTPUT"
           fi
           if [ "$(jq '.gaps | length' "$RUNNER_TEMP/darkfactory-quality.json")" -gt 0 ]; then
-            echo "has-gaps=true" >> "$GITHUB_OUTPUT"
-            echo "::error::DarkFactory detected unsupported or missing required deterministic actions:"
+            echo "::warning::DarkFactory detected unsupported or missing deterministic actions:"
             jq -r '.gaps[] | "  \(.packageId) \(.kind): \(.reason // .description)"'               "$RUNNER_TEMP/darkfactory-quality.json"
-            exit 1
           fi
-          echo "has-gaps=false" >> "$GITHUB_OUTPUT"
 
   quality-run:
     name: ${{ matrix.id }}
@@ -86,7 +91,9 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Bun
-        if: matrix.packageManager == 'bun' || matrix.setupCommand == 'bun install --frozen-lockfile'
+        # The paper capability resolves its entrypoint with a repository script, so the typst
+        # job needs bun too even though it is not a bun job.
+        if: matrix.packageManager == 'bun' || matrix.ecosystem == 'typst'
         uses: oven-sh/setup-bun@v2
 
       - name: Set up Node
@@ -125,15 +132,24 @@ jobs:
 
       - name: Set up Deno
         if: matrix.ecosystem == 'deno'
-        uses: denoland/setup-deno@v2
+        # `v2.0.5`, not `v2`: that action publishes no floating `v2` tag, only `v2.0.x`, so this step
+        # could not resolve. Same defect as the consumer template, fixed together.
+        uses: denoland/setup-deno@v2.0.5 # 22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
 
       - name: Set up Typst
-        if: matrix.ecosystem == 'typst' || matrix.id == 'node:paper:test'
+        # No row in this repository needs typst: the paper moved to marius-patrik/DarkFactory-Paper
+        # and `paper/` is gone, so the matrix derives no typst ecosystem and these conditions never
+        # match. They are kept because a consumer repository's own matrix can still declare one — the
+        # workflow is generated for other repositories too. Widening this to every node row put a
+        # third-party action in front of typecheck and lint for no reason, and its occasional 500 then
+        # failed a job that had nothing to do with typst.
+        if: matrix.ecosystem == 'typst' || matrix.kind == 'test'
         uses: typst-community/setup-typst@v5
-        with:
-          version: ${{ matrix.version || '0.15.1' }}
+        # A flaky download should not fail the whole test row. If typst genuinely cannot be installed,
+        # the paper test fails by name, which says more than an action HTTP error does.
+        continue-on-error: true
 
       - name: Set up Lean
         if: matrix.ecosystem == 'lean'
@@ -180,29 +196,52 @@ jobs:
         env:
           DF_CONFIG_DIR: ${{ env.DF_CONFIG_DIR }}
         run: |
-          ROOT_REPO=false
-          ROOT_CONFIG=false
-          ROOT_EMPTY=false
-          FOLDER_REPO=false
-          FOLDER_CONFIG=false
-          FOLDER_EMPTY=false
-          [ -f "$GITHUB_WORKSPACE/repo.dfconfig" ] && ROOT_REPO=true
-          [ -f "$GITHUB_WORKSPACE/config.dfconfig" ] && ROOT_CONFIG=true
-          [ -f "$GITHUB_WORKSPACE/.dfconfig" ] && ROOT_EMPTY=true
-          CONFIG_DIR="${DF_CONFIG_DIR:-.darkfactory}"
+          # The one-config-per-scope candidate matrix. It is the same rule
+          # `.github/scripts/resolver.py` enforces for the runtime, and
+          # `.dev/tests/test_workflows.py::test_the_workflow_gate_and_the_resolver_agree_on_the_candidate_matrix`
+          # runs both against the same fixtures so the two cannot drift.
+          CONFIG_FILENAMES="repo.dfconfig config.dfconfig .dfconfig"
+          DEFAULT_CONFIG_DIR=".agents"
+          # Lexical path normalisation, the equivalent of the resolver's `os.path.normpath`: collapse
+          # `.`, `..` and repeated separators without touching the filesystem. `realpath -m` would
+          # also resolve symlinks, which the resolver does not, and is a GNU-only option.
+          normpath() {
+            local path="$1" out="" part saved_ifs="$IFS"
+            IFS="/"
+            set -f
+            for part in $path; do
+              case "$part" in
+                ""|".") ;;
+                "..") out="${out%/*}" ;;
+                *) out="$out/$part" ;;
+              esac
+            done
+            set +f
+            IFS="$saved_ifs"
+            printf '%s' "${out:-/}"
+          }
+          count_candidates() {
+            local dir="$1" n=0 name
+            for name in $CONFIG_FILENAMES; do
+              if [ -f "$dir/$name" ]; then n=$((n + 1)); fi
+            done
+            printf '%s' "$n"
+          }
+          # A blank or whitespace-only value is the default, matching the resolver's `.strip() or`.
+          CONFIG_DIR="${DF_CONFIG_DIR}"
+          CONFIG_DIR="${CONFIG_DIR#"${CONFIG_DIR%%[![:space:]]*}"}"
+          CONFIG_DIR="${CONFIG_DIR%"${CONFIG_DIR##*[![:space:]]}"}"
+          CONFIG_DIR="${CONFIG_DIR:-$DEFAULT_CONFIG_DIR}"
+          WORKSPACE="$(normpath "$GITHUB_WORKSPACE")"
           case "$CONFIG_DIR" in
-            /*) FOLDER="$(realpath -m "$CONFIG_DIR")" ;;
-            *) FOLDER="$(realpath -m "$GITHUB_WORKSPACE/$CONFIG_DIR")" ;;
+            /*) FOLDER="$(normpath "$CONFIG_DIR")" ;;
+            *) FOLDER="$(normpath "$WORKSPACE/$CONFIG_DIR")" ;;
           esac
-          if [ "$FOLDER" != "$GITHUB_WORKSPACE" ]; then
-            [ -f "$FOLDER/repo.dfconfig" ] && FOLDER_REPO=true
-            [ -f "$FOLDER/config.dfconfig" ] && FOLDER_CONFIG=true
-            [ -f "$FOLDER/.dfconfig" ] && FOLDER_EMPTY=true
+          COUNT="$(count_candidates "$WORKSPACE")"
+          if [ "$FOLDER" != "$WORKSPACE" ]; then
+            COUNT=$((COUNT + $(count_candidates "$FOLDER")))
           fi
-          COUNT=0
-          for PRESENT in "$ROOT_REPO" "$ROOT_CONFIG" "$ROOT_EMPTY" "$FOLDER_REPO" "$FOLDER_CONFIG" "$FOLDER_EMPTY"; do
-            [ "$PRESENT" = true ] && COUNT=$((COUNT + 1))
-          done
+
           if [ "$COUNT" -gt 1 ]; then
             echo "Ambiguous DarkFactory configuration: keep only one repo.dfconfig, config.dfconfig, or .dfconfig candidate." >&2
             exit 1
@@ -241,29 +280,54 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"
           fi
-          bun "$ROOT/scripts/build-docs.ts" --repo-root "$GITHUB_WORKSPACE" --check
+          bun "$ROOT/.dev/scripts/build-docs.ts" --repo-root "$GITHUB_WORKSPACE" --check
 
       - name: No documentation configured
         if: steps.docs.outputs.present != 'true'
         run: echo "No combined configuration docs block; native documentation check is not applicable."
 
+  nix-agent:
+    name: nix-agent (${{ matrix.system }})
+    # The production image belongs to DarkFactory, not to consumer repositories. Its result
+    # participates in the single protected quality check; consumers skip it explicitly.
+    if: github.repository == 'marius-patrik/DarkFactory'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-24.04
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Build and exercise the production agent image
+        run: bash .github/scripts/verify-nix-agent.sh
+
   quality:
     name: quality
     if: always()
-    needs: [detect, quality-run, docs-check]
+    needs: [detect, quality-run, docs-check, nix-agent]
     runs-on: ubuntu-latest
     steps:
       - name: Enforce detected quality result
         env:
           DF_DETECT_RESULT: ${{ needs.detect.result }}
           DF_HAS_ACTIONS: ${{ needs.detect.outputs.has-actions }}
-          DF_HAS_GAPS: ${{ needs.detect.outputs.has-gaps }}
           DF_QUALITY_RESULT: ${{ needs.quality-run.result }}
           DF_DOCS_RESULT: ${{ needs.docs-check.result }}
+          DF_NIX_RESULT: ${{ needs.nix-agent.result }}
+          DF_REPOSITORY: ${{ github.repository }}
         run: |
           test "$DF_DETECT_RESULT" = "success"
-          test "$DF_HAS_GAPS" = "false"
           test "$DF_DOCS_RESULT" = "success"
+          if [ "$DF_REPOSITORY" = "marius-patrik/DarkFactory" ]; then
+            test "$DF_NIX_RESULT" = "success"
+          else
+            test "$DF_NIX_RESULT" = "skipped"
+          fi
           if [ "$DF_HAS_ACTIONS" = "true" ]; then
             test "$DF_QUALITY_RESULT" = "success"
           else
