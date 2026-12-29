@@ -4,7 +4,7 @@ import {
 	CommandRegistry,
 	type CoreCliCommandDefinition,
 	createCommandRegistry,
-} from "../../../apps/cli/src/registry.ts";
+} from "../../../packages/cli/src/registry.ts";
 
 const context: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
