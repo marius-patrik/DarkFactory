@@ -192,7 +192,7 @@ test("consumer discovery excludes packaged Codex extension runtimes while retain
 		await writeFile(join(root, "apps", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
 
 		const evidence = await detectRepositoryEvidence(root);
-		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "packages/cli"]);
+		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "apps/cli"]);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
