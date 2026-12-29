@@ -2,7 +2,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { CANONICAL_STATUSES } from "../../../../packages/protocol/src/workflow.ts";
 import {
 	AREA_COLOURS,
 	DEFAULT_AREAS,
@@ -13,6 +12,7 @@ import {
 	resolveManifestPath,
 } from "../../../../packages/harness/src/install/manifest.ts";
 import { TYPE_LABELS } from "../../../../packages/harness/src/pipeline/labels.ts";
+import { CANONICAL_STATUSES } from "../../../../packages/protocol/src/workflow.ts";
 
 // Four levels up: this suite is one directory deeper than `test/ci/`, and a test that reads
 // repository content has to derive the same root the pipeline does or it asserts against the wrong
@@ -450,9 +450,9 @@ describe("configuration document discovery", () => {
 
 	test("the default fallback directory is supported", async () => {
 		const dir = await scratch();
-		await mkdir(join(dir, ".agents"), { recursive: true });
+		await mkdir(join(dir, ".darkfactory"), { recursive: true });
 		await writeFile(
-			join(dir, ".agents", "config.dfconfig"),
+			join(dir, ".darkfactory", "config.dfconfig"),
 			JSON.stringify({ repo: { identity: { owner: "acme", repo: "fallback" } } }),
 		);
 		expect((await loadRepositoryManifest(dir, NO_ENV)).repo()).toBe("fallback");
@@ -461,7 +461,7 @@ describe("configuration document discovery", () => {
 	test("no document resolves to the default location", () => {
 		const dir = scratch();
 		return dir.then(async (root) => {
-			expect(relative(root, resolveManifestPath(root, NO_ENV))).toBe(join(".agents", MANIFEST_PATH));
+			expect(relative(root, resolveManifestPath(root, NO_ENV))).toBe(join(".darkfactory", MANIFEST_PATH));
 		});
 	});
 
@@ -476,15 +476,15 @@ describe("configuration document discovery", () => {
 	test("root and folder candidates are rejected together", async () => {
 		const dir = await scratch();
 		await writeFile(join(dir, MANIFEST_PATH), JSON.stringify({ repo: {} }));
-		await mkdir(join(dir, ".agents"), { recursive: true });
-		await writeFile(join(dir, ".agents", "config.dfconfig"), JSON.stringify({ repo: {} }));
+		await mkdir(join(dir, ".darkfactory"), { recursive: true });
+		await writeFile(join(dir, ".darkfactory", "config.dfconfig"), JSON.stringify({ repo: {} }));
 		expect(() => resolveManifestPath(dir, NO_ENV)).toThrow("candidates exist in both the repository root");
 	});
 
 	test.each(["repo.df", "config.df"])("the legacy path is not used: %s", async (filename) => {
 		const dir = await scratch();
 		await writeFile(join(dir, filename), JSON.stringify({ repo: { areas: { legacy: "Legacy declaration" } } }));
-		expect(resolveManifestPath(dir, NO_ENV)).toBe(join(dir, ".agents", MANIFEST_PATH));
+		expect(resolveManifestPath(dir, NO_ENV)).toBe(join(dir, ".darkfactory", MANIFEST_PATH));
 		// The defaults, and emphatically not the legacy `areas` beside them: the undeclared case is
 		// now filled in, so "not the legacy declaration" is a sharper assertion than "not {}" was.
 		expect((await loadRepositoryManifest(dir, NO_ENV)).areas()).toEqual(DEFAULT_AREAS);
@@ -496,7 +496,7 @@ describe("configuration document discovery", () => {
 			const dir = await scratch();
 			const document = {
 				repo: { identity: { owner: "acme", repo: filename } },
-				docs: { version: 1, home: "README.md" },
+				docs: { version: 1, home: ".agents/PRD.md" },
 				providers: { defaultChain: "example/model@default" },
 			};
 			await writeFile(join(dir, filename), JSON.stringify(document));

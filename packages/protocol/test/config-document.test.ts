@@ -52,7 +52,7 @@ describe("combined DarkFactory configuration", () => {
 		expect(resolveConfigDocumentPath(root, { DF_CONFIG_DIR: "configuration" })).toBe(expected);
 	});
 
-	test("falls back to the default .agents directory", async () => {
+	test("falls back to the default .darkfactory directory", async () => {
 		const root = await fixture();
 		const expected = await writeConfig(root, ".agents/config.dfconfig");
 		expect(resolveConfigDocumentPath(root, {})).toBe(expected);

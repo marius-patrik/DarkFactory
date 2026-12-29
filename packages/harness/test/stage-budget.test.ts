@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseDurationMs } from "../../../packages/cli/src/cli.ts";
+import { parseDurationMs } from "../../../apps/cli/src/cli.ts";
 import type { HarnessRuntime } from "../../../packages/harness/src/harness/runtime.ts";
 import {
 	FailoverSupervisor,

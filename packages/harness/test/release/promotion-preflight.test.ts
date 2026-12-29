@@ -1,9 +1,9 @@
+import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, test } from "bun:test";
-import { releaseAssetNames } from "../../../packages/harness/scripts/release-targets.ts";
-import { assertPromotionEvidence } from "../../../packages/harness/src/release/promotion-evidence.ts";
-import { verifyLivePromotion } from "../../../packages/harness/src/release/promotion-preflight.ts";
+import { releaseAssetNames } from "../../scripts/release-targets.ts";
+import { assertPromotionEvidence } from "../../src/release/promotion-evidence.ts";
+import { verifyLivePromotion } from "../../src/release/promotion-preflight.ts";
 
 const sha = (a: string) => a.repeat(40);
 const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");

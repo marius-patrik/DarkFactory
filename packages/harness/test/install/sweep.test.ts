@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { GitHubClient } from "../../../../packages/github/src/client.ts";
+import { GitHubClient } from "../../../../packages/harness/src/github/client.ts";
 import { planSweep, type SweepEnvironment } from "../../../../packages/harness/src/install/sweep.ts";
 import { json, scripted } from "../github/helpers.ts";
 

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FileCredentialStore } from "../../../packages/keychain/src/index.ts";
 import { loadDfConfig, localCredentialFallback } from "../../../packages/harness/src/config.ts";
 import { BUILTIN_PROVIDER_CONFIG } from "../../../packages/harness/src/providers/schema.ts";
+import { FileCredentialStore } from "../../../packages/keychain/src/index.ts";
 
 const LOCAL_CHAIN = "google/gemini-3.8-flash@default,groq/openai/gpt-oss-120b@default";
 
@@ -184,8 +184,8 @@ describe("local configuration and credential sources", () => {
 
 	test("rejects root and fallback-folder configuration candidates together", async () => {
 		const temp = await mkdtemp(join(tmpdir(), "df-test-"));
-		await mkdir(join(temp, ".agents"));
-		await writeFile(join(temp, ".agents", "config.dfconfig"), JSON.stringify({ providers: {} }));
+		await mkdir(join(temp, ".darkfactory"));
+		await writeFile(join(temp, ".darkfactory", "config.dfconfig"), JSON.stringify({ providers: {} }));
 		await writeFile(join(temp, "repo.dfconfig"), JSON.stringify({ providers: {} }));
 		await expect(loadDfConfig(temp)).rejects.toThrow("candidates exist in both the repository root");
 	});

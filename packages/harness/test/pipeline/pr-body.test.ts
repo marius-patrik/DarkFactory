@@ -123,7 +123,7 @@ describe("buildPrBody", () => {
 		requestNumber: 267,
 		planNumber: 267,
 		diffStat: " .github/scripts/commands.py | 10 +++++-----\n 1 file changed",
-		testCommand: "python3 -m pytest .dev/tests/ -q",
+		testCommand: "python3 -m pytest tests/ -q",
 		testResultLine: "856 passed, 8 skipped in 9.74s",
 		agentNotes: "Now I need to add tests... Wait, let's first check...",
 	});
@@ -133,7 +133,7 @@ describe("buildPrBody", () => {
 		expect(body).toContain("Update commands to include /df prefixes");
 		expect(body).toContain("## Changed Files");
 		expect(body).toContain(".github/scripts/commands.py");
-		expect(body).toContain("python3 -m pytest .dev/tests/ -q");
+		expect(body).toContain("python3 -m pytest tests/ -q");
 		expect(body).toContain("856 passed, 8 skipped in 9.74s");
 		expect(body).toContain("Closes #267");
 	});

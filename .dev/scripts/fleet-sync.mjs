@@ -3,16 +3,16 @@ import { pathToFileURL } from "node:url";
 import {
 	CONTROL_CONFIG,
 	CONTROL_RECEIPT,
-	LEGACY_CONTROL_RECEIPT,
-	SUBMODULE_CONTROL_RECEIPT,
 	CONTROL_WORKFLOW,
-	DEFAULT_BRIDGE,
 	controlFiles,
+	DEFAULT_BRIDGE,
+	LEGACY_CONTROL_RECEIPT,
 	readLegacyControl,
 	renderDefaultBridge,
 	renderLegacyDefaultBridge,
 	retireLegacyControl,
 	retireLegacyReleaseBranches,
+	SUBMODULE_CONTROL_RECEIPT,
 	verifyControlReceipt,
 } from "./fleet-control.mjs";
 

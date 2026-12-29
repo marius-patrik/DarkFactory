@@ -24,16 +24,16 @@ const CITING_PLAN =
 	"### Implementation Plan\n\n" +
 	"### Scope\n" +
 	"- `.github/scripts/commands.py`\n" +
-	"- `.dev/tests/test_commands.py`\n" +
+	"- `tests/test_commands.py`\n" +
 	"Also update [agent runner](https://github.com/marius-patrik/darkfactory/blob/darkfactory/.github/scripts/agent_runner.py).\n";
 
 describe("plan file citations", () => {
 	test("blob links, backticks and list items all yield paths", () => {
 		// The Python returned exactly these three, in this set.
 		expect([...parsePlanFiles(CITING_PLAN)].sort()).toEqual([
-			".dev/tests/test_commands.py",
 			".github/scripts/agent_runner.py",
 			".github/scripts/commands.py",
+			"tests/test_commands.py",
 		]);
 	});
 
@@ -42,7 +42,7 @@ describe("plan file citations", () => {
 		// mutate. Only the dedicated heading may narrow the gate.
 		const behavioral =
 			"## Scope\nBuild the shared `@darkfactory/web` shell using current `repo.dfconfig` state.\n" +
-			"Inspect `apps/web` and choose the concrete files from the current tree.\n";
+			"Inspect `packages/web` and choose the concrete files from the current tree.\n";
 		expect(parsePlanFiles(behavioral).size).toBeGreaterThan(0);
 		expect([...parseExplicitPlanFiles(behavioral)]).toEqual([]);
 	});
@@ -52,11 +52,11 @@ describe("plan file citations", () => {
 			"## Scope\nImplement the approved behavior using current owners.\n\n" +
 			"## File Scope\n" +
 			"- `.github/scripts/agent_runner.py`\n" +
-			"- `.dev/tests/test_agent_runner.py`\n\n" +
+			"- `tests/test_agent_runner.py`\n\n" +
 			"## Verification\nRun the pipeline tests.\n";
 		expect([...parseExplicitPlanFiles(explicit)].sort()).toEqual([
-			".dev/tests/test_agent_runner.py",
 			".github/scripts/agent_runner.py",
+			"tests/test_agent_runner.py",
 		]);
 	});
 
@@ -74,7 +74,7 @@ describe("plan file citations", () => {
 
 describe("the scope partition", () => {
 	test("a file the plan did not name is out of scope", () => {
-		const planFiles = new Set([".github/scripts/commands.py", ".dev/tests/test_commands.py"]);
+		const planFiles = new Set([".github/scripts/commands.py", "tests/test_commands.py"]);
 		const changed = [".github/scripts/commands.py", ".github/scripts/project_automation.py"];
 		expect(checkScope(changed, planFiles)).toEqual({
 			inScope: [".github/scripts/commands.py"],
@@ -86,7 +86,7 @@ describe("the scope partition", () => {
 		// #267's plan named tests/test_commands.py and the implementation added
 		// tests/test_footers.py. Tests accompany every change (DF-RULE-001).
 		const planFiles = new Set([".github/scripts/commands.py", "tests/test_commands.py"]);
-		const changed = [".github/scripts/commands.py", "tests/test_footers.py", ".github/tests/harness/router.test.ts"];
+		const changed = [".github/scripts/commands.py", "tests/test_footers.py", "packages/harness/test/router.test.ts"];
 		expect(checkScope(changed, planFiles)).toEqual({ inScope: changed, outOfScope: [] });
 	});
 
@@ -124,11 +124,11 @@ describe("matching a change against a plan", () => {
 describe("recognising a test", () => {
 	test.each([
 		"tests/test_footers.py",
-		".github/tests/harness/router.test.ts",
+		"packages/harness/test/router.test.ts",
 		"src/__tests__/thing.js",
 		"test_module.py",
 		"conftest.py",
-		".github/tests/web/web-shell.test.tsx",
+		"apps/web/test/web-shell.test.tsx",
 	])("%p is a test", (path) => {
 		expect(isTestFile(path)).toBe(true);
 	});

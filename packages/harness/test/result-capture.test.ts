@@ -16,12 +16,6 @@ import {
 	captureCodeResult,
 	extractJudgementResult,
 } from "../../../packages/core/src/result-capture.ts";
-import {
-	alignmentResultSchema,
-	CaptureError,
-	planningResultSchema,
-	reviewResultSchema,
-} from "../../../packages/protocol/src/index.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
 import { createFailoverSupervisor } from "../../../packages/harness/src/harness/supervisor.ts";
 import { changedFiles } from "../../../packages/harness/src/workspace/changedFiles.ts";
@@ -29,6 +23,12 @@ import { commitChunk } from "../../../packages/harness/src/workspace/commitChunk
 import { runGit } from "../../../packages/harness/src/workspace/git.ts";
 import { runDetectedVerification } from "../../../packages/harness/src/workspace/runVerify.ts";
 import { scopeCheck } from "../../../packages/harness/src/workspace/scopeCheck.ts";
+import {
+	alignmentResultSchema,
+	CaptureError,
+	planningResultSchema,
+	reviewResultSchema,
+} from "../../../packages/protocol/src/index.ts";
 
 const workspaceOperations = {
 	changedFiles,

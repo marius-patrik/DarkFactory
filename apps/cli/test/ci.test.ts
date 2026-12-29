@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCiCli } from "../../../packages/cli/src/ci.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
-import { json, scripted } from "../harness/github/helpers.ts";
+import { runCiCli } from "../../../apps/cli/src/ci.ts";
+import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
+import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
+import { json, scripted } from "../../../packages/harness/test/github/helpers.ts";
 
 describe("df ci CLI commands", () => {
 	it("advertises the native configuration command exposed by the CLI", async () => {
@@ -81,6 +81,102 @@ describe("df ci CLI commands", () => {
 			});
 			expect(code).toBe(0);
 			expect(errors).toEqual([]);
+		} finally {
+			await rm(temp, { recursive: true, force: true });
+		}
+	});
+
+	it("refuses to execute green direct quality when coverage is empty or incomplete", async () => {
+		for (const incomplete of [false, true]) {
+			const temp = await mkdtemp(join(tmpdir(), incomplete ? "df-quality-gaps-" : "df-quality-empty-"));
+			try {
+				if (incomplete) await writeFile(join(temp, "package.json"), JSON.stringify({ name: "consumer" }));
+				const errors: string[] = [];
+				const output: string[] = [];
+				const code = await runCiCli(["quality", "--repo", temp, "--json"], {
+					log: (line) => output.push(line),
+					error: (line) => errors.push(line),
+				});
+				expect(code).toBe(1);
+				expect(output).toHaveLength(1);
+				const details = JSON.parse(output[0]!);
+				expect(details.executions).toEqual([]);
+				expect(details.error).toContain(
+					incomplete ? "Uncovered required quality actions" : "No executable quality actions",
+				);
+				expect(errors.join("\n")).toContain(
+					incomplete ? "Uncovered required quality actions" : "No executable quality actions",
+				);
+			} finally {
+				await rm(temp, { recursive: true, force: true });
+			}
+		}
+	});
+
+	it("refuses green status and branch protection when required quality coverage is absent", async () => {
+		const temp = await mkdtemp(join(tmpdir(), "df-ci-uncovered-status-"));
+		try {
+			const { fetch } = scripted([]);
+			const repo = new GitHubRepository(new GitHubClient({ token: "test", fetch }), "owner", "repo");
+			for (const command of ["status", "protect"]) {
+				const errors: string[] = [];
+				const exitCode = await runCiCli([command, "--repo", temp, "--verify"], {
+					repo,
+					log: () => undefined,
+					error: (message) => errors.push(message),
+				});
+				expect(exitCode).toBe(1);
+				expect(errors.join("\n")).toContain("No executable quality actions");
+			}
+		} finally {
+			await rm(temp, { recursive: true, force: true });
+		}
+	});
+
+	it("exits nonzero for pending checks instead of returning a false success", async () => {
+		const temp = await mkdtemp(join(tmpdir(), "df-ci-pending-status-"));
+		try {
+			await writeFile(join(temp, "package.json"), JSON.stringify({ name: "consumer", scripts: { test: "bun test" } }));
+			const { fetch } = scripted([
+				json({ check_runs: [{ name: "quality", status: "in_progress", conclusion: null }] }),
+				json({ statuses: [] }),
+			]);
+			const repo = new GitHubRepository(new GitHubClient({ token: "test", fetch }), "owner", "repo");
+			const output: string[] = [];
+			const exit = await runCiCli(["status", "--repo", temp, "--ref", "HEAD", "--json"], {
+				repo,
+				log: (line) => output.push(line),
+			});
+			expect(exit).toBe(1);
+			expect(JSON.parse(output.join("")).state).toBe("pending");
+		} finally {
+			await rm(temp, { recursive: true, force: true });
+		}
+	});
+
+	it("checks the immutable SHA of an exact PR rather than its mutable branch name", async () => {
+		const temp = await mkdtemp(join(tmpdir(), "df-ci-pr-status-"));
+		try {
+			await writeFile(join(temp, "package.json"), JSON.stringify({ name: "consumer", scripts: { test: "bun test" } }));
+			const sha = "a".repeat(40);
+			const { fetch } = scripted([
+				json({ head: { ref: "mutable-branch", sha } }),
+				json({
+					check_runs: [
+						{ name: "quality", status: "completed", conclusion: "success" },
+						{ name: "verify-bound-issue", status: "completed", conclusion: "success" },
+					],
+				}),
+				json({ statuses: [] }),
+			]);
+			const repo = new GitHubRepository(new GitHubClient({ token: "test", fetch }), "owner", "repo");
+			const output: string[] = [];
+			const exit = await runCiCli(["status", "--repo", temp, "--pr", "77", "--json"], {
+				repo,
+				log: (line) => output.push(line),
+			});
+			expect(exit).toBe(0);
+			expect(JSON.parse(output.join("")).ref).toBe(sha);
 		} finally {
 			await rm(temp, { recursive: true, force: true });
 		}

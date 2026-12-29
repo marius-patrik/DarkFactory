@@ -9,8 +9,8 @@ import {
 	licenceBody,
 	NO_LICENCE,
 	OFFERED_LICENCES,
-} from "../../../packages/github/src/ci/licensing.ts";
-import type { GitHubClient } from "../../../packages/github/src/client.ts";
+} from "../../../packages/harness/src/ci/licensing.ts";
+import type { GitHubClient } from "../../../packages/harness/src/github/client.ts";
 
 const roots: string[] = [];
 // Under the OS temp directory, not the repository root. A run of this suite used to leave 17

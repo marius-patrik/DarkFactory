@@ -3,10 +3,10 @@ import {
 	applyBranchProtection,
 	computeRequiredChecks,
 	verifyBranchProtection,
-} from "../../../../packages/github/src/ci/protection.ts";
-import type { ResolvedCheck } from "../../../../packages/github/src/ci/schema.ts";
-import { GitHubClient } from "../../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../../packages/github/src/repository.ts";
+} from "../../../../packages/harness/src/ci/protection.ts";
+import type { ResolvedCheck } from "../../../../packages/harness/src/ci/schema.ts";
+import { GitHubClient } from "../../../../packages/harness/src/github/client.ts";
+import { GitHubRepository } from "../../../../packages/harness/src/github/repository.ts";
 import { json, scripted } from "../github/helpers.ts";
 
 describe("Branch protection & rulesets synchronizer", () => {
