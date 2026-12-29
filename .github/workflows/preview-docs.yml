@@ -29,7 +29,7 @@ jobs:
       - name: Canonical no-argument documentation validation
         run: bun run docs
       - name: All documentation and artifact security tests
-        run: bun test ./.github/tests/docs
+        run: bun test ./packages/docs/test
       - name: Compare documented CLI help with executable source entrypoint
         shell: bash
         run: |
@@ -52,7 +52,7 @@ jobs:
           packages/docs/src/search.ts
           packages/docs/src/index.ts
           .dev/scripts/build-docs.ts
-          .github/tests/docs/quality-contract.test.ts
+          packages/docs/test/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
         run: bun .dev/scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
       - name: Check preview route and graph output
