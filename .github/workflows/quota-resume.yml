@@ -80,6 +80,6 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-pipeline" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-pipeline"
           fi
-          bun "$ROOT/packages/cli/src/bin.ts" resume
+          bun "$ROOT/apps/cli/src/bin.ts" resume
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
