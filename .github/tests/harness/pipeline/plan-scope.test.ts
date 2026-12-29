@@ -86,7 +86,11 @@ describe("the scope partition", () => {
 		// #267's plan named .dev/tests/test_commands.py and the implementation added
 		// .dev/tests/test_footers.py. Tests accompany every change (DF-RULE-001).
 		const planFiles = new Set([".github/scripts/commands.py", ".dev/tests/test_commands.py"]);
-		const changed = [".github/scripts/commands.py", ".dev/tests/test_footers.py", ".github/tests/harness/router.test.ts"];
+		const changed = [
+			".github/scripts/commands.py",
+			".dev/tests/test_footers.py",
+			".github/tests/harness/router.test.ts",
+		];
 		expect(checkScope(changed, planFiles)).toEqual({ inScope: changed, outOfScope: [] });
 	});
 

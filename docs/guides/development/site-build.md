@@ -1,6 +1,6 @@
 # Unified Web + Docs site contract
 
-The operator application is the root route at the selected Pages base path. Generated documentation is under `docs/` relative to that base. This contract is implemented by the DF-04 packager without writing into `packages/web/`.
+The operator application is the root route at the selected Pages base path. Generated documentation is under `docs/` relative to that base. This contract is implemented by the DF-04 packager without writing into `apps/web/`.
 
 ## Inputs
 
@@ -10,7 +10,7 @@ The operator application is the root route at the selected Pages base path. Gene
 
 ## Commands
 
-`bun scripts/build-docs.ts --check` validates the headless content graph without a frontend. `bun scripts/build-docs.ts --docs-only --out site-docs-preview` creates an **unpublishable** docs-only preview. `bun scripts/build-docs.ts --web-dist packages/web/dist --base-path /DarkFactory/ --out site` is the **target** unified packaging call, but must fail with the currently delivered DF-03 format (see below). The current build is not a working integrated frontend.
+`bun .dev/scripts/build-docs.ts --check` validates the headless content graph without a frontend. `bun .dev/scripts/build-docs.ts --docs-only --out site-docs-preview` creates an **unpublishable** docs-only preview. `bun .dev/scripts/build-docs.ts --web-dist apps/web/dist --base-path /DarkFactory/ --out site` is the **target** unified packaging call, but must fail with the currently delivered DF-03 format (see below). The current build is not a working integrated frontend.
 
 ## Output
 
@@ -22,7 +22,7 @@ GitHub Pages serves `404.html` for unknown history routes with HTTP **404**, not
 
 ## Clean extraction verification
 
-After packaging, create an archive containing the site directory, extract it into an empty folder and run `bun scripts/build-docs.ts --verify-artifact /path/to/extracted --base-path /DarkFactory/`. This command verifies manifest schema and source/version, exact file inventory, mandatory documentation routes, SHA-256 of each file and credential signatures without needing application source. In CI the `GITHUB_SHA` must match the manifest. Do not regard a successful staged-folder build as equivalent to clean-extraction verification.
+After packaging, create an archive containing the site directory, extract it into an empty folder and run `bun .dev/scripts/build-docs.ts --verify-artifact /path/to/extracted --base-path /DarkFactory/`. This command verifies manifest schema and source/version, exact file inventory, mandatory documentation routes, SHA-256 of each file and credential signatures without needing application source. In CI the `GITHUB_SHA` must match the manifest. Do not regard a successful staged-folder build as equivalent to clean-extraction verification.
 
 ## Publication
 
@@ -30,7 +30,7 @@ The deployment workflow must not auto-publish an incomplete candidate. Only expl
 
 ## DF-03 source-level contract reconciliation (blocking)
 
-At DF-03 source SHA `68aa2c952c74da593b66e26e9f64d83aba7fb8b3`, run `bun packages/web/scripts/build.ts packages/web/dist` in the source root. The output is `index.html`, `app.js`, `web-manifest.json` (version/size/digests) and `darkfactory-web.example.json`, with a path meta tag rather than a matching HTML `<base href>`. The DF-04 package verifier **does not** accept that input. No adapter or manifest transform is accepted yet. In particular, renaming `web-manifest.json` is not sufficient: it lacks source SHA, Pages base path, route mode and the required schema/asset inventory. #2703 must supply the complete interoperable format, or #2704 and #2703 must explicitly review a secure format adapter before integration.
+At DF-03 source SHA `68aa2c952c74da593b66e26e9f64d83aba7fb8b3`, run `bun apps/web/scripts/build.ts apps/web/dist` in the source root. The output is `index.html`, `app.js`, `web-manifest.json` (version/size/digests) and `darkfactory-web.example.json`, with a path meta tag rather than a matching HTML `<base href>`. The DF-04 package verifier **does not** accept that input. No adapter or manifest transform is accepted yet. In particular, renaming `web-manifest.json` is not sufficient: it lacks source SHA, Pages base path, route mode and the required schema/asset inventory. #2703 must supply the complete interoperable format, or #2704 and #2703 must explicitly review a secure format adapter before integration.
 
 **Required producing workflow:** `.github/workflows/build-web.yml`, with a successful source-bound workflow run exporting exactly one nonexpired artifact named `darkfactory-web-candidate`. The workflow identity (numeric ID looked up by its precise path), head repository, commit, ref and run conclusion are checked by `deploy-docs.yml`. This workflow does not exist at the inspected SHA and therefore promotion intentionally fails closed. Untrusted PR code must not receive publishing or privileged tokens.
 
