@@ -125,7 +125,7 @@ describe("translateGitHubEvent", () => {
 				actor: { login: "owner", association: "OWNER", is_bot: false },
 				ref: "b".repeat(40),
 			},
-			subject: { number: 2, is_pr: true, ref: "deadbeef" },
+			subject: { number: 2, is_pr: true, ref: "b".repeat(40) },
 		});
 	});
 
@@ -137,19 +137,19 @@ describe("translateGitHubEvent", () => {
 		expect(translateGitHubEvent("check_suite", payload)).toEqual({
 			kind: "event",
 			event: { type: "checks.completed", conclusion: "required_green", ref: "c".repeat(40) },
-			subject: { number: 3, is_pr: true, ref: "abc" },
+			subject: { number: 3, is_pr: true, ref: "c".repeat(40) },
 		});
 	});
 
 	test("check_suite completed failure -> failed", () => {
 		const payload = {
 			action: "completed",
-			check_suite: { conclusion: "failure", head_sha: "abc", pull_requests: [{ number: 3 }] },
+			check_suite: { conclusion: "failure", head_sha: "d".repeat(40), pull_requests: [{ number: 3 }] },
 		};
 		expect(translateGitHubEvent("check_suite", payload)).toEqual({
 			kind: "event",
-			event: { type: "checks.completed", conclusion: "failed", ref: "abc" },
-			subject: { number: 3, is_pr: true, ref: "abc" },
+			event: { type: "checks.completed", conclusion: "failed", ref: "d".repeat(40) },
+			subject: { number: 3, is_pr: true, ref: "d".repeat(40) },
 		});
 	});
 
@@ -167,14 +167,19 @@ describe("translateGitHubEvent", () => {
 	});
 
 	test("missing and truncated SHA evidence cannot enter production review or checks", () => {
-		expect(translateGitHubEvent("pull_request_review", {
-			action: "submitted",
-			review: { state: "approved", user: { login: "owner" } },
-			pull_request: { number: 12, head: { sha: "a".repeat(40) } },
-		})).toMatchObject({ kind: "skip", reason: "review lacks immutable commit evidence" });
-		expect(translateGitHubEvent("check_suite", {
-			action: "completed", check_suite: { head_sha: "abc", pull_requests: [{ number: 3 }] },
-		})).toMatchObject({ kind: "skip", reason: "check suite lacks immutable commit evidence" });
+		expect(
+			translateGitHubEvent("pull_request_review", {
+				action: "submitted",
+				review: { state: "approved", user: { login: "owner" } },
+				pull_request: { number: 12, head: { sha: "a".repeat(40) } },
+			}),
+		).toMatchObject({ kind: "skip", reason: "review lacks immutable commit evidence" });
+		expect(
+			translateGitHubEvent("check_suite", {
+				action: "completed",
+				check_suite: { head_sha: "abc", pull_requests: [{ number: 3 }] },
+			}),
+		).toMatchObject({ kind: "skip", reason: "check suite lacks immutable commit evidence" });
 	});
 
 	test("check_suite with no pull requests is skipped", () => {

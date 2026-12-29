@@ -124,7 +124,7 @@ export async function withGraphFileLock<T>(
 			if (errno(error) !== "EEXIST") throw error;
 			// A separate exclusive cleaner prevents two recovering actors from
 			// removing one another's freshly acquired replacement lock.
-			let cleanup;
+			let cleanup: Awaited<ReturnType<typeof open>> | undefined;
 			try {
 				cleanup = await open(cleanupPath, "wx", 0o600);
 			} catch (cleanError) {
@@ -159,15 +159,19 @@ export async function withGraphFileLock<T>(
 			await new Promise((resolve) => setTimeout(resolve, 25));
 		}
 	}
+	let outcome: { ok: true; value: T } | { ok: false; error: unknown };
 	try {
-		return await work();
-	} finally {
-		// Fail closed if ownership was unexpectedly replaced.
-		const owner = await readOptionalJson<{ token?: string }>(path);
-		if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
-		await unlink(path);
-		await syncDirectory(directory);
+		outcome = { ok: true, value: await work() };
+	} catch (error) {
+		outcome = { ok: false, error };
 	}
+	// Fail closed if ownership was unexpectedly replaced.
+	const owner = await readOptionalJson<{ token?: string }>(path);
+	if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
+	await unlink(path);
+	await syncDirectory(directory);
+	if (!outcome.ok) throw outcome.error;
+	return outcome.value;
 }
 
 export class FileProductionEffectJournal {
@@ -273,8 +277,7 @@ export async function runObservedProductionEffect<T>(
 		} catch {
 			throw new IndeterminateEffectError(id);
 		}
-		if (!confirmed || confirmed.evidence !== result.evidence ||
-			!isDeepStrictEqual(confirmed.value, result.value))
+		if (!confirmed || confirmed.evidence !== result.evidence || !isDeepStrictEqual(confirmed.value, result.value))
 			throw new IndeterminateEffectError(id);
 		const record: EffectRecord<T> & { status: "completed" } = {
 			id,

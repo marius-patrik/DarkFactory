@@ -91,6 +91,7 @@ describe("@darkfactory/docs", () => {
 			"home",
 			"agents-plugins-df-rules-skills-001-test",
 			"agents-adrs-md-adr-0001-test",
+			"architecture-decisions",
 		]);
 		expect(graph.pages[0]?.source).toBe(".agents/PRD.md");
 		expect(graph.workflows).toEqual([{ source: ".github/workflows/ci.yml", name: "CI", jobs: ["test"] }]);
@@ -121,7 +122,7 @@ describe("@darkfactory/docs", () => {
 	test("does not emit executable schemes from Markdown hyperlinks", async () => {
 		const root = await fixture();
 		await writeFile(
-			join(root, "README.md"),
+			join(root, ".agents", "PRD.md"),
 			"# Home\n\n[unsafe](javascript:alert) [data](data:text/html) [spaced]( javascript:alert ) [valid](https://github.com)\n",
 		);
 		const site = join(root, "site");

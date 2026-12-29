@@ -1,6 +1,6 @@
 # Combined configuration
 
-**Executable declaration:** [repo.dfconfig](../../../repo.dfconfig). **Normative rule:** [README](../../../README.md) §7. These are not alternate configuration authorities.
+**Executable declaration:** [repo.dfconfig](../../../repo.dfconfig). **Normative rule:** [README](../../../.agents/PRD.md) §7. These are not alternate configuration authorities.
 
 ## Discovery and aliases
 
