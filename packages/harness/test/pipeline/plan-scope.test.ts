@@ -55,8 +55,8 @@ describe("plan file citations", () => {
 			"- `.dev/tests/test_agent_runner.py`\n\n" +
 			"## Verification\nRun the pipeline tests.\n";
 		expect([...parseExplicitPlanFiles(explicit)].sort()).toEqual([
-			".github/scripts/agent_runner.py",
 			".dev/tests/test_agent_runner.py",
+			".github/scripts/agent_runner.py",
 		]);
 	});
 

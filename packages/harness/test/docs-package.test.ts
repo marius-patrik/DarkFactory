@@ -47,7 +47,6 @@ async function fixture(withApi = false): Promise<string> {
 		join(root, ".agents", "ADRs.md"),
 		"# Architecture decision records\n\n## ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n### Decision\n\nFixture decision.\n\n### Consequences\n\nFixture consequence.\n",
 	);
-	await symlink(join(".agents", "ADRs.md"), join(root, ".agents/ADRs.md"));
 	await writeFile(
 		join(root, ".github", "workflows", "ci.yml"),
 		"name: CI\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n",

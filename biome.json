@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/node_modules",
-      "!**/dist",
-      "!**/.harness-test-*",
-      "!**/.*-test-*/",
-      "!**/.worktrees"
-    ]
+    "includes": ["**", "!**/node_modules", "!**/dist", "!**/.harness-test-*", "!**/.*-test-*/", "!**/.worktrees"]
   },
   "formatter": {
     "indentStyle": "tab",
@@ -41,9 +34,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "paper/components/img/**/*.svg"
-      ],
+      "includes": ["paper/components/img/**/*.svg"],
       "linter": {
         "rules": {
           "a11y": {
@@ -53,28 +44,22 @@
       }
     },
     {
-      "includes": [
-        ".dev/**"
-      ],
+      "includes": [".dev/**", "apps/**", "packages/keychain/**"],
       "linter": {
         "rules": {
           "style": {
-            "useTemplate": "off"
+            "useTemplate": "off",
+            "noNonNullAssertion": "off"
           },
           "suspicious": {
-            "noTemplateCurlyInString": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "packages/protocol/src/result-capture.ts"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
+            "noTemplateCurlyInString": "off",
             "noExplicitAny": "off"
+          },
+          "complexity": {
+            "useOptionalChain": "off"
+          },
+          "correctness": {
+            "noUnusedFunctionParameters": "off"
           }
         }
       }

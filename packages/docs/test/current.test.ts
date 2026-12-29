@@ -49,8 +49,7 @@ function writeCurrentAliases(repoRoot: string, omit?: string): void {
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
 	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
 	// and then the alias, exactly as the repository does.
-	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records
-");
+	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
 }
 
 describe("current documentation truth", () => {
@@ -62,8 +61,6 @@ describe("current documentation truth", () => {
 			expect(() => assertCurrentDocumentation(repoRoot, content)).not.toThrow();
 		});
 	});
-
-
 
 
 	test("fails when a retired documentation surface returns", () => {
