@@ -131,7 +131,7 @@ describe("dispatch", () => {
 					"--event",
 					eventPath,
 					"--graph",
-					join(tmpDir!, ".darkfactory", "workflow.json"),
+					join(tmpDir!, ".agents", "workflow.json"),
 					"--runs",
 					join(tmpDir!, runsDir),
 				],
