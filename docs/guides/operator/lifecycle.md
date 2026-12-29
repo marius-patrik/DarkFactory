@@ -1,6 +1,6 @@
 # Operating a governed Request
 
-**Source of authority:** [README product lifecycle](../../../README.md), [finish plan #2070](https://github.com/marius-patrik/DarkFactory/issues/2070) and current linked Request/Planning.
+**Source of authority:** [README product lifecycle](../../../.agents/PRD.md), [finish plan #2070](https://github.com/marius-patrik/DarkFactory/issues/2070) and current linked Request/Planning.
 
 ## Intake and planning
 
@@ -41,4 +41,4 @@ Follow [candidate and promotion rules](../release/publishing.md). No incomplete 
 
 For each candidate PR, open the target repository's **Pull requests** tab, inspect **Files changed**, **Commits**, **Checks** and review history. Compare the displayed latest commit SHA to the SHA on all required check conclusions. Review the GitHub issue backlinks and target branch. If a new push occurs after review, require fresh evidence under the actual protection settings. Check the merged commit and linked issue state after merge; an API response to a write without readback is insufficient.
 
-For source-level graph inspection a developer checkout may run `bun packages/cli/src/cli.ts graph validate`; this confirms schema integrity only. The source-declared `graph plan --event <file> --state <file>` is an offline calculation, not an approved execution. Until #2698/#2699 show durable execution, permissions and fault acceptance, this page must not be presented as a successful live operator walkthrough.
+For source-level graph inspection a developer checkout may run `bun apps/cli/src/cli.ts graph validate`; this confirms schema integrity only. The source-declared `graph plan --event <file> --state <file>` is an offline calculation, not an approved execution. Until #2698/#2699 show durable execution, permissions and fault acceptance, this page must not be presented as a successful live operator walkthrough.
