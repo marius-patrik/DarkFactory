@@ -43,7 +43,7 @@ const server = createServer(async (req, res) => {
 	}
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
-const origin = "http://127.0.0.1:" + server.address().port;
+const origin = `http://127.0.0.1:${server.address().port}`;
 const url = origin + basePath;
 const browser = await chromium.launch({ headless: true });
 const errors = [];
@@ -111,7 +111,7 @@ try {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole("navigation", { name: "Operator sections" }).waitFor();
 	await page.screenshot({ path: join(screenshotDir, "requests-mobile.png"), fullPage: true });
-	response = await page.goto(url + "docs/", { waitUntil: "domcontentloaded" });
+	response = await page.goto(`${url}docs/`, { waitUntil: "domcontentloaded" });
 	assert.equal(response?.status(), 200);
 	assert.match(await page.locator("body").innerText(), /DarkFactory/i);
 	const docsSearch = page.getByRole("searchbox", { name: "Find a page" });
@@ -125,10 +125,10 @@ try {
 		(await page.locator("#df-doc-links a:visible").count()) > 1,
 		"Escape must restore the full authoritative page list",
 	);
-	response = await page.goto(url + "docs/reference-runtime-contracts/", { waitUntil: "domcontentloaded" });
+	response = await page.goto(`${url}docs/reference-runtime-contracts/`, { waitUntil: "domcontentloaded" });
 	assert.equal(response?.status(), 200);
 	assert.match(await page.locator("body").innerText(), /workflow|approval|capability/i);
-	response = await page.goto(url + "docs/guide-reference-coverage/", { waitUntil: "domcontentloaded" });
+	response = await page.goto(`${url}docs/guide-reference-coverage/`, { waitUntil: "domcontentloaded" });
 	assert.equal(response?.status(), 200);
 	assert.match(await page.locator("body").innerText(), /Documentation coverage/i);
 	const blocked = await browser.newPage();

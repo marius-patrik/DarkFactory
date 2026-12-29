@@ -85,7 +85,7 @@ export function useRouter(): RouterContextValue {
 	return useContext(Context);
 }
 export const Route: FC<{ path: string; children: ReactNode }> = ({ path, children }) =>
-	useRouter().path === path ? <>{children}</> : null;
+	useRouter().path === path ? children : null;
 export interface RouteConfig {
 	path: string;
 	label: string;

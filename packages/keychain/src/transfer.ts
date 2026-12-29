@@ -46,7 +46,7 @@ export function importCredentialAccount(
 	expectedId?: string,
 ): AccountRecord {
 	if (!isValidVaultKey(keyBase64)) throw new Error("Invalid credential export key format");
-	if (!envelope || envelope.version !== 1 || envelope.algorithm !== ALGORITHM) {
+	if (envelope?.version !== 1 || envelope.algorithm !== ALGORITHM) {
 		throw new Error("Unsupported or invalid credential export envelope");
 	}
 	try {

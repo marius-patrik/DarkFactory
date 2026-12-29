@@ -1,5 +1,5 @@
-import { lstatSync, readlinkSync, realpathSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { lstatSync } from "node:fs";
+import { join } from "node:path";
 import type { DocsContentGraph } from "./content.ts";
 import { analyzeRuleNoteRelations } from "./relations.ts";
 
@@ -9,7 +9,7 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-const CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
+const _CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",

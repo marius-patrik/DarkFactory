@@ -109,7 +109,7 @@ function renderMarkdown(markdown: string, page: DocsPage, graph: DocsContentGrap
 		if (heading) {
 			flushParagraph();
 			closeList();
-			const level = heading[1]!.length;
+			const level = heading[1]?.length;
 			const title = heading[2]!;
 			const id = title
 				.toLowerCase()
@@ -132,7 +132,7 @@ function renderMarkdown(markdown: string, page: DocsPage, graph: DocsContentGrap
 					"</tr></thead><tbody>",
 			);
 			for (const row of rows)
-				html.push("<tr>" + row.map((cell) => `<td>${renderInline(cell, page, graph)}</td>`).join("") + "</tr>");
+				html.push(`<tr>${row.map((cell) => `<td>${renderInline(cell, page, graph)}</td>`).join("")}</tr>`);
 			html.push("</tbody></table>");
 			continue;
 		}
@@ -146,7 +146,7 @@ function renderMarkdown(markdown: string, page: DocsPage, graph: DocsContentGrap
 				list = wanted;
 				html.push(`<${list}>`);
 			}
-			html.push(`<li>${renderInline((unordered ?? ordered)![1]!, page, graph)}</li>`);
+			html.push(`<li>${renderInline((unordered ?? ordered)?.[1]!, page, graph)}</li>`);
 			continue;
 		}
 		const quote = line.match(/^>\s?(.*)$/u);
@@ -215,6 +215,6 @@ export async function renderDocsSite(graph: DocsContentGraph, outputDir: string)
 			shell(graph.api.name, navigation(apiPage, graph), body, graph.site.description),
 		);
 	}
-	await writeFile(join(outputDir, "content.json"), JSON.stringify(graph, null, 2) + "\n");
+	await writeFile(join(outputDir, "content.json"), `${JSON.stringify(graph, null, 2)}\n`);
 	await writeFile(join(outputDir, ".nojekyll"), "");
 }
