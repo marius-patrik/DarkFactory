@@ -90,6 +90,9 @@ const NOT_CALLABLE = [
 	// Release owner-only read-only dispatch verification is not a reusable consumer workflow.
 	"df16-verification.yml",
 	// The Nix container verification matrix tests producer source and is not a consumer workflow.
+	// Producer-only release-candidate checks are not part of consumer workflow APIs.
+	"candidate-release.yml",
+	"quality-python-versions.yml",
 ];
 
 /** Workflows that write to GitHub on the pipeline's behalf and must therefore authenticate as the App. */
@@ -640,7 +643,7 @@ describe("documentation publishing", () => {
 		expect(steps(preview, "validate").map((step) => step.name)).toContain(
 			"All documentation and artifact security tests",
 		);
-		expect(workflowScripts(preview)).toContain("bun scripts/build-docs.ts");
+		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
 		expect(source).not.toContain("target-folder: pr-");
@@ -761,7 +764,7 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find((step) => step.name?.startsWith("Create a complete DRAFT release"));
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
