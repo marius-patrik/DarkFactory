@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
 import { packageAssets } from "./package-assets.ts";
@@ -24,16 +24,16 @@ const asset = releaseAssetName(target.name);
 // `packages/harness/dist`, not `./dist`. The build runs from the repository root, so `dist/` was
 // the *root* `dist/`, while `packageAssets` below, `verify-target.ts`, and the packaging smoke all
 // resolve `packages/harness/dist`. The two halves disagreed and the release failed at
-// `ENOENT ... posix_spawn '.../packages/harness/dist/df-linux-x64'` on all five targets — after
+// `ENOENT ... posix_spawn '.../packages/harness/dist/df-linux-x64'` on all five targets â€” after
 // `bun build` had reported success and after its own existence guard had passed, because the guard
 // looked in the same wrong place. Root `dist/` is also what `.gitignore` line 17 covers, so the
 // stray directory was invisible either way.
 // One root, one dist: `packageAssets` below derives the same directory from the root it is given,
 // and this script used `process.cwd()` twice for two different purposes, which is how they drifted.
 const root = process.cwd();
-const version = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version;
-if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid native release VERSION: ${version}`);
-const versionDefine = `DF_BUILD_VERSION=${JSON.stringify(version)}`;
+const version = (process.env.DF_BUILD_VERSION ?? process.env.DF_RELEASE_VERSION ?? "").replace(/^v/, "").trim();
+if (version !== "" && !/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid native release version: ${version}`);
+const versionDefine = version === "" ? "DF_BUILD_VERSION=undefined" : `DF_BUILD_VERSION=${JSON.stringify(version)}`;
 const dist = join(root, "packages", "harness", "dist");
 // Bun appends `.exe` for a Windows target, so the requested and produced names have to be compared
 // rather than assumed. A name that drifts would publish an asset no installer resolves.

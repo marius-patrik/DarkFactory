@@ -107,7 +107,7 @@ describe("documentation source-backed truth", () => {
 describe("unified-site artifact integrity", () => {
 	test("refuses destructive output paths before touching the repository", () => {
 		for (const destination of [repoRoot, join(repoRoot, "packages"), resolve(repoRoot, "..")]) {
-			const result = Bun.spawnSync(["bun", "scripts/build-docs.ts", "--docs-only", "--out", destination], {
+			const result = Bun.spawnSync(["bun", ".dev/scripts/build-docs.ts", "--docs-only", "--out", destination], {
 				cwd: repoRoot,
 				stdout: "pipe",
 				stderr: "pipe",
