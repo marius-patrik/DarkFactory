@@ -138,7 +138,7 @@ describe("vault file format and atomic writes", () => {
 		expect(resolved).toBe(custom);
 		await Bun.spawn(["mkdir", "-p", join(tempRoot, ".darkfactory")]).exited;
 		await writeFile(
-			join(tempRoot, ".darkfactory", "repo.dfconfig"),
+			join(tempRoot, ".agents", "repo.dfconfig"),
 			JSON.stringify({ providers: { dataRepo: "ambiguous" } }),
 			"utf8",
 		);
