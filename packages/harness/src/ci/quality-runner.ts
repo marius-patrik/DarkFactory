@@ -1,6 +1,6 @@
-import { availableParallelism, tmpdir } from "node:os";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runVerify, type VerifyResult } from "../workspace/runVerify.ts";
 

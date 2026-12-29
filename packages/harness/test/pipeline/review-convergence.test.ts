@@ -53,7 +53,7 @@ describe("parsing a review pass into findings", () => {
 
 describe("the findings digest", () => {
 	test("matches the value the Python produced for the same finding", () => {
-		// `.dev/tests/test_agent_runner.py` asserted this exact digest in its stuck-loop fixture, so a
+		// `tests/test_agent_runner.py` asserted this exact digest in its stuck-loop fixture, so a
 		// change to normalisation shows up here as a changed hash.
 		expect(reviewDigest(["Finding A"])).toBe("ec7c4a513bac4eafac51797cbd5dba57638fce97");
 	});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HINT_MARKER } from "../../../../packages/github/src/approvals/commands.ts";
+import { HINT_MARKER } from "../../../../packages/harness/src/approvals/commands.ts";
 import { COMMAND_HINT_BODY } from "../../../../packages/harness/src/pipeline/dispatch-effects.ts";
 import {
 	type DispatchEventContext,

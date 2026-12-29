@@ -29,7 +29,7 @@ const PLAN_BODY = [
 	"",
 	"## File Scope",
 	"- `packages/harness/src/pipeline/plan-scope.ts`",
-	"- `.github/tests/harness/pipeline/plan-scope.test.ts`",
+	"- `packages/harness/test/pipeline/plan-scope.test.ts`",
 	"",
 	"## Verification",
 	"Run the suite.",

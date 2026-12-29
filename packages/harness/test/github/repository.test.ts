@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { GitHubClient } from "../../../../packages/github/src/client.ts";
-import { GitHubRepository, isAuthorizedAssociation, isBotLogin } from "../../../../packages/github/src/repository.ts";
+import { GitHubClient } from "../../../../packages/harness/src/github/client.ts";
+import {
+	GitHubRepository,
+	isAuthorizedAssociation,
+	isBotLogin,
+} from "../../../../packages/harness/src/github/repository.ts";
 import { json, scripted } from "./helpers.ts";
 
 test("issues/comments/labels/sub-issues are typed and encoded", async () => {

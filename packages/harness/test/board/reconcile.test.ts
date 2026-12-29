@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import type { CanonicalStatus } from "../../../../packages/protocol/src/workflow.ts";
 import { BoardAutomation, type BoardAutomationOptions } from "../../../../packages/harness/src/board/automation.ts";
 import { BoardGroup, ProjectClient, type ReconcilableBoard } from "../../../../packages/harness/src/board/client.ts";
 import type { BoardDeclaration } from "../../../../packages/harness/src/board/declaration.ts";
@@ -14,6 +13,7 @@ import { BoardRestClient, type RestIssue } from "../../../../packages/harness/sr
 import { BoardRun } from "../../../../packages/harness/src/board/run.ts";
 import { expectedStatus } from "../../../../packages/harness/src/board/status.ts";
 import { isStatusLabel } from "../../../../packages/harness/src/board/taxonomy.ts";
+import type { CanonicalStatus } from "../../../../packages/protocol/src/workflow.ts";
 import { type FakeAnswer, fakeTransport, type RecordedRequest } from "./fakes.ts";
 
 /**
