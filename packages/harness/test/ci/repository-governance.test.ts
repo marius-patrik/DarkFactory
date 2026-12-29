@@ -761,8 +761,11 @@ describe("release.yml", () => {
 		// (createPullRequest)` — after the tag, the release and every asset were already published.
 		// The App has `Pull requests: Read and write`; its installation token can.
 		const publish = steps(release, "publish");
-		const record = publish.find((s) => s.name === "Record the released version");
-		expect(record?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
+		// No version file is recorded any more; the App token is preferred where the
+		// release itself is created.
+		expect(publish.find((s) => s.name === "Record the released version")).toBeUndefined();
+		const record = publish.find((s) => String(s.env?.GH_TOKEN ?? "").includes("steps.app-token.outputs.token"));
+		expect(record, "the App token must be preferred").toBeDefined();
 
 		// And the step that mints it has to exist in this job, with the key test hoisted so a
 		// step-level `if` can read it.
