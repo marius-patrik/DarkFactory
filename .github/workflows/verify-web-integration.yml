@@ -66,7 +66,7 @@ jobs:
         env:
           DF_PLAYWRIGHT_HOME: ${{ runner.temp }}/df-browser
           DF_BROWSER_SCREENSHOTS: ${{ runner.temp }}/df07-screenshots
-        run: node .github/tests/web/browser-acceptance.mjs site
+        run: node apps/web/test/browser-acceptance.mjs site
       - name: Upload actual browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -87,7 +87,7 @@ jobs:
       - name: Emit full independently formatted browser source
         shell: bash
         run: |
-          bunx biome format --write .github/tests/web/browser-acceptance.mjs
+          bunx biome format --write apps/web/test/browser-acceptance.mjs
           printf 'DF07_BROWSER_FORMAT_B64='
-          base64 -w0 .github/tests/web/browser-acceptance.mjs
+          base64 -w0 apps/web/test/browser-acceptance.mjs
           echo
