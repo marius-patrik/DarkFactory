@@ -19,8 +19,7 @@ async function run(home: string, args: string[], extraEnv: Record<string, string
 			SYSTEMROOT: process.env.SYSTEMROOT ?? "C:\\Windows",
 			...extraEnv,
 		},
-		}
-	);
+	});
 	const [stdout, stderr, exitCode] = await Promise.all([
 		new Response(child.stdout).text(),
 		new Response(child.stderr).text(),

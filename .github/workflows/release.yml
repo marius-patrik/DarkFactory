@@ -576,7 +576,8 @@ jobs:
 
       - name: Create a complete DRAFT release, verify remote asset digests, then explicitly promote
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          # Prefer an App installation credential for publishing the release.
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve.outputs.tag }}
           DF_COMMIT: ${{ github.sha }}
           DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
@@ -650,16 +651,3 @@ jobs:
             echo "## Released \`$TAG\`"
             printf '%s\n' "${ASSETS[@]}"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Record the released version
-        env:
-          # The App first: only its installation token may open a pull request. `GITHUB_TOKEN` is the
-          # fallback for a repository with no App key.
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
-          VERSION: ${{ needs.resolve.outputs.version }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-        run: |
-          bun packages/harness/src/release/cli.ts \
-            --repo-root . \
-            --record-version "$VERSION" \
-            --released-tag "$TAG"
