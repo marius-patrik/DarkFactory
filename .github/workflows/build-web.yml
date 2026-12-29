@@ -1,8 +1,10 @@
 name: Build Verified DarkFactory Operator Web
 on:
   push:
-    branches: [integration/2703-web-acceptance]
+    branches: [dev]
     tags: ["v*"]
+  pull_request:
+    branches: [dev]
   workflow_dispatch:
   workflow_call:
 permissions:
