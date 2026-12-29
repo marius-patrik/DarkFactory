@@ -1,22 +1,22 @@
 import { requiredChecksForDetectedQuality } from "../../../packages/capability/src/actions.ts";
-import { runCiDoctor } from "../../../packages/github/src/ci/doctor.ts";
-import { installWorkflows, updateWorkflows } from "../../../packages/github/src/ci/installer.ts";
+import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
+import { runCiDoctor } from "../../../packages/harness/src/ci/doctor.ts";
+import { installWorkflows, updateWorkflows } from "../../../packages/harness/src/ci/installer.ts";
+import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../packages/harness/src/ci/native-config.ts";
 import {
 	applyBranchProtection,
 	computeRequiredChecks,
 	verifyBranchProtection,
-} from "../../../packages/github/src/ci/protection.ts";
+} from "../../../packages/harness/src/ci/protection.ts";
+import { executeQualityPlan } from "../../../packages/harness/src/ci/quality-runner.ts";
 import {
 	getCheckStatus,
 	getRunLogs,
 	getWorkflowRuns,
 	rerunWorkflowRun,
-} from "../../../packages/github/src/ci/status.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
-import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
-import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../packages/harness/src/ci/native-config.ts";
-import { executeQualityPlan } from "../../../packages/harness/src/ci/quality-runner.ts";
+} from "../../../packages/harness/src/ci/status.ts";
+import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
+import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
@@ -70,8 +70,8 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "matrix": {
-			const native = await reconcileNativeConfigs(repoPath);
-			const state = await resolveDetectedQuality(repoPath, getOption(args, "--capabilities-root"));
+			const capabilitiesRoot = getOption(args, "--capabilities-root");
+			const state = await resolveDetectedQuality(repoPath, capabilitiesRoot);
 			log(
 				JSON.stringify(
 					{
@@ -98,12 +98,6 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
 			}
-			const drift = native.filter((item) => item.state !== "in_sync");
-			if (drift.length > 0) {
-				error("Native tool config drift: " + drift.map((item) => item.file + " (" + item.state + ")").join(", "));
-				return 1;
-			}
-			return 0;
 		}
 
 		case "quality": {
