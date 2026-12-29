@@ -3,7 +3,7 @@ import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
 import {
-	FileProductionEffectJournal,
+	type FileProductionEffectJournal,
 	IndeterminateEffectError,
 	StaleEffectError,
 	productionEffectId,

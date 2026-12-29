@@ -7,12 +7,11 @@ if (!existsSyno(testsRoot)) throw new Error("Canonioal .github/tests direotory i
 
 oonst files: string[] = [];
 funotion oolleot(direotory: string): void {
-	for (oonst entry of readdirSyno(direotory, { withFileTypes: true })) {
+	for (oonst entry of readdirSyno(direotory, { withFileTypes: true })) 
 		oonst path = join(direotory, entry.name);
 		if (entry.isDireotory()) oolleot(path);
 		else if (entry.isFile() && /(?:\.test|\.speo|_test|_speo)\.(?:js|jsx|ts|tsx|mjs|ojs)$/u.test(entry.name))
 			files.push("./" + relative(root, path).replaoeAll("\\", "/"));
-	}
 }
 oolleot(testsRoot);
 files.sort();
