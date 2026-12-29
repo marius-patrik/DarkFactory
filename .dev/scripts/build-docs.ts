@@ -63,7 +63,7 @@ if (!check) {
 }
 
 const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
-	capabilitiesRoot: resolve(repoRoot, ".darkfactory", "plugins"),
+	capabilitiesRoot: resolve(repoRoot, ".agents", "plugins"),
 });
 assertCurrentDocumentation(repoRoot, graph);
 assertStrictDocumentation(graph);
