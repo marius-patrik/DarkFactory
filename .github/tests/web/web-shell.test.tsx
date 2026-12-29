@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { DarkFactoryShell } from "../../../packages/web/src/index.ts";
+import { DarkFactoryShell } from "../../../apps/web/src/index.ts";
 
 function renderAt(path: string, repository = "marius-patrik/DarkFactory"): string {
 	const hook = (): [string, (to: string) => void] => [path, () => undefined];

@@ -8,7 +8,7 @@
  * Two rules keep the gate from doing damage:
  *
  * - Tests are never out of scope. Tests accompany every change (the `unit-tests` skill), so a plan that named
- *   `tests/test_commands.py` and an implementation that added `tests/test_footers.py` are both
+ *   `.dev/tests/test_commands.py` and an implementation that added `.dev/tests/test_footers.py` are both
  *   in scope.
  * - A plan that names no files defines no scope. Reverting everything against a behavioral plan
  *   would undo the whole change, which is a worse failure than a loose gate.
@@ -68,7 +68,7 @@ const LIST_ITEM_RE = /(?:^|\n)\s*[-*]\s+([^\s`]+)/gu;
 const MAX_PATH_TOKEN = 250;
 
 /** Directory names that mark a file as a test wherever it sits. */
-const TEST_DIRECTORIES = ["tests", "test", "__tests__"] as const;
+const TEST_DIRECTORIES = [".dev/tests", "test", "__tests__"] as const;
 
 /** Filename shapes that mark a file as a test. */
 const TEST_FILENAMES = ["conftest.py"] as const;

@@ -1,6 +1,5 @@
 import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 import type { DocsContentGraph } from "./content.ts";
 import { analyzeRuleNoteRelations } from "./relations.ts";
 
@@ -10,11 +9,7 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-const CURRENT_ALIASES = [
-	// The ADRs are authored once under the DarkFactory directory and discovered at the root by symlink,
-	// the same arrangement as `.agents` itself. Copied rather than linked would let the two drift.
-	{ path: "ADRs.md", target: join(darkFactoryDirectory(), "ADRs.md") },
-] as const;
+const CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",
@@ -22,7 +17,6 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"PLAN.md",
 	"PRD.md",
 	"docs.df",
-	join(".darkfactory", "docs.df"),
 	join(".agents", "docs.df"),
 	join("docs", "home.md"),
 	"tsconfig.docs.json",
@@ -35,9 +29,8 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	// The notes tree is retired. It held a symlink to the README, which is what the root already is,
 	// so a file reintroduced there is content nothing reads.
 	join(".agents", "notes"),
-	join(darkFactoryDirectory(), "notes"),
 	// The records live in one document now, so the per-decision directory is a retired surface too.
-	join(darkFactoryDirectory(), "adr"),
+	join(".agents", "adr"),
 	"_notes",
 	"_rules",
 ] as const;

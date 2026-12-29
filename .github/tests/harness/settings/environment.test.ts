@@ -42,8 +42,8 @@ async function inRepository(
 async function buildPolyglot(root: string): Promise<void> {
 	await write(root, "package.json", JSON.stringify({ name: "acme", version: "1.4.0", workspaces: ["packages/*"] }));
 	await write(root, "bun.lock", "");
-	await write(root, "packages/web/package.json", JSON.stringify({ name: "@acme/web", version: "1.4.0" }));
-	await write(root, "packages/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.3.9" }));
+	await write(root, "apps/web/package.json", JSON.stringify({ name: "@acme/web", version: "1.4.0" }));
+	await write(root, "apps/cli/package.json", JSON.stringify({ name: "@acme/cli", version: "1.3.9" }));
 	await write(root, "Cargo.toml", '[workspace]\nmembers = ["crates/*"]\n');
 	await write(root, "Cargo.lock", "");
 	await write(root, "crates/core/Cargo.toml", '[package]\nname = "acme-core"\nversion = "1.4.0"\n');
@@ -104,7 +104,7 @@ describe("detection", () => {
 		await inRepository(buildPolyglot, (root) => {
 			const environment = configure(root);
 			expect(environment.isMonorepo).toBe(true);
-			expect(distinctPathsOf(environment)).toEqual([".", "crates/core", "packages/cli", "packages/web"]);
+			expect(distinctPathsOf(environment)).toEqual([".", "apps/cli", "apps/web", "crates/core"]);
 		});
 	});
 
@@ -240,12 +240,12 @@ describe("declared configuration", () => {
 		await inRepository(
 			async (root) => {
 				await buildPolyglot(root);
-				await declare(root, { ignore: ["packages/cli"] });
+				await declare(root, { ignore: ["apps/cli"] });
 			},
 			(root) => {
 				const paths = distinctPathsOf(configure(root));
-				expect(paths).not.toContain("packages/cli");
-				expect(paths).toContain("packages/web");
+				expect(paths).not.toContain("apps/cli");
+				expect(paths).toContain("apps/web");
 			},
 		);
 	});
@@ -372,7 +372,7 @@ describe("plans", () => {
 		expect(document.docs.version).toBe(1);
 		// The root README is the product document itself, a regular file rather than a projection,
 		// so the docs block points at it rather than at a retired PRD alias.
-		expect(document.docs.home).toBe("README.md");
+		expect(document.docs.home).toBe(".agents/PRD.md");
 		expect(document.docs).not.toHaveProperty("api");
 		// The repository config no longer pins a provider chain. The chain is a ceiling the router
 		// receives as an argument, and `df ask` routes against the live catalogue, so a chain written

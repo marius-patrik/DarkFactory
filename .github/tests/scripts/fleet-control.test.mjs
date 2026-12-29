@@ -18,7 +18,7 @@ import {
 	retireLegacyReleaseBranches,
 	verifyControlReceipt,
 	verifyRelease,
-} from "../../../scripts/fleet-control.mjs";
+} from "../../../.dev/scripts/fleet-control.mjs";
 
 const release = { tag: "v0.290.0", sha: "a".repeat(40), digest: "b".repeat(64) };
 const slug = "marius-patrik/OASIS";
@@ -71,7 +71,7 @@ test("generated manifest keeps caller's other domains and scopes the boards", ()
 			protection: { lanes: [{ branch: "main" }] },
 			app: { app_id: 1234 },
 		},
-		docs: { home: "README.md" },
+		docs: { home: ".agents/PRD.md" },
 		providers: { default: "example" },
 	};
 	const config = JSON.parse(
@@ -144,7 +144,7 @@ test("old control branch is read without modifying refs, and extra files refuse 
 	const state = await readLegacyControl({ slug, sourceBranch: "main", token: "test", api: fixture.api });
 	assert.equal(state.files[CONTROL_CONFIG], fixture.files[CONTROL_CONFIG]);
 	assert.equal(fixture.requests.filter((call) => call.method !== "GET").length, 0);
-	const extra = legacyFixture("README.md");
+	const extra = legacyFixture(".agents/PRD.md");
 	await assert.rejects(
 		readLegacyControl({ slug, sourceBranch: "main", token: "test", api: extra.api }),
 		/unowned paths/,

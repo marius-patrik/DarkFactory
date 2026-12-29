@@ -263,7 +263,7 @@ describe("paths that must stay ignored", () => {
 	});
 
 	it("still ignores what it always ignored", () => {
-		for (const path of ["node_modules/x", "dist/x", ".darkfactory/generated/x", ".venv/x", "site/x"]) {
+		for (const path of ["node_modules/x", "dist/x", ".agents/generated/x", ".venv/x", "site/x"]) {
 			expect(ignored(path), `${path} must stay ignored`).toBe(true);
 		}
 	});

@@ -52,9 +52,9 @@ describe("combined DarkFactory configuration", () => {
 		expect(resolveConfigDocumentPath(root, { DF_CONFIG_DIR: "configuration" })).toBe(expected);
 	});
 
-	test("falls back to the default .darkfactory directory", async () => {
+	test("falls back to the default .agents directory", async () => {
 		const root = await fixture();
-		const expected = await writeConfig(root, ".darkfactory/config.dfconfig");
+		const expected = await writeConfig(root, ".agents/config.dfconfig");
 		expect(resolveConfigDocumentPath(root, {})).toBe(expected);
 	});
 
@@ -69,7 +69,7 @@ describe("combined DarkFactory configuration", () => {
 	test("rejects root and folder candidates together", async () => {
 		const root = await fixture();
 		await writeConfig(root, "repo.dfconfig");
-		await writeConfig(root, ".darkfactory/config.dfconfig");
+		await writeConfig(root, ".agents/config.dfconfig");
 		expect(() => resolveConfigDocumentPath(root, {})).toThrow("candidates exist in both the repository root");
 	});
 

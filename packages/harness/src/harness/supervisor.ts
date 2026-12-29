@@ -1,7 +1,7 @@
 import type { AssistantMessage, StopReason, Usage } from "@earendil-works/pi-ai";
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
 import type { z } from "zod";
-import { captureContext, forceCaptureTool, readCapture } from "../../../core/src/result-capture.ts";
+import { captureContext, forceCaptureTool, readCapture } from "../../../../packages/core/src/result-capture.ts";
 import {
 	type CaptureAttempt,
 	CaptureError,

@@ -177,7 +177,7 @@ export type CommandRunner = (command: readonly string[]) => CompletedCommand;
  * a skip, because a run that quietly verified nothing is worse than one that says it could not.
  */
 const SUITES: ReadonlyArray<{ manifest: string; command: readonly string[] }> = [
-	{ manifest: "pyproject.toml", command: ["python3", "-m", "pytest", "tests/", "-q"] },
+	{ manifest: "pyproject.toml", command: ["python3", "-m", "pytest", ".dev/tests/", "-q"] },
 	{ manifest: "Cargo.toml", command: ["cargo", "test", "--workspace", "--quiet"] },
 ];
 

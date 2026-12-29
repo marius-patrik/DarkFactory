@@ -8,7 +8,7 @@ import {
 	commitTypes,
 	conventionalCommit,
 	testsTouched,
-} from "../../../../../.darkfactory/plugins/hooks/capability.ts";
+} from "../../../../../.agents/plugins/hooks/capability.ts";
 
 const runtime: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
@@ -97,10 +97,7 @@ describe("official hooks capability", () => {
 
 	test("the hook's commit-type taxonomy is the taxonomy the `commits-and-repository-taxonomy` skill declares", () => {
 		const rule = readFileSync(
-			join(
-				import.meta.dir,
-				"../../../../../.darkfactory/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
-			),
+			join(import.meta.dir, "../../../../../.agents/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md"),
 			"utf8",
 		);
 		const declared = /^Allowed base types are (.+)\.$/mu.exec(rule);

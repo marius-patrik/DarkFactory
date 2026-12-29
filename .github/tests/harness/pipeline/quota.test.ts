@@ -34,7 +34,7 @@ describe("isQuotaExhausted", () => {
 		"fatal: not a git repository",
 		"the diff exceeded the review limit of lines we display",
 		"compilation failed: expected `;`",
-		"test failure in tests/test_codec.py",
+		"test failure in .dev/tests/test_codec.py",
 		"",
 	])("does not mistake %j for a limit", (message: string) => {
 		// Escalating on a real bug would hide it behind a second harness failing the same way.
