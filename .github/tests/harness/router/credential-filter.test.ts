@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileCredentialStore } from "../../../keychain/src/index.ts";
-import defaultsJson from "../../assets/providers.defaults.json";
+import defaultsJson from "../../../../packages/harness/assets/providers.defaults.json";
 import { routerModels } from "../../../cli/src/cli.ts";
 import type { DfConfig } from "../../src/config.ts";
-import { LimitLedger } from "../../src/limits/ledger.ts";
+import { LimitLedger } from "../../../../packages/harness/src/limits/ledger.ts";
 import { ProviderRegistry } from "../../src/providers/runtime.ts";
 import { type ProviderConfigFile, parseProviderConfigFile } from "../../src/providers/schema.ts";
 

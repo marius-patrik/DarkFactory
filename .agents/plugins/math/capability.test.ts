@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { qualityMatrix, resolveRepositoryActions } from "../../../../../packages/capability/src/actions.ts";
+import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
 import type { CapabilityPackageContext } from "../../../../../packages/capability/src/index.ts";
 import { resolveCapabilities } from "../../../../../packages/capability/src/loader.ts";
 import capability from "../../../../../.agents/plugins/math/capability.ts";
