@@ -28,13 +28,22 @@ jobs:
   quality:
     name: quality
     if: always()
-    needs: [docs-check]
+    needs: [docs-check, nix-agent]
     runs-on: ubuntu-latest
     steps:
-      - name: Enforce documentation result
+      - name: Enforce required companion jobs
         env:
           DF_DOCS_RESULT: ${{ needs.docs-check.result }}
-        run: test "$DF_DOCS_RESULT" = "success"
+          DF_NIX_RESULT: ${{ needs.nix-agent.result }}
+          DF_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$DF_DOCS_RESULT" = "success"
+          if [ "$DF_REPOSITORY" = 'marius-patrik/DarkFactory' ]; then
+            test "$DF_NIX_RESULT" = "success"
+          else
+            test "$DF_NIX_RESULT" = "skipped"
+          fi
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -58,42 +67,10 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
-          if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then
-            ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"
-          fi
-          bun "$ROOT/apps/cli/src/bin.ts" ci matrix             --repo "$GITHUB_WORKSPACE"             --capabilities-root "$GITHUB_WORKSPACE/.agents/plugins" > "$RUNNER_TEMP/darkfactory-quality.json"
-          jq -c '.matrix' "$RUNNER_TEMP/darkfactory-quality.json"             | sed 's/^/matrix=/' >> "$GITHUB_OUTPUT"
-          if [ "$(jq '.matrix | length' "$RUNNER_TEMP/darkfactory-quality.json")" -gt 0 ]; then
-            echo "has-actions=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has-actions=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ "$(jq '.gaps | length' "$RUNNER_TEMP/darkfactory-quality.json")" -gt 0 ]; then
-            echo "::warning::DarkFactory detected unsupported or missing deterministic actions:"
-            jq -r '.gaps[] | "  \(.packageId) \(.kind): \(.reason // .description)"'               "$RUNNER_TEMP/darkfactory-quality.json"
-          fi
-
-  quality-run:
-    name: ${{ matrix.id }}
-    needs: detect
-    if: needs.detect.outputs.has-actions == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Bun
-        # The paper capability resolves its entrypoint with a repository script, so the typst
-        # job needs bun too even though it is not a bun job.
-        if: matrix.packageManager == 'bun' || matrix.ecosystem == 'typst'
-        uses: oven-sh/setup-bun@v2
-
+          if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
+          bun "$ROOT/apps/cli/src/bin.ts" ci matrix --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" > "$RUNNER_TEMP/df-quality.json"
+          echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
+          echo "managers=$(jq -c '[.packages[].packageManager] | unique' "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
       - name: Set up Node
         if: contains(fromJSON(steps.inventory.outputs.ecosystems), 'node')
         uses: actions/setup-node@v4
@@ -142,7 +119,7 @@ jobs:
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
-          bun "$ROOT/packages/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.darkfactory/plugins" --workers 4
+          bun "$ROOT/apps/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" --workers 4
 
   docs-check:
     name: docs-check
@@ -158,10 +135,7 @@ jobs:
         env:
           DF_CONFIG_DIR: ${{ env.DF_CONFIG_DIR }}
         run: |
-          # The one-config-per-scope candidate matrix. It is the same rule
-          # `.github/scripts/resolver.py` enforces for the runtime, and
-          # `.dev/tests/test_workflows.py::test_the_workflow_gate_and_the_resolver_agree_on_the_candidate_matrix`
-          # runs both against the same fixtures so the two cannot drift.
+          # Recognize exactly one configuration document before attempting documentation checks.
           CONFIG_FILENAMES="repo.dfconfig config.dfconfig .dfconfig"
           DEFAULT_CONFIG_DIR=".agents"
           # Lexical path normalisation, the equivalent of the resolver's `os.path.normpath`: collapse
