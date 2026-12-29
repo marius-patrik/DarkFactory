@@ -37,9 +37,7 @@ interface RouteProps {
 }
 
 export const Route: FC<RouteProps> = ({ path, component: Component, children }) => {
-	return (
-		<WouterRoute path={path}>{(params) => (Component ? <Component params={params} /> : <>{children}</>)}</WouterRoute>
-	);
+	return <WouterRoute path={path}>{(params) => (Component ? <Component params={params} /> : children)}</WouterRoute>;
 };
 
 const HomeView: FC = () => (
@@ -90,7 +88,7 @@ const RouteAnnouncer: FC = () => {
 	const [location] = useLocation();
 	return (
 		<div className="sr-only" aria-live="polite">
-			{"Navigated to " + location}
+			{`Navigated to ${location}`}
 		</div>
 	);
 };

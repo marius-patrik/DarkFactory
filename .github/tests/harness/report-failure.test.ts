@@ -104,7 +104,7 @@ describe("failure issue body", () => {
 
 describe("finding an open failure", () => {
 	test("finds by marker rather than by title", async () => {
-		const { repo } = fakeRepo([{ number: 7, body: "retitled by a human\n\n" + failureMarker(42) }]);
+		const { repo } = fakeRepo([{ number: 7, body: `retitled by a human\n\n${failureMarker(42)}` }]);
 		expect(await findOpenFailure(repo, 42)).toBe(7);
 	});
 	test("excludes pull requests from incident issue lookup and mutation", async () => {

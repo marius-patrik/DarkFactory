@@ -17,7 +17,7 @@ test("Projects REST pages cannot silently resolve to empty on unexpected respons
 
 test("pagination accepts only official GitHub user-project links", () => {
 	const expected = "https://api.github.com/users/marius-patrik/projectsV2?per_page=100&after=abc";
-	assert.equal(nextProjectsUrl("<" + expected + '>; rel="next"'), expected);
+	assert.equal(nextProjectsUrl(`<${expected}>; rel="next"`), expected);
 	assert.equal(nextProjectsUrl(null), null);
 	assert.throws(() => nextProjectsUrl('<https://example.com/redirect>; rel="next"'), /leaves the official/);
 });
@@ -25,7 +25,7 @@ test("pagination accepts only official GitHub user-project links", () => {
 test("owner Projects REST inventory pages without GraphQL and rejects duplicates", async () => {
 	let reads = 0;
 	const a = "https://api.github.com/users/marius-patrik/projectsV2?per_page=100";
-	const b = a + "&after=123";
+	const b = `${a}&after=123`;
 	const fetcher = async (url, options) => {
 		reads++;
 		assert.equal(options.headers["X-GitHub-Api-Version"], "2026-03-10");
@@ -34,7 +34,7 @@ test("owner Projects REST inventory pages without GraphQL and rejects duplicates
 		return {
 			ok: true,
 			json: async () => (reads === 1 ? [{ title: "DarkFactory", number: 4 }] : [{ title: "Global", number: 3 }]),
-			headers: { get: () => (reads === 1 ? "<" + b + '>; rel="next"' : null) },
+			headers: { get: () => (reads === 1 ? `<${b}>; rel="next"` : null) },
 		};
 	};
 	const projects = await readProjectsRest("marius-patrik", "example", fetcher);

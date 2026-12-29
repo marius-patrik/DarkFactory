@@ -59,7 +59,7 @@ test("control workflow executes the released single-runner quality plan with imm
 	assert.deepEqual(Object.keys(workflow.jobs).sort(), ["agent", "approvals", "issue-binding", "quality"]);
 	assert.equal(bridge.jobs.governed.uses, "./.github/workflows/darkfactory-control.yml");
 	assert.ok(workflow.jobs.quality.steps.every((step) => step.with?.ref !== "darkfactory"));
-	assert.equal(workflow.jobs["detect"], undefined);
+	assert.equal(workflow.jobs.detect, undefined);
 	assert.equal(workflow.jobs["execute-quality"], undefined);
 	assert.match(rendered, /\$RUNNER_TEMP\/darkfactory\/df-linux-x64/);
 });
@@ -97,7 +97,7 @@ test("receipt validates owner, SHA-256 bytes and canonical source branch", () =>
 	);
 	assert.throws(
 		() =>
-			verifyControlReceipt(files[CONTROL_RECEIPT], files[CONTROL_CONFIG] + "\n", files[CONTROL_WORKFLOW], slug, "main"),
+			verifyControlReceipt(files[CONTROL_RECEIPT], `${files[CONTROL_CONFIG]}\n`, files[CONTROL_WORKFLOW], slug, "main"),
 		/modified or missing/,
 	);
 	assert.throws(
@@ -134,7 +134,7 @@ function legacyFixture(extraPath = null, changedReceipt = false) {
 		}
 		if (method === "GET" && path.includes("/pulls?state=open")) return [];
 		if (method === "DELETE" && path.endsWith("/git/refs/heads/darkfactory")) return null;
-		throw new Error("Unexpected request: " + method + " " + path);
+		throw new Error(`Unexpected request: ${method} ${path}`);
 	}
 	return { files, api, requests };
 }
@@ -192,7 +192,7 @@ test("delete old control only after matching sealed main, with no reviews and un
 test("user customization, alternate upstream or invalid release is never silently overwritten", () => {
 	const old = renderDefaultBridge(slug);
 	assert.equal(inspectManaged(null, old, BRIDGE_MARKER).kind, "create");
-	assert.equal(inspectManaged(old + "# custom\n", old, BRIDGE_MARKER).kind, "review");
+	assert.equal(inspectManaged(`${old}# custom\n`, old, BRIDGE_MARKER).kind, "review");
 	assert.equal(inspectManaged("name: User custom\n", old, BRIDGE_MARKER).kind, "conflict");
 	assert.throws(() => verifyRelease({ ...release, sha: "main" }), /Invalid pinned release/);
 	assert.throws(() => renderControlConfig("bad", "main", release), /Invalid repository slug/);
@@ -215,7 +215,7 @@ test("legacy release cleanup refuses unowned and open refs and deletes only veri
 		if (path.endsWith("/pulls/21/files?per_page=100")) return [{ filename: "repo.dfconfig" }];
 		if (path.endsWith("/git/ref/heads/darkfactory/release-v0.288.1")) return { object: { sha: good.object.sha } };
 		if (method === "DELETE" && path.endsWith("darkfactory/release-v0.288.1")) return null;
-		throw Error("unexpected " + method + " " + path);
+		throw Error(`unexpected ${method} ${path}`);
 	}
 	const result = await retireLegacyReleaseBranches({ slug, token: "token", api });
 	assert.deepEqual(
@@ -232,7 +232,7 @@ test("a fully merged historical install branch is removable even when its merged
 	const calls = [];
 	async function api(method, path) {
 		calls.push({ method, path });
-		if (path.endsWith("/matching-refs/heads/darkfactory/")) return [{ ref: "refs/heads/" + branch, object: { sha } }];
+		if (path.endsWith("/matching-refs/heads/darkfactory/")) return [{ ref: `refs/heads/${branch}`, object: { sha } }];
 		if (path.includes("/pulls?state=all&head="))
 			return [
 				{
@@ -250,9 +250,9 @@ test("a fully merged historical install branch is removable even when its merged
 				{ filename: ".github/workflows/darkfactory.yml" },
 				{ filename: "repo.dfconfig" },
 			];
-		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha } };
-		if (method === "DELETE" && path.endsWith("/git/refs/heads/" + branch)) return null;
-		throw Error("Unexpected API " + method + " " + path);
+		if (method === "GET" && path.endsWith(`/git/ref/heads/${branch}`)) return { object: { sha } };
+		if (method === "DELETE" && path.endsWith(`/git/refs/heads/${branch}`)) return null;
+		throw Error(`Unexpected API ${method} ${path}`);
 	}
 	const result = await retireLegacyReleaseBranches({ slug, token: "test", api });
 	assert.deepEqual(
@@ -268,7 +268,7 @@ test("legacy installer ref with extra CI changes must remain if its PR did not m
 	const calls = [];
 	async function api(method, path) {
 		calls.push({ method, path });
-		if (path.endsWith("/matching-refs/heads/darkfactory/")) return [{ ref: "refs/heads/" + branch, object: { sha } }];
+		if (path.endsWith("/matching-refs/heads/darkfactory/")) return [{ ref: `refs/heads/${branch}`, object: { sha } }];
 		if (path.includes("/pulls?state=all&head="))
 			return [
 				{
@@ -282,7 +282,7 @@ test("legacy installer ref with extra CI changes must remain if its PR did not m
 			];
 		if (path.endsWith("/pulls/2/files?per_page=100"))
 			return [{ filename: ".github/workflows/ci.yml" }, { filename: "repo.dfconfig" }];
-		throw Error("Unexpected mutation " + method + " " + path);
+		throw Error(`Unexpected mutation ${method} ${path}`);
 	}
 	const result = await retireLegacyReleaseBranches({ slug, token: "test", api });
 	assert.deepEqual(
