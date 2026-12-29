@@ -76,7 +76,7 @@ export function declaredPackageApiIndex(repoRoot: string): readonly string[] {
 }
 /** Generate source-backed CLI, configuration and TS entrypoint references. */
 export function generatedReferencePages(repoRoot: string): DocsPage[] {
-	const cliPath = "packages/cli/src/cli.ts";
+	const cliPath = "apps/cli/src/cli.ts";
 	if (!existsSync(resolve(repoRoot, cliPath))) throw new Error(`Missing CLI source: ${cliPath}`);
 	const lines = cliUsageFromSource(readFileSync(resolve(repoRoot, cliPath), "utf8"));
 	const configPath = resolveDocsConfigPath(repoRoot);
@@ -90,7 +90,7 @@ export function generatedReferencePages(repoRoot: string): DocsPage[] {
 			title: "CLI command reference",
 			source: cliPath,
 			markdown:
-				"# CLI command reference\n\nGenerated from `packages/cli/src/cli.ts::usage()`. Confirm actual installed help.\n\n```text\n" +
+				"# CLI command reference\n\nGenerated from `apps/cli/src/cli.ts::usage()`. Confirm actual installed help.\n\n```text\n" +
 				lines.join("\n") +
 				"\n```\n",
 		},
