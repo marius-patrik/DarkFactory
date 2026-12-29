@@ -23,7 +23,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Verify frontend source integrity and tests
         run: |
-          bun test ./.github/tests/web/*.test.ts ./.github/tests/web/*.test.tsx
+          bun test ./apps/web/test/*.test.ts ./apps/web/test/*.test.tsx
           bun run typecheck
           bun run format:check
           bun run lint
@@ -31,17 +31,17 @@ jobs:
         env:
           DF_WEB_BASE_PATH: ${{ vars.DF_PAGES_BASE_PATH || '/DarkFactory/' }}
           DF_WEB_REPOSITORY: ${{ github.repository }}
-        run: bun packages/web/scripts/build.ts packages/web/dist
+        run: bun apps/web/scripts/build.ts apps/web/dist
       - name: Verify manifest against checked out source
         shell: bash
         run: |
           set -euo pipefail
           bun -e '
-            const m = await Bun.file("packages/web/dist/darkfactory-web-manifest.json").json();
+            const m = await Bun.file("apps/web/dist/darkfactory-web-manifest.json").json();
             if(m.sourceSha!==process.env.GITHUB_SHA || m.kind!=="darkfactory-operator" ||
                m.routeMode!=="hash" || m.assets.length<3) process.exit(1);
             for(const a of m.assets){
-              const buf=await Bun.file("packages/web/dist/"+a.path).arrayBuffer();
+              const buf=await Bun.file("apps/web/dist/"+a.path).arrayBuffer();
               const hex=Buffer.from(await crypto.subtle.digest("SHA-256",buf)).toString("hex");
               if(hex!==a.sha256) process.exit(1);
             }'
@@ -49,6 +49,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: darkfactory-web-candidate
-          path: packages/web/dist
+          path: apps/web/dist
           if-no-files-found: error
           retention-days: 7

@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { qualityMatrix, resolveRepositoryActions } from "../../../packages/capability/src/actions.ts";
 import { detectRepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
-import codeCapability from "../../../.darkfactory/plugins/code/capability.ts";
-import mathCapability from "../../../.darkfactory/plugins/math/capability.ts";
-import paperCapability from "../../../.darkfactory/plugins/paper/capability.ts";
+import codeCapability from "../../../.agents/plugins/code/capability.ts";
+import mathCapability from "../../../.agents/plugins/math/capability.ts";
+import paperCapability from "../../../.agents/plugins/paper/capability.ts";
 
 const roots: string[] = [];
 
@@ -188,8 +188,8 @@ test("consumer discovery excludes packaged Codex extension runtimes while retain
 		);
 		await mkdir(join(root, ".codex-plugin", "source"), { recursive: true });
 		await writeFile(join(root, ".codex-plugin", "source", "package.json"), JSON.stringify({ name: "plugin-source" }));
-		await mkdir(join(root, "packages", "cli"), { recursive: true });
-		await writeFile(join(root, "packages", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
+		await mkdir(join(root, "apps", "cli"), { recursive: true });
+		await writeFile(join(root, "apps", "cli", "package.json"), JSON.stringify({ name: "app-cli" }));
 
 		const evidence = await detectRepositoryEvidence(root);
 		expect(evidence.packages.map((entry) => entry.path)).toEqual([".", ".codex-plugin/source", "packages/cli"]);
