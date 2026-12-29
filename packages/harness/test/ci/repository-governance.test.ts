@@ -624,7 +624,7 @@ describe("documentation publishing", () => {
 			expect(existsSync(join(repoRoot, legacy))).toBe(false);
 		}
 		for (const legacy of ["repo.df", "config.df", "repo.dfconfig", "config.dfconfig", ".dfconfig"]) {
-			expect(existsSync(join(repoRoot, ".darkfactory", legacy))).toBe(false);
+			expect(existsSync(join(repoRoot, ".agents", legacy))).toBe(false);
 		}
 		expect(existsSync(join(repoRoot, "packages", "docs", "src", "content.ts"))).toBe(true);
 		expect(existsSync(join(repoRoot, "apps", "web", "src", "docs.ts"))).toBe(true);

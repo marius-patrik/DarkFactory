@@ -12,7 +12,7 @@ describe("dispatch", () => {
 		delete process.env.GITHUB_TOKEN;
 		tmpDir = await mkdtemp();
 		await mkdir(join(tmpDir, runsDir), { recursive: true });
-		await mkdir(join(tmpDir, ".agents"), { recursive: true });
+		await mkdir(join(tmpDir, ".darkfactory"), { recursive: true });
 		// Create graph fixture
 		await writeFile(
 			join(tmpDir, ".agents", "workflow.json"),
@@ -131,7 +131,7 @@ describe("dispatch", () => {
 					"--event",
 					eventPath,
 					"--graph",
-					join(tmpDir!, ".darkfactory", "workflow.json"),
+					join(tmpDir!, ".agents", "workflow.json"),
 					"--runs",
 					join(tmpDir!, runsDir),
 				],
