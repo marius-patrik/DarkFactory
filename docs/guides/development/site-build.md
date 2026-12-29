@@ -10,7 +10,7 @@ The operator application is the root route at the selected Pages base path. Gene
 
 ## Commands
 
-`bun scripts/build-docs.ts --check` validates the headless content graph without a frontend. `bun scripts/build-docs.ts --docs-only --out site-docs-preview` creates an **unpublishable** docs-only preview. `bun scripts/build-docs.ts --web-dist apps/web/dist --base-path /DarkFactory/ --out site` is the **target** unified packaging call, but must fail with the currently delivered DF-03 format (see below). The current build is not a working integrated frontend.
+`bun .dev/scripts/build-docs.ts --check` validates the headless content graph without a frontend. `bun .dev/scripts/build-docs.ts --docs-only --out site-docs-preview` creates an **unpublishable** docs-only preview. `bun .dev/scripts/build-docs.ts --web-dist apps/web/dist --base-path /DarkFactory/ --out site` is the **target** unified packaging call, but must fail with the currently delivered DF-03 format (see below). The current build is not a working integrated frontend.
 
 ## Output
 
@@ -22,7 +22,7 @@ GitHub Pages serves `404.html` for unknown history routes with HTTP **404**, not
 
 ## Clean extraction verification
 
-After packaging, create an archive containing the site directory, extract it into an empty folder and run `bun scripts/build-docs.ts --verify-artifact /path/to/extracted --base-path /DarkFactory/`. This command verifies manifest schema and source/version, exact file inventory, mandatory documentation routes, SHA-256 of each file and credential signatures without needing application source. In CI the `GITHUB_SHA` must match the manifest. Do not regard a successful staged-folder build as equivalent to clean-extraction verification.
+After packaging, create an archive containing the site directory, extract it into an empty folder and run `bun .dev/scripts/build-docs.ts --verify-artifact /path/to/extracted --base-path /DarkFactory/`. This command verifies manifest schema and source/version, exact file inventory, mandatory documentation routes, SHA-256 of each file and credential signatures without needing application source. In CI the `GITHUB_SHA` must match the manifest. Do not regard a successful staged-folder build as equivalent to clean-extraction verification.
 
 ## Publication
 

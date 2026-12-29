@@ -38,7 +38,7 @@ bun run typecheck
 
 Expected documentation result: `bun run docs` invokes strict validation without publishing, and prints a page/navigation count when successful. `graph validate` reports graph version/node/edge count. A missing Bun executable, frozen lockfile mismatch, type error or missing declared document must produce a nonzero exit and block acceptance. These are the exact commands to **execute**, not a claim that they passed on this branch.
 
-For a read-only preview, run `bun scripts/build-docs.ts --docs-only --out site-docs-preview` from the repo root and inspect its `index.html`. This output has no verified unified-site manifest and must not be uploaded to Pages. A missing Web manifest is intentionally fatal to a normal package build.
+For a read-only preview, run `bun .dev/scripts/build-docs.ts --docs-only --out site-docs-preview` from the repo root and inspect its `index.html`. This output has no verified unified-site manifest and must not be uploaded to Pages. A missing Web manifest is intentionally fatal to a normal package build.
 
 ## Release installation and update acceptance
 
