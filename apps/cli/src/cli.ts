@@ -1067,9 +1067,7 @@ export function redactToolInput(value: unknown, key?: string): unknown {
 
 function renderEvent(event: HarnessEvent, json: boolean): void {
 	if (json) {
-		console.log(
-			JSON.stringify(redactToolInput(event)),
-		);
+		console.log(JSON.stringify(redactToolInput(event)));
 		return;
 	}
 	if (event.type === "text_delta") process.stdout.write(event.delta);
@@ -1784,7 +1782,9 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
 		case "quota":
 			return quotaCommand(registry, store, ledger, config, args.slice(1));
 		case "tui":
-			return runOperatorTui(args.slice(1), async () => operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)));
+			return runOperatorTui(args.slice(1), async () =>
+				operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)),
+			);
 		case "route":
 			return routeCommand(registry, store, config, args.slice(1));
 		case "account":
@@ -1854,7 +1854,9 @@ if (import.meta.main) {
 					type: "error",
 					message,
 					exitCode,
-					...(error instanceof ChainExhaustedError ? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) } : {}),
+					...(error instanceof ChainExhaustedError
+						? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) }
+						: {}),
 					...(error instanceof RunTimeoutError
 						? {
 								kind: "timeout",
