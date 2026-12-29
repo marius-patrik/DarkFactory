@@ -73,7 +73,7 @@ export async function executeQualityPlan(
 	function safeDirectory(path: string): string {
 		const full = resolve(root, path);
 		const rel = relative(root, full);
-		if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) {
+		if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
 			throw new Error(`Quality path escapes repository: ${path}`);
 		}
 		// Lexical containment alone is insufficient: a package directory may be a
@@ -82,7 +82,7 @@ export async function executeQualityPlan(
 			const actual = realpathSync(full);
 			const actualRoot = realpathSync(root);
 			const actualRel = relative(actualRoot, actual);
-			if (actualRel === ".." || actualRel.startsWith(".." + sep) || isAbsolute(actualRel))
+			if (actualRel === ".." || actualRel.startsWith(`..${sep}`) || isAbsolute(actualRel))
 				throw new Error(`Quality path escapes repository through symlink: ${path}`);
 		}
 		return full;
@@ -139,11 +139,11 @@ export async function executeQualityPlan(
 	const unavailableVersions = new Map<string, string>();
 	const pythonTemp = versions.length > 0 ? await mkdtemp(join(tmpdir(), "df-python-quality-")) : null;
 	function quoted(value: string): string {
-		return "'" + value.replaceAll("'", "'\\''") + "'";
+		return `'${value.replaceAll("'", "'\\''")}'`;
 	}
 	try {
 		for (const version of versions) {
-			const home = join(pythonTemp!, "python-" + version);
+			const home = join(pythonTemp!, `python-${version}`);
 			const executable = join(
 				home,
 				process.platform === "win32" ? "Scripts" : "bin",

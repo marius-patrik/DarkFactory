@@ -105,7 +105,7 @@ export async function installWorkflows(repoDir = process.cwd(), options: Install
 		const conflicts = nativeConfigs.filter((item) => item.state !== "in_sync");
 		if (conflicts.length > 0)
 			throw new Error(
-				"Cannot overwrite user-owned native configuration: " + conflicts.map((item) => item.file).join(", "),
+				`Cannot overwrite user-owned native configuration: ${conflicts.map((item) => item.file).join(", ")}`,
 			);
 	}
 	const force = options.force === true;
@@ -162,7 +162,7 @@ export async function updateWorkflows(repoDir = process.cwd(), options: UpdateOp
 		const conflicts = nativeConfigs.filter((item) => item.state !== "in_sync");
 		if (conflicts.length > 0)
 			throw new Error(
-				"Cannot overwrite user-owned native configuration: " + conflicts.map((item) => item.file).join(", "),
+				`Cannot overwrite user-owned native configuration: ${conflicts.map((item) => item.file).join(", ")}`,
 			);
 	}
 	const force = options.force === true;

@@ -41,11 +41,11 @@ export function buildNotes(messages: Iterable<string>, version: string, previous
 		const header = (message.split("\n")[0] ?? "").trim();
 		const match = COMMIT.exec(header);
 		if (!match?.groups) continue;
-		const scope = match.groups["scope"] ?? "";
-		const subject = (match.groups["subject"] ?? "").trim();
+		const scope = match.groups.scope ?? "";
+		const subject = (match.groups.subject ?? "").trim();
 		const entry = scope ? `**${scope}**: ${subject}` : subject;
-		if (match.groups["bang"] || BREAKING_TRAILER.test(message)) breaking.push(entry);
-		grouped.get(match.groups["type"] ?? "")?.push(entry);
+		if (match.groups.bang || BREAKING_TRAILER.test(message)) breaking.push(entry);
+		grouped.get(match.groups.type ?? "")?.push(entry);
 	}
 
 	const lines: string[] = [];

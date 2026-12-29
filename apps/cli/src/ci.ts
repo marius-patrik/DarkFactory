@@ -34,7 +34,7 @@ function hasFlag(args: string[], ...names: string[]): boolean {
 }
 
 function nativeConfigDriftMessage(drift: readonly NativeConfigStatus[]): string {
-	return "Native tool config drift: " + drift.map((item) => `${item.file} (${item.state})`).join(", ");
+	return `Native tool config drift: ${drift.map((item) => `${item.file} (${item.state})`).join(", ")}`;
 }
 
 function resolveRepoClient(_repoPath: string, explicitRepo?: GitHubRepository): GitHubRepository | undefined {
