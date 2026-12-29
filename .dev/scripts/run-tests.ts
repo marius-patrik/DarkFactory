@@ -9,7 +9,7 @@ function collect(directory: string): void {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory()) collect(path);
 		else if (entry.isFile() && /(?:\.test|\.spec|_test|_spec)\.(?:js|jsx|ts|tsx|mjs|cjs)$/u.test(entry.name))
-			files.push("./" + relative(root, path).replaceAll("\\", "/"));
+			files.push(`./${relative(root, path).replaceAll("\\", "/")}`);
 	}
 }
 for (const area of ["packages", "apps", ".dev"]) {

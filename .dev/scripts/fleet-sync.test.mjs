@@ -58,12 +58,12 @@ test("migrates untouched v1 workflows but refuses customized legacy workflows", 
 	const migrated = inspectWorkflow(prior, next);
 	assert.equal(migrated.kind, "update");
 	assert.equal(migrated.content, renderWorkflow(next));
-	assert.equal(inspectWorkflow(prior + "# user-owned edit\\n", next).kind, "conflict");
+	assert.equal(inspectWorkflow(`${prior}# user-owned edit\\n`, next).kind, "conflict");
 });
 
 test("unmanaged or customized project workflow is never overwritten", () => {
 	assert.equal(inspectWorkflow("name: My custom setup\n", next).kind, "conflict");
-	assert.equal(inspectWorkflow(renderWorkflow(old) + "# my change\n", next).kind, "conflict");
+	assert.equal(inspectWorkflow(`${renderWorkflow(old)}# my change\n`, next).kind, "conflict");
 	assert.equal(inspectWorkflow(renderWorkflow(old).replace("ci matrix", "ci quality"), next).kind, "conflict");
 });
 test("config is created only when missing; arbitrary user fields are preserved", () => {
@@ -274,9 +274,9 @@ test("merged installation proposal is safely retired only with exact unchanged S
 				},
 			];
 		}
-		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha } };
-		if (method === "DELETE" && path.endsWith("/git/refs/heads/" + branch)) return null;
-		throw Error("unexpected " + method + " " + path);
+		if (method === "GET" && path.endsWith(`/git/ref/heads/${branch}`)) return { object: { sha } };
+		if (method === "DELETE" && path.endsWith(`/git/refs/heads/${branch}`)) return null;
+		throw Error(`unexpected ${method} ${path}`);
 	}
 	const outcome = await retireMergedProposalRef({
 		api,
@@ -305,7 +305,7 @@ test("closed-unmerged installer review cannot be silently deleted", async () => 
 				},
 			];
 		}
-		if (path.endsWith("/git/ref/heads/" + branch)) return { object: { sha } };
+		if (path.endsWith(`/git/ref/heads/${branch}`)) return { object: { sha } };
 		throw Error("unapproved mutation");
 	}
 	const outcome = await retireMergedProposalRef({
@@ -340,16 +340,16 @@ test("repin the only verified installer review from latest default branch withou
 				{ filename: CONTROL_CONFIG },
 				{ filename: CONTROL_WORKFLOW },
 			];
-		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha: oldSHA } };
-		if (method === "GET" && path.endsWith("/contents/repo.dfconfig?ref=" + encodeURIComponent(branch)))
+		if (method === "GET" && path.endsWith(`/git/ref/heads/${branch}`)) return { object: { sha: oldSHA } };
+		if (method === "GET" && path.endsWith(`/contents/repo.dfconfig?ref=${encodeURIComponent(branch)}`))
 			return { type: "file", encoding: "base64", content: Buffer.from("old").toString("base64") };
 		if (method === "GET" && path.endsWith("/git/ref/heads/main")) return { object: { sha: mainSHA } };
-		if (method === "GET" && path.endsWith("/git/commits/" + oldSHA)) return { parents: [{ sha: "z".repeat(40) }] };
-		if (method === "GET" && path.endsWith("/git/commits/" + mainSHA)) return { tree: { sha: "c".repeat(40) } };
+		if (method === "GET" && path.endsWith(`/git/commits/${oldSHA}`)) return { parents: [{ sha: "z".repeat(40) }] };
+		if (method === "GET" && path.endsWith(`/git/commits/${mainSHA}`)) return { tree: { sha: "c".repeat(40) } };
 		if (method === "POST" && path.endsWith("/git/trees")) return { sha: "d".repeat(40) };
 		if (method === "POST" && path.endsWith("/git/commits")) return { sha: "e".repeat(40) };
-		if (method === "PATCH" && path.endsWith("/git/refs/heads/" + branch)) return {};
-		throw Error("Unexpected API " + method + " " + path);
+		if (method === "PATCH" && path.endsWith(`/git/refs/heads/${branch}`)) return {};
+		throw Error(`Unexpected API ${method} ${path}`);
 	}
 	const result = await refreshPendingInstallation({
 		slug,
