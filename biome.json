@@ -42,30 +42,6 @@
           }
         }
       }
-    },
-    {
-      "includes": ["**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useTemplate": "off",
-            "noNonNullAssertion": "off",
-            "useImportType": "off"
-          },
-          "suspicious": {
-            "noTemplateCurlyInString": "off",
-            "noExplicitAny": "off"
-          },
-          "complexity": {
-            "useOptionalChain": "off",
-            "noUselessFragments": "off",
-            "useLiteralKeys": "off"
-          },
-          "correctness": {
-            "noUnusedFunctionParameters": "off"
-          }
-        }
-      }
     }
   ]
 }
