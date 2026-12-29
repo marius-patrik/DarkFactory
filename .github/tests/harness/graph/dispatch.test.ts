@@ -41,7 +41,7 @@ describe("dispatch", () => {
 
 	async function runDispatch(args: string[]) {
 		const { dispatch } = await import("../../../../packages/harness/src/graph/dispatch.ts");
-		await dispatch(args);
+		await dispatch(args, { checkStateSource: { checkStates: async () => new Map([["lint", "success" as const]]) } });
 	}
 
 	async function mkdtemp(): Promise<string> {
