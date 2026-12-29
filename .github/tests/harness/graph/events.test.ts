@@ -144,7 +144,7 @@ describe("translateGitHubEvent", () => {
 	test("check_suite completed failure -> failed", () => {
 		const payload = {
 			action: "completed",
-			check_suite: { conclusion: "failure", head_sha: "abc", pull_requests: [{ number: 3 }] },
+			check_suite: { conclusion: "failure", head_sha: "c".repeat(40), pull_requests: [{ number: 3 }] },
 		};
 		expect(translateGitHubEvent("check_suite", payload)).toEqual({
 			kind: "event",
@@ -177,18 +177,18 @@ describe("translateGitHubEvent", () => {
 		expect(
 			translateGitHubEvent("check_suite", {
 				action: "completed",
-				check_suite: { head_sha: "abc", pull_requests: [{ number: 3 }] },
+				check_suite: { head_sha: "c".repeat(40), pull_requests: [{ number: 3 }] },
 			}),
 		).toMatchObject({ kind: "skip", reason: "check suite lacks immutable commit evidence" });
 	});
 
 	test("check_suite with no pull requests is skipped", () => {
-		const payload = { action: "completed", check_suite: { conclusion: "success", head_sha: "abc", pull_requests: [] } };
+		const payload = { action: "completed", check_suite: { conclusion: "success", head_sha: "c".repeat(40), pull_requests: [] } };
 		expect(translateGitHubEvent("check_suite", payload)).toEqual(skip("check_suite has no pull requests"));
 	});
 
 	test("check_suite with non-completed action is skipped", () => {
-		const payload = { action: "requested", check_suite: { head_sha: "abc", pull_requests: [{ number: 1 }] } };
+		const payload = { action: "requested", check_suite: { head_sha: "c".repeat(40), pull_requests: [{ number: 1 }] } };
 		expect(translateGitHubEvent("check_suite", payload)).toEqual(skip("check_suite.requested is not a graph event"));
 	});
 
