@@ -1,3 +1,4 @@
+import { runVerify, type VerifyResult } from "../workspace/runVerify.ts";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
