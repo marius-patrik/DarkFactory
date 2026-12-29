@@ -44,7 +44,7 @@ export function encryptVault(vault: Vault, keyBase64: string): EncryptedVaultEnv
 /** Decrypts and validates a vault envelope. */
 export function decryptVault(envelope: EncryptedVaultEnvelope, keyBase64: string): Vault {
 	if (!isValidVaultKey(keyBase64)) throw new Error("Invalid vault key format");
-	if (!envelope || envelope.version !== 1 || envelope.algorithm !== ALGORITHM) {
+	if (envelope?.version !== 1 || envelope.algorithm !== ALGORITHM) {
 		throw new Error("Unsupported or invalid encrypted vault envelope");
 	}
 

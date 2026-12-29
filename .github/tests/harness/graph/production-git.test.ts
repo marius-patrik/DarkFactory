@@ -170,9 +170,9 @@ describe("canonical graph real git composition", () => {
 		git(f.repo, "add", "file.txt");
 		git(f.repo, "commit", "-m", "incompatible base");
 		git(f.repo, "push", "origin", "main");
-		const conflicted = await effects.updateBranch!({ branch, base: "main", runId: "conflict-test" }).execute(
-			"2".repeat(64),
-		);
+		const conflicted = await effects
+			.updateBranch?.({ branch, base: "main", runId: "conflict-test" })
+			.execute("2".repeat(64));
 		expect(conflicted.value.status).toBe("conflict");
 		if (conflicted.value.status !== "conflict") throw new Error("Expected real Git conflict");
 		expect(conflicted.value.conflictedFiles).toContain("file.txt");

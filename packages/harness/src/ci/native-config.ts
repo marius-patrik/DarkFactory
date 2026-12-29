@@ -15,7 +15,7 @@ const MARKER =
 	/^# darkfactory-native-sha256: ([0-9a-f]{64})\n# Generated from repo.dfconfig; do not edit directly\.\n/u;
 
 function object(value: unknown, label: string): JsonObject {
-	if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(label + " must be a JSON object");
+	if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a JSON object`);
 	return value as JsonObject;
 }
 
@@ -27,10 +27,10 @@ function scalar(value: unknown): string {
 	if (typeof value === "string") return JSON.stringify(value);
 	if (typeof value === "boolean") return String(value);
 	if (typeof value === "number" && Number.isFinite(value)) return String(value);
-	if (Array.isArray(value)) return "[" + value.map(scalar).join(", ") + "]";
+	if (Array.isArray(value)) return `[${value.map(scalar).join(", ")}]`;
 	if (value && typeof value === "object") {
-		const fields = Object.entries(value as JsonObject).map(([k, v]) => key(k) + " = " + scalar(v));
-		return "{ " + fields.join(", ") + " }";
+		const fields = Object.entries(value as JsonObject).map(([k, v]) => `${key(k)} = ${scalar(v)}`);
+		return `{ ${fields.join(", ")} }`;
 	}
 	throw new Error("Unsupported TOML value: null, nonfinite number or undefined");
 }
@@ -45,15 +45,15 @@ export function renderPyproject(value: unknown): string {
 		const nested = entries.filter(([, v]) => v !== null && typeof v === "object" && !Array.isArray(v));
 		if (path.length) {
 			if (lines.length > 0) lines.push("");
-			lines.push("[" + path.map(key).join(".") + "]");
+			lines.push(`[${path.map(key).join(".")}]`);
 		} else if (direct.length) {
 			throw new Error("pyproject root must contain named TOML tables");
 		}
-		for (const [k, v] of direct) lines.push(key(k) + " = " + scalar(v));
+		for (const [k, v] of direct) lines.push(`${key(k)} = ${scalar(v)}`);
 		for (const [k, v] of nested) renderTable([...path, k], object(v, k));
 	}
 	renderTable([], tables);
-	return lines.join("\n") + "\n";
+	return `${lines.join("\n")}\n`;
 }
 
 /** YAML 1.2 is a superset of JSON; emitting strict JSON avoids ambiguous YAML scalar coercions. */
@@ -67,17 +67,15 @@ function renderDocumentationYaml(value: unknown, site: unknown, owner: "native_p
 		throw new Error(`docs.site.name is required when docs.${owner} is declared`);
 	if (metadata.description !== undefined && typeof metadata.description !== "string")
 		throw new Error("docs.site.description must be a string");
-	return (
-		JSON.stringify(
-			{
-				site_name: metadata.name,
-				...(metadata.description !== undefined ? { site_description: metadata.description } : {}),
-				...config,
-			},
-			null,
-			2,
-		) + "\n"
-	);
+	return `${JSON.stringify(
+		{
+			site_name: metadata.name,
+			...(metadata.description !== undefined ? { site_description: metadata.description } : {}),
+			...config,
+		},
+		null,
+		2,
+	)}\n`;
 }
 
 /** Render the supported ProperDocs-native settings without duplicating site identity. */
@@ -92,7 +90,7 @@ export function renderMkdocs(value: unknown, site: unknown): string {
 
 function sealed(body: string): string {
 	const sha = createHash("sha256").update(body).digest("hex");
-	return "# darkfactory-native-sha256: " + sha + "\n# Generated from repo.dfconfig; do not edit directly.\n" + body;
+	return `# darkfactory-native-sha256: ${sha}\n# Generated from repo.dfconfig; do not edit directly.\n${body}`;
 }
 
 /** No declaration means no ownership: native tool files stay entirely user-managed. */

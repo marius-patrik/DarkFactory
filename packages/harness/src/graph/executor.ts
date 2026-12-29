@@ -397,7 +397,7 @@ async function runGraphUnlocked(
 	const finishIngress = async () => {
 		delete state.recovery_event;
 		delete state.active_event_id;
-		if (ingressId && !state.processed_event_ids!.includes(ingressId)) state.processed_event_ids!.push(ingressId);
+		if (ingressId && !state.processed_event_ids?.includes(ingressId)) state.processed_event_ids?.push(ingressId);
 		await save();
 		return state;
 	};
