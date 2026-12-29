@@ -26,13 +26,13 @@ jobs:
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile
       - name: Cross-process crashes and torn journals
-        run: bun test --timeout 30000 ./.github/tests/acceptance/process-faults.test.ts
+        run: bun test --timeout 30000 ./packages/acceptance/test/process-faults.test.ts
       - name: Supply-chain candidate traversal, SHA, secrets and symlinks
         if: success() || failure()
-        run: bun test --timeout 30000 ./.github/tests/acceptance/artifact-integrity.test.ts
+        run: bun test --timeout 30000 ./packages/acceptance/test/artifact-integrity.test.ts
       - name: Adversarial OAuth, review, checks and webhook semantics
         if: success() || failure()
-        run: bun test --timeout 30000 ./.github/tests/acceptance/security-boundaries.test.ts
+        run: bun test --timeout 30000 ./packages/acceptance/test/security-boundaries.test.ts
 
   quality:
     name: Exact-head full repository checks
