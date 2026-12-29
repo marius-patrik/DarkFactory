@@ -3,15 +3,15 @@ import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { emitKeypressEvents } from "node:readline";
 import { stdin, stdout } from "node:process";
-import { assertMergeAuthorization } from "../../harness/src/graph/approval-evidence.ts";
-import { bundledGraphPath } from "../../harness/src/graph/assets.ts";
-import { validateGraph } from "../../harness/src/graph/validator.ts";
-import { GitHubClient } from "../../github/src/client.ts";
-import { GitHubRepository } from "../../github/src/repository.ts";
-import { reviewApprovalFresh } from "../../harness/src/graph/review-loop.ts";
-import { redactErrorMessage } from "../../harness/src/redaction.ts";
-import type { RunState } from "../../protocol/src/workflow.ts";
-import type { OperatorQuotaSnapshot } from "../../protocol/src/quota.ts";
+import { assertMergeAuthorization } from "../../../packages/harness/src/graph/approval-evidence.ts";
+import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
+import { validateGraph } from "../../../packages/harness/src/graph/validator.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
+import { reviewApprovalFresh } from "../../../packages/harness/src/graph/review-loop.ts";
+import { redactErrorMessage } from "../../../packages/harness/src/redaction.ts";
+import type { RunState } from "../../../packages/protocol/src/workflow.ts";
+import type { OperatorQuotaSnapshot } from "../../../packages/protocol/src/quota.ts";
 
 /** An operator command cannot silently succeed without an authoritative backend. */
 export class OperatorCliError extends Error {
