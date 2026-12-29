@@ -40,10 +40,10 @@ jobs:
             echo "::error::Production promotion requires an approved SemVer release tag"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - name: Install exact workspace
         run: bun install --frozen-lockfile
       - name: Validate trusted DF-03 producing workflow run
@@ -64,7 +64,7 @@ jobs:
               .run_attempt >= 1
             '
       - name: Download DF-03 frontend handoff
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: darkfactory-web-candidate
           run-id: ${{ inputs.web_build_run_id }}
@@ -102,7 +102,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/unified-site.tgz" -C "$RUNNER_TEMP/unified-site-extracted"
           bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/unified-site-extracted"
       - name: Preserve candidate for source and independent release review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: darkfactory-unified-site-candidate
           path: site
@@ -123,15 +123,15 @@ jobs:
       id-token: write
     steps:
       - name: Obtain precisely verified candidate from this run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: darkfactory-unified-site-candidate
           path: site
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload immutable Pages candidate
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
       - name: Publish after environment approval
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
