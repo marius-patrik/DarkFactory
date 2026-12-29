@@ -42,8 +42,8 @@
     "zod": "4.6.6"
   },
   "overrides": {
-		"cross-spawn": "^7.1.1",
-		"ws": "^8.23.0",
+    "cross-spawn": "^7.1.1",
+    "ws": "^8.23.0",
     "undici": "8.12.2",
     "markdown-it": "14.3.3"
   }
