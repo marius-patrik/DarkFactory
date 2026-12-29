@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { renderDocsSite } from "../../../apps/web/src/docs.ts";
 import {
 	compileDocsContentGraph,
 	compileDocsContentGraphWithApi,
@@ -9,7 +10,6 @@ import {
 	parseDocsConfig,
 	resolveDocsConfigPath,
 } from "../../../packages/docs/src/index.ts";
-import { renderDocsSite } from "../../../apps/web/src/docs.ts";
 
 const roots: string[] = [];
 
@@ -19,7 +19,7 @@ async function fixture(withApi = false): Promise<string> {
 	await mkdir(join(root, ".agents", "plugins", "df-rules", "skills", "001-test"), { recursive: true });
 	await mkdir(join(root, ".agents"), { recursive: true });
 	await mkdir(join(root, ".github", "workflows"), { recursive: true });
-	const config: any = { version: 1, site: { name: "Fixture", description: "Fixture docs" }, home: ".agents/PRD.md" };
+	const config: any = { version: 1, site: { name: "Fixture", description: "Fixture docs" }, home: "README.md" };
 	if (withApi) {
 		config.api = { typescript: { name: "Fixture API", entryPoints: ["api.ts"], tsconfig: "tsconfig.json" } };
 		await writeFile(
@@ -35,7 +35,7 @@ async function fixture(withApi = false): Promise<string> {
 		);
 	}
 	// The root README is the canonical product document, not a projection of another file.
-	await writeFile(join(root, ".agents/PRD.md"), "# Home\n\nSee the sections below.\n");
+	await writeFile(join(root, "README.md"), "# Home\n\nSee the sections below.\n");
 	await writeFile(join(root, "repo.dfconfig"), JSON.stringify({ repo: {}, docs: config }));
 	await writeFile(join(root, "PLAN.md"), "# Plan\n");
 	await writeFile(
@@ -47,6 +47,7 @@ async function fixture(withApi = false): Promise<string> {
 		join(root, ".agents", "ADRs.md"),
 		"# Architecture decision records\n\n## ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n### Decision\n\nFixture decision.\n\n### Consequences\n\nFixture consequence.\n",
 	);
+	await symlink(join(".agents", "ADRs.md"), join(root, "ADRs.md"));
 	await writeFile(
 		join(root, ".github", "workflows", "ci.yml"),
 		"name: CI\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
@@ -62,12 +63,12 @@ describe("@darkfactory/docs", () => {
 	test("parses the combined docs block including TypeScript API ownership", () => {
 		expect(
 			parseDocsConfig(
-				'{"version":1,"site":{"name":"Docs"},"home":".agents/PRD.md","api":{"typescript":{"entryPoints":["src/index.ts"],"tsconfig":"tsconfig.json"}}}',
+				'{"version":1,"site":{"name":"Docs"},"home":"README.md","api":{"typescript":{"entryPoints":["src/index.ts"],"tsconfig":"tsconfig.json"}}}',
 			),
 		).toEqual({
 			version: 1,
 			site: { name: "Docs" },
-			home: ".agents/PRD.md",
+			home: "README.md",
 			api: { typescript: { entryPoints: ["src/index.ts"], tsconfig: "tsconfig.json" } },
 		});
 	});
@@ -89,8 +90,8 @@ describe("@darkfactory/docs", () => {
 		const graph = compileDocsContentGraph(root, loadDocsConfig(root));
 		expect(graph.pages.map((page) => page.id)).toEqual([
 			"home",
-			"darkfactory-plugins-df-rules-skills-001-test",
-			"darkfactory-adrs-md-adr-0001-test",
+			"agents-plugins-df-rules-skills-001-test",
+			"agents-adrs-md-adr-0001-test",
 			"architecture-decisions",
 		]);
 		expect(graph.pages.find((page) => page.id === "architecture-decisions")?.markdown).toContain("ADR-0001");
