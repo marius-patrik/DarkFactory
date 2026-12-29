@@ -101,6 +101,19 @@ const NOT_CALLABLE = [
 	// Branch acceptance/verification workflows run in this repository only.
 	"acceptance-df14.yml",
 	// The Nix container verification matrix tests producer source and is not a consumer workflow.
+	"df-convergence-acceptance.yml",
+	"df09-acceptance.yml",
+	"df10-acceptance.yml",
+	"df10-df19-combined-acceptance.yml",
+	"df11-acceptance.yml",
+	"df15-df16-combined-acceptance.yml",
+	"df15-integration-acceptance.yml",
+	"df16-verification.yml",
+	"df17-source-free-candidate.yml",
+	"df19-verification.yml",
+	"df21-df22-df23-convergence.yml",
+	"df21-verification.yml",
+	"df23-auth-security.yml",
 ];
 
 /** Workflows that write to GitHub on the pipeline's behalf and must therefore authenticate as the App. */
