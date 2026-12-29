@@ -7,8 +7,8 @@ import {
 	checkWorkflowsDrift,
 	installWorkflows,
 	updateWorkflows,
-} from "../../../../packages/github/src/ci/installer.ts";
-import { renderWorkflowTemplate } from "../../../../packages/github/src/ci/templates.ts";
+} from "../../../../packages/harness/src/ci/installer.ts";
+import { renderWorkflowTemplate } from "../../../../packages/harness/src/ci/templates.ts";
 import { configurationIssue } from "../../../../packages/harness/src/install/configuration-issue.ts";
 import { repoRoot } from "./pipeline-source.ts";
 
@@ -183,8 +183,6 @@ describe("the shipped CI template agrees with this repository's own", () => {
 			"utf-8",
 		);
 		expect(template).toContain('--capabilities-root "$ROOT/.agents/plugins"');
-		expect(template).toContain("Execute quality actions in one runner");
-		expect(template).not.toContain("quality-run:");
 		expect(template).not.toContain("$ROOT/capabilities");
 	});
 

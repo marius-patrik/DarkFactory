@@ -19,14 +19,14 @@ describe("standalone packaging", () => {
 	});
 
 	test("compiles the worker under the exact path used by pi at runtime", async () => {
-		// Bun compiled workers must use the same entrypoint specifier in the build and the
-		// Worker constructor. Real packaged execution is verified across all target platforms.
-		const build = await readFile(new URL("../scripts/build.ts", import.meta.url), "utf8");
+		// Bun's compiled worker identity must match the constructor's exact specifier.
+		// The CLI entry forwards to the harness implementation without duplicating it.
+		const build = await readFile(new URL("../../../packages/harness/scripts/build.ts", import.meta.url), "utf8");
 		const cli = await readFile(new URL("../../../apps/cli/src/cli.ts", import.meta.url), "utf8");
 		const entry = await readFile(new URL("../../../apps/cli/src/image-resize-worker.ts", import.meta.url), "utf8");
 		expect(build).toContain("./apps/cli/src/image-resize-worker.ts");
 		expect(cli).toContain('new Worker(new URL("./image-resize-worker.ts", import.meta.url))');
-		expect(entry).toContain('import "../../harness/src/image-resize-worker.ts"');
+		expect(entry).toContain('import "../../../packages/harness/src/image-resize-worker.ts"');
 	});
 });
 
@@ -101,7 +101,7 @@ describe("the build and the verifier agree on where dist is", () => {
 
 	it("the verifier reads the directory the build writes", () => {
 		expect(verify).toContain('const dist = join(harnessRoot, "dist")');
-		// harnessRoot is `plugins/harness`, so both sides name the same directory.
+		// harnessRoot is `packages/harness`, so both sides name the same directory.
 		expect(verify).toContain("const harnessRoot = dirname(import.meta.dir)");
 	});
 
