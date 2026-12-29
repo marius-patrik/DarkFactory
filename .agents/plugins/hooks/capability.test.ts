@@ -8,7 +8,7 @@ import {
 	commitTypes,
 	conventionalCommit,
 	testsTouched,
-} from "../../../../../.agents/plugins/hooks/capability.ts";
+} from "./capability.ts";
 
 const runtime: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
@@ -99,7 +99,7 @@ describe("official hooks capability", () => {
 		const rule = readFileSync(
 			join(
 				import.meta.dir,
-				"../../../../../.agents/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
+				"../df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
 			),
 			"utf8",
 		);
