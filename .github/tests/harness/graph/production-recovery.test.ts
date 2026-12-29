@@ -7,7 +7,7 @@ import {
 	IndeterminateEffectError,
 } from "../../../../packages/harness/src/graph/durable-effects.ts";
 import { type NodeHandlers, runGraph } from "../../../../packages/harness/src/graph/executor.ts";
-import { type WorkflowGraph, type GraphEvent } from "../../../../packages/harness/src/graph/types.ts";
+import type { WorkflowGraph, GraphEvent } from "../../../../packages/harness/src/graph/types.ts";
 import { dispatch } from "../../../../packages/harness/src/graph/dispatch.ts";
 import { assertMergeAuthorization } from "../../../../packages/harness/src/graph/approval-evidence.ts";
 
