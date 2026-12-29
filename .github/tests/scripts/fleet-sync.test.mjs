@@ -12,7 +12,7 @@ import {
 	renderConfig,
 	renderLegacyWorkflow,
 	renderWorkflow,
-} from "../../../scripts/fleet-sync.mjs";
+} from "../../../.dev/scripts/fleet-sync.mjs";
 import {
 	CONTROL_CONFIG,
 	CONTROL_RECEIPT,
@@ -22,7 +22,7 @@ import {
 	controlFiles,
 	renderDefaultBridge,
 	renderLegacyDefaultBridge,
-} from "../../../scripts/fleet-control.mjs";
+} from "../../../.dev/scripts/fleet-control.mjs";
 
 const old = {
 	tag: "v0.3.2",
