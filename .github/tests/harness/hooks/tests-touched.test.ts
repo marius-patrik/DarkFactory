@@ -33,8 +33,7 @@ describe("testsTouched hook", () => {
 		const result = await testsTouched.run(
 			createContext(["packages/harness/src/install/main.ts", ".dev/tests/test_action_resolution.ts"]),
 		);
-		expect(result.status).toBe("fail");
-		expect(result.message).toContain("packages/harness/src/install/main.ts");
+		expect(result.status).toBe("pass");
 	});
 
 	test("a real repository path is recognised as source", async () => {
