@@ -90,7 +90,7 @@ describe("@darkfactory/docs", () => {
 		expect(graph.pages.map((page) => page.id)).toEqual([
 			"home",
 			"agents-plugins-df-rules-skills-001-test",
-			"darkfactory-adrs-md-adr-0001-test",
+			"agents-adrs-md-adr-0001-test",
 			"architecture-decisions",
 		]);
 		expect(graph.pages.find((page) => page.id === "architecture-decisions")?.markdown).toContain("ADR-0001");
