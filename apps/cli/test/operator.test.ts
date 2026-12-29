@@ -52,21 +52,28 @@ describe("production operator CLI", () => {
 			runs: "/tmp/runs",
 			json: true,
 		});
-		for (const args of [["inspect", "42", "--unknown"], ["list", "--runs"], ["inspect", "-1"]])
+		for (const args of [
+			["inspect", "42", "--unknown"],
+			["list", "--runs"],
+			["inspect", "-1"],
+		])
 			expect(() => parseOperatorArgs(args)).toThrow(OperatorCliError);
 	});
 
 	test("projects only safe persisted state and never trusts a stale final approval", () => {
-		const snap = summarizeRun(42, state({
-			outputs: {
-				pr_number: 17,
-				commit_sha: "a".repeat(40),
-				external_checks_head_sha: "b".repeat(40),
-				merge_authorization: { headSha: "a".repeat(40), actor: "untrusted", fingerprint: "wrong" },
-				password: "not-shown",
-				prompt: "not-shown",
-			},
-		}));
+		const snap = summarizeRun(
+			42,
+			state({
+				outputs: {
+					pr_number: 17,
+					commit_sha: "a".repeat(40),
+					external_checks_head_sha: "b".repeat(40),
+					merge_authorization: { headSha: "a".repeat(40), actor: "untrusted", fingerprint: "wrong" },
+					password: "not-shown",
+					prompt: "not-shown",
+				},
+			}),
+		);
 		expect(snap.pr?.number).toBe(17);
 		expect(snap.approval).toBe("stale");
 		expect(snap.recovery).toBe("idle");
@@ -123,7 +130,9 @@ describe("production operator CLI", () => {
 		const root = await fixture();
 		const original = console.log;
 		const lines: string[] = [];
-		console.log = (...parts: unknown[]) => { lines.push(parts.join(" ")); };
+		console.log = (...parts: unknown[]) => {
+			lines.push(parts.join(" "));
+		};
 		try {
 			await runOperatorCli(["inspect", "42", "--runs", root, "--json"]);
 			expect(lines).toHaveLength(1);
@@ -158,7 +167,9 @@ describe("interactive operator TUI", () => {
 	test("help advertises every delegated stage and real operator command without provider setup", async () => {
 		const lines: string[] = [];
 		const original = console.log;
-		console.log = (...parts: unknown[]) => { lines.push(parts.join(" ")); };
+		console.log = (...parts: unknown[]) => {
+			lines.push(parts.join(" "));
+		};
 		try {
 			await main(["--help"]);
 			for (const stage of RUNNER_COMMANDS) expect(lines.join("\n")).toContain(stage);
@@ -203,17 +214,21 @@ describe("interactive operator TUI", () => {
 		const snapshot: OperatorQuotaSnapshot = {
 			version: 1,
 			generatedAt: "2026-10-31T11:00:00Z",
-			providers: [{
-				id: "example",
-				name: "Example",
-				enabled: true,
-				credentials: "configured",
-				state: "available",
-				accounts: [{
-					label: "work",
-					models: [{ provider: "example", account: "work", model: "model-1", state: "available", items: [] }],
-				}],
-			}],
+			providers: [
+				{
+					id: "example",
+					name: "Example",
+					enabled: true,
+					credentials: "configured",
+					state: "available",
+					accounts: [
+						{
+							label: "work",
+							models: [{ provider: "example", account: "work", model: "model-1", state: "available", items: [] }],
+						},
+					],
+				},
+			],
 		};
 		const output = renderTui([], { selected: 0, view: TUI_VIEWS.indexOf("providers") }, 80, 30, "", snapshot);
 		expect(output).toContain("example");
