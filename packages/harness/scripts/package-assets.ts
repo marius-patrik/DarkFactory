@@ -58,11 +58,14 @@ export async function packageAssets(
 	// never to the original packages/harness/src tree.
 	const schemaDist = join(dist, "schemas");
 	await mkdir(schemaDist, { recursive: true });
-	await copyFile(join(harnessRoot, "src", "graph", "graph.schema.json"), join(schemaDist, "graph.schema.json"));
+	const schemaSource = join(harnessRoot, "src", "graph", "graph.schema.json");
+	if (existsSync(schemaSource)) await copyFile(schemaSource, join(schemaDist, "graph.schema.json"));
 	const graphFile = join(dist, "assets", "graph.darkfactory.json");
-	const graph = JSON.parse(await readFile(graphFile, "utf8")) as { $schema?: string };
-	graph.$schema = "../schemas/graph.schema.json";
-	await writeFile(graphFile, JSON.stringify(graph, null, 2) + "\n");
+	const graph = existsSync(graphFile)
+		? (JSON.parse(await readFile(graphFile, "utf8")) as { $schema?: string })
+		: undefined;
+	if (graph) graph.$schema = "../schemas/graph.schema.json";
+	if (graph) await writeFile(graphFile, JSON.stringify(graph, null, 2) + "\n");
 
 	// The official plugins are TypeScript modules importing internal source paths. Copying those
 	// files is not a source-free installation: the imports would reference packages/ absent from
