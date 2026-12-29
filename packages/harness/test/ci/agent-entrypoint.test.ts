@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { repoRoot } from "./pipeline-source.ts";
+import { repoRoot } from "../../../../.github/tests/harness/ci/pipeline-source.ts";
 
 /**
  * The agent image's entrypoint must not name a Python interpreter.
