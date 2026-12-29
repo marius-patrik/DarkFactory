@@ -38,7 +38,7 @@ describe("single-runner quality scheduler", () => {
 				running++;
 				peak = Math.max(peak, running);
 				await new Promise((r) => setTimeout(r, 0));
-				observed.push(`${cwd.split("/").at(-1)}:${command}`);
+				observed.push(`${cwd.split(/[\\/]/u).at(-1)}:${command}`);
 				running--;
 				return success;
 			},
