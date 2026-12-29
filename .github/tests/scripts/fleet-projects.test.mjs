@@ -7,7 +7,7 @@ import {
 	readOwnerProjects,
 	registerProjectTitle,
 	selectedManagedProject,
-} from "../../../scripts/fleet-projects.mjs";
+} from "../../../.dev/scripts/fleet-projects.mjs";
 
 test("distinguishes exhausted owner GraphQL budget from normal failures", () => {
 	assert.equal(
