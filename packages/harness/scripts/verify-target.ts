@@ -9,7 +9,7 @@
  */
 import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { RECORD_SUFFIX, writeReleaseChecksums } from "./release-checksums.ts";
 import { releaseAssetName, requireReleaseTarget } from "./release-targets.ts";
 
@@ -97,7 +97,10 @@ for (const required of [asset, "assets", "plugins", "schemas", "photon_rs_bg.was
 	if (!contents.includes(required)) throw new Error(`df bundle is missing ${required}`);
 }
 async function tarCommand(args: string[], cwd: string): Promise<void> {
-	const child = Bun.spawn(["tar", ...(process.platform === "win32" ? ["--force-local"] : []), ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+	const relativeArgs = args.map((arg) =>
+		arg.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(arg) ? relative(cwd, arg) : arg,
+	);
+	const child = Bun.spawn(["tar", ...relativeArgs], { cwd, stdout: "pipe", stderr: "pipe" });
 	const [exit, stdout, stderr] = await Promise.all([
 		child.exited,
 		new Response(child.stdout).text(),

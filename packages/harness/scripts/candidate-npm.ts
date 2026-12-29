@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { RELEASE_TARGETS, releaseAssetName } from "./release-targets.ts";
 import { collectReleaseChecksums } from "./release-checksums.ts";
 
@@ -28,14 +28,15 @@ try {
 		const asset = releaseAssetName(target.name);
 		const dest = join(runtime, target.name);
 		await mkdir(dest, { recursive: true });
-		const process = Bun.spawn(["tar", ...(process.platform === "win32" ? ["--force-local"] : []), "-xzf", join(source, `${asset}.tar.gz`), "-C", dest], {
+		const child = Bun.spawn(["tar", "-xzf", relative(dest, join(source, `${asset}.tar.gz`)), "-C", "."], {
+			cwd: dest,
 			stdout: "pipe",
 			stderr: "pipe",
 		});
 		const [exit, out, err] = await Promise.all([
-			process.exited,
-			new Response(process.stdout).text(),
-			new Response(process.stderr).text(),
+			child.exited,
+			new Response(child.stdout).text(),
+			new Response(child.stderr).text(),
 		]);
 		if (exit !== 0) throw new Error(`Failed to unpack ${target.name}: ${err || out}`);
 		const actual = createHash("sha256")
