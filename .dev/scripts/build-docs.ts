@@ -1,6 +1,15 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { assertCurrentDocumentation, compileDocsContentGraphWithDetectedApi } from "../../packages/docs/src/index.ts";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+	assertCurrentDocumentation,
+	assertStrictDocumentation,
+	compileDocsContentGraphWithDetectedApi,
+	docsSearchIndex,
+	finalizeUnifiedSite,
+	normalizedBasePath,
+	stageWebBundle,
+	verifyUnifiedSite,
+} from "../../packages/docs/src/index.ts";
 import { renderDocsSite } from "../../apps/web/src/docs.ts";
 
 function option(name: string): string | undefined {
@@ -10,10 +19,16 @@ function option(name: string): string | undefined {
 
 const repoRoot = resolve(option("--repo-root") ?? process.cwd());
 const outputDir = resolve(option("--out") ?? join(repoRoot, "site"));
-const check = process.argv.includes("--check");
-const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
-	capabilitiesRoot: resolve(import.meta.dir, "..", "..", ".agents", "plugins"),
-});
+// The canonical `bun run docs` command validates docs without silently publishing a docs-only site.
+const check = process.argv.includes("--check") || process.argv.slice(2).length === 0;
+const verification = option("--verify-artifact");
+const docsOnly = process.argv.includes("--docs-only");
+const webDist = option("--web-dist");
+const configuredBasePath =
+	option("--base-path") ??
+	process.env.DF_PAGES_BASE_PATH ??
+	(process.env.GITHUB_REPOSITORY ? `/${process.env.GITHUB_REPOSITORY.split("/").at(-1)}/` : "/");
+const basePath = normalizedBasePath(configuredBasePath);
 
 if (verification) {
 	if (check || process.argv.includes("--docs-only") || option("--web-dist"))
@@ -23,9 +38,14 @@ if (verification) {
 	process.exit(0);
 }
 
-await renderDocsSite(graph, outputDir);
-await mkdir(join(repoRoot, ".agents", "generated"), { recursive: true });
-await writeFile(join(repoRoot, ".agents", "generated", "docs.json"), JSON.stringify(graph, null, 2) + "\n");
+if (check && (docsOnly || webDist))
+	throw new Error("--check validates documentation; do not combine it with packaging flags");
+if (docsOnly && webDist) throw new Error("--docs-only is an isolated preview mode, not a unified-site bundle");
+if (!check && !docsOnly && !webDist) {
+	throw new Error(
+		"Unified Pages build requires a DF-03 --web-dist with verified darkfactory-web-manifest.json; use --docs-only for nonpublishable previews",
+	);
+}
 
 // A user-provided --out must never recursively replace the repository, its
 // ancestors, or an arbitrary source/configuration directory inside the repo.
@@ -65,7 +85,7 @@ if (!check) {
 }
 
 const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
-	capabilitiesRoot: resolve(repoRoot, ".darkfactory", "plugins"),
+	capabilitiesRoot: resolve(repoRoot, ".agents", "plugins"),
 });
 assertCurrentDocumentation(repoRoot, graph);
 assertStrictDocumentation(graph);

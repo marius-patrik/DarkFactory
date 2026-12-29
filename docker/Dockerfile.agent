@@ -3,8 +3,9 @@ FROM oven/bun:1.4.4 AS build
 WORKDIR /src
 COPY package.json bun.lock tsconfig.json tsconfig.base.json VERSION ./
 COPY packages/ ./packages/
-COPY scripts/ ./scripts/
-COPY .darkfactory/ ./.darkfactory/
+COPY apps/ ./apps/
+COPY .dev/scripts/ ./.dev/scripts/
+COPY .agents/ ./.agents/
 RUN bun install --frozen-lockfile
 RUN bun run build --target=linux-x64 \
     && bun packages/harness/scripts/verify-target.ts --target linux-x64
