@@ -22,6 +22,7 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	join("docs", "home.md"),
 	"tsconfig.docs.json",
 	".claude",
+	join(".agents", "README.md"),
 	join(".agents", "CLAUDE.md"),
 	"properdocs.yml",
 	"mkdocs.yml",

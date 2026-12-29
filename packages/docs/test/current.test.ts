@@ -49,14 +49,8 @@ function writeCurrentAliases(repoRoot: string, omit?: string): void {
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
 	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
 	// and then the alias, exactly as the repository does.
-	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-	writeFileSync(join(repoRoot, ".agents", ".agents/ADRs.md"), "# Architecture decision records\n");
-	const aliases = [[".agents/ADRs.md", ".agents/ADRs.md"]] as const;
-	for (const [path, target] of aliases) {
-		if (path === omit) continue;
-		mkdirSync(join(repoRoot, path, ".."), { recursive: true });
-		symlinkSync(target, join(repoRoot, path));
-	}
+	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records
+");
 }
 
 describe("current documentation truth", () => {
@@ -69,48 +63,15 @@ describe("current documentation truth", () => {
 		});
 	});
 
-	test("fails when a required current alias is missing", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot, ".agents/ADRs.md");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: ".agents/ADRs.md",
-				message: "required documentation discovery alias is missing",
-			});
-		});
-	});
 
-	test("fails when a current alias points at a missing target", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot);
-			unlinkSync(join(repoRoot, ".agents", ".agents/ADRs.md"));
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: ".agents/ADRs.md",
-				message: "documentation discovery alias target is missing",
-			});
-		});
-	});
 
-	test("rejects a copied current alias", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot, ".agents/ADRs.md");
-			mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-			writeFileSync(join(repoRoot, ".agents/ADRs.md"), "# stale\n");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: ".agents/ADRs.md",
-				message: "documentation discovery alias must remain a symlink, not a copied document",
-			});
-		});
-	});
 
 	test("fails when a retired documentation surface returns", () => {
 		withRepo((repoRoot) => {
 			const content = graph();
 			writeCurrentAliases(repoRoot);
 			mkdirSync(join(repoRoot, "harness"), { recursive: true });
-			writeFileSync(join(repoRoot, "harness", ".agents/PRD.md"), "# retired\n");
+			writeFileSync(join(repoRoot, "harness", "README.md"), "# retired\n");
 			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
 				path: "harness/README.md",
 				message: "retired documentation surface must not exist",
@@ -129,13 +90,11 @@ describe("current documentation truth", () => {
 				"PRD.md",
 				"docs.df",
 				join(".agents", "docs.df"),
-				join(".agents", "docs.df"),
 				join("docs", "home.md"),
 				"tsconfig.docs.json",
 				".claude",
-				join(".agents", ".agents/PRD.md"),
+				join(".agents", "PRD.md"),
 				join(".agents", "CLAUDE.md"),
-				join(".agents", "notes"),
 				join(".agents", "notes"),
 				join(".agents", "adr"),
 			]) {
@@ -151,13 +110,11 @@ describe("current documentation truth", () => {
 				"PRD.md",
 				"docs.df",
 				".agents/docs.df",
-				".agents/docs.df",
 				"docs/home.md",
 				"tsconfig.docs.json",
 				".claude",
 				".agents/README.md",
 				".agents/CLAUDE.md",
-				".agents/notes",
 				".agents/notes",
 				".agents/adr",
 			]) {

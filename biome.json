@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/.harness-test-*", "!**/.*-test-*/", "!**/.worktrees"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/.harness-test-*",
+      "!**/.*-test-*/",
+      "!**/.worktrees"
+    ]
   },
   "formatter": {
     "indentStyle": "tab",
@@ -34,11 +41,40 @@
   },
   "overrides": [
     {
-      "includes": ["paper/components/img/**/*.svg"],
+      "includes": [
+        "paper/components/img/**/*.svg"
+      ],
       "linter": {
         "rules": {
           "a11y": {
             "noSvgWithoutTitle": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        ".dev/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useTemplate": "off"
+          },
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/protocol/src/result-capture.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
           }
         }
       }

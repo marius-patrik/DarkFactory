@@ -30,7 +30,8 @@ const CITING_PLAN =
 describe("plan file citations", () => {
 	test("blob links, backticks and list items all yield paths", () => {
 		// The Python returned exactly these three, in this set.
-		expect([...parsePlanFiles(CITING_PLAN)].sort()).toEqual(".dev/tests/test_commands.py",
+		expect([...parsePlanFiles(CITING_PLAN)].sort()).toEqual([
+			".dev/tests/test_commands.py",
 			".github/scripts/agent_runner.py",
 			".github/scripts/commands.py",
 		]);
