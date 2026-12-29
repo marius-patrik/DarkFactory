@@ -12,7 +12,7 @@ function option(name: string): string | undefined {
 }
 const source = resolve(option("--native") ?? "candidate/native");
 const destination = resolve(option("--out") ?? "candidate/npm");
-const version = (await Bun.file("VERSION").text()).trim();
+const version = JSON.parse(await Bun.file("package.json").text()).version;
 if (version !== "1.0.0") throw new Error("Only the frozen v1.0.0 candidate can be packed");
 const declared = RELEASE_TARGETS.flatMap((t) => [releaseAssetName(t.name), `${releaseAssetName(t.name)}.tar.gz`]);
 const verified = await collectReleaseChecksums(source);

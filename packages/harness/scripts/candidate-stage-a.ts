@@ -106,7 +106,7 @@ async function main(): Promise<void> {
 	const attempt = integer(process.env.GITHUB_RUN_ATTEMPT, "run attempt");
 	const token = process.env.GITHUB_TOKEN;
 	requireValue(typeof token === "string" && token.length > 0, "Missing read-only GitHub Actions token");
-	const version = (await readFile(join(root, "VERSION"), "utf8")).trim();
+	const version = JSON.parse(await readFile(join(root, "package.json"), "utf8")).version;
 	requireValue(version === "1.0.0", "Unexpected release version");
 	const source = { sha: sourceSha, tree, lock_sha256: sha256(await readFile(join(root, "bun.lock"))) };
 	const acceptance = await verifiedJobs(runId, attempt, sourceSha, token);

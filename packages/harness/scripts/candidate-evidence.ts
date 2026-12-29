@@ -49,7 +49,7 @@ async function base() {
 		throw new Error("Checkout source SHA differs from the workflow identity");
 	const sourceTree = git("rev-parse", "HEAD^{tree}");
 	const lock = await readFile(join(root, "bun.lock"));
-	const version = (await readFile(join(root, "VERSION"), "utf8")).trim();
+	const version = JSON.parse(await readFile(join(root, "package.json"), "utf8")).version;
 	if (version !== "1.0.0") throw new Error(`DF-17 candidate must remain 1.0.0, not ${version}`);
 	return {
 		schemaVersion: 1,
