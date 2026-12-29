@@ -70,7 +70,6 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "matrix": {
-			const native = await reconcileNativeConfigs(repoPath);
 			const state = await resolveDetectedQuality(repoPath, getOption(args, "--capabilities-root"));
 			log(
 				JSON.stringify(
