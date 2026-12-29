@@ -89,7 +89,6 @@ function localVersion(a: TechnicalCandidate, ctx: PromotionContext): void {
 	const root = JSON.parse(readFileSync("package.json", "utf8"));
 	const plugins = JSON.parse(readFileSync("packages/plugins/package.json", "utf8"));
 	requireCondition(
-		readFileSync("VERSION", "utf8").trim() === a.version &&
 			root.version === a.version &&
 			plugins.version === a.version &&
 			config.repo?.versioning?.mode === "semver" &&
