@@ -133,12 +133,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/web/scripts/build.ts packages/web/dist
-          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist packages/web/dist --base-path /DarkFactory/
+          bun apps/web/scripts/build.ts apps/web/dist
+          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist apps/web/dist --base-path /DarkFactory/
           bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
           mkdir -p candidate/web
           tar -czf candidate/web/unified-web-docs.tar.gz -C "$RUNNER_TEMP/df17-site" .
-          cp packages/web/dist/darkfactory-web-manifest.json candidate/web/
+          cp apps/web/dist/darkfactory-web-manifest.json candidate/web/
           sha256sum candidate/web/unified-web-docs.tar.gz candidate/web/darkfactory-web-manifest.json > candidate/web/checksums.txt
           bun packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/web --out candidate/web-manifest.json
       - if: always()

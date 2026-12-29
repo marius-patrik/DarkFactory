@@ -31,12 +31,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/cli/src/cli.ts --help > "$RUNNER_TEMP/df-source-help.txt"
+          bun apps/cli/src/cli.ts --help > "$RUNNER_TEMP/df-source-help.txt"
           grep -Fq 'df --version' "$RUNNER_TEMP/df-source-help.txt"
           grep -Fq 'df graph validate' "$RUNNER_TEMP/df-source-help.txt"
-          bun packages/cli/src/cli.ts --version > "$RUNNER_TEMP/df-source-version.txt"
+          bun apps/cli/src/cli.ts --version > "$RUNNER_TEMP/df-source-version.txt"
           grep -Eq '^df (development/unmanaged|[0-9]+\\.[0-9]+\\.[0-9]+)' "$RUNNER_TEMP/df-source-version.txt"
-          bun packages/cli/src/cli.ts graph validate > "$RUNNER_TEMP/df-source-graph.txt"
+          bun apps/cli/src/cli.ts graph validate > "$RUNNER_TEMP/df-source-graph.txt"
           grep -Fq 'valid workflow graph' "$RUNNER_TEMP/df-source-graph.txt"
       - name: Verify owned documentation code with Biome
         run: >
@@ -49,7 +49,7 @@ jobs:
           packages/docs/src/search.ts
           packages/docs/src/index.ts
           scripts/build-docs.ts
-          .github/tests/docs/quality-contract.test.ts
+          packages/docs/test/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
         run: bun scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
       - name: Check preview route and graph output

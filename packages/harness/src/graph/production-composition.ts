@@ -96,7 +96,7 @@ export function createRepositoryProductionEffects(options: {
 	resolveConflict?: ConflictResolver;
 }): ProductionRepositoryEffects {
 	const repo = resolve(options.repoDir);
-	const workRoot = resolve(options.workRoot ?? join(repo, ".darkfactory", "worktrees"));
+	const workRoot = resolve(options.workRoot ?? join(repo, ".agents", "worktrees"));
 	const identity = options.identity ?? BOT_IDENTITY;
 
 	return {

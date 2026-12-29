@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parseWorkflow, repoRoot, triggers, workflowNames, workflowSource } from "./pipeline-source.ts";
 
 describe("real Python version quality verification", () => {
-	const filename = ".github/tests/harness/ci/python-runtime.integration.test.ts";
+	const filename = "packages/harness/test/ci/python-runtime.integration.test.ts";
 	const workflow = parseWorkflow("quality-python-versions.yml");
 	const job = workflow.jobs["python-quality-versions"];
 

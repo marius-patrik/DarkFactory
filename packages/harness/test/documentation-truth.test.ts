@@ -80,7 +80,7 @@ function pathClaims(markdown: string): string[] {
 
 /** `df` subcommands the CLI's usage() text declares. */
 function usageCommands(): Set<string> {
-	const source = readFileSync(join(repoDir, "packages", "cli", "src", "cli.ts"), "utf8");
+	const source = readFileSync(join(repoDir, "apps", "cli", "src", "cli.ts"), "utf8");
 	const start = source.indexOf("function usage(): string {");
 	const body = source.slice(start, source.indexOf("\n}\n", start));
 	return new Set([...body.matchAll(/\bdf ([a-z][a-z-]*)/gu)].map((match) => match[1] as string));
@@ -88,7 +88,7 @@ function usageCommands(): Set<string> {
 
 /** `df` subcommands the CLI dispatches, for the commands usage() does not advertise. */
 function dispatchedCommands(): Set<string> {
-	const source = readFileSync(join(repoDir, "packages", "cli", "src", "cli.ts"), "utf8");
+	const source = readFileSync(join(repoDir, "apps", "cli", "src", "cli.ts"), "utf8");
 	return new Set([...source.matchAll(/^\t\tcase "([a-z][a-z-]*)":/gmu)].map((match) => match[1] as string));
 }
 

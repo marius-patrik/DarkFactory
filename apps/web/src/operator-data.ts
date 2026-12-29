@@ -223,7 +223,7 @@ export function createGitHubOperatorSource(
 				};
 			}
 			if (resource === "capabilities") {
-				const rows = await request("/contents/.darkfactory/plugins", signal);
+				const rows = await request("/contents/.agents/plugins", signal);
 				const values = array(rows).filter((value) => record(value).type === "dir");
 				return {
 					status: "live",

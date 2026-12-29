@@ -8,7 +8,7 @@ import {
 	commitTypes,
 	conventionalCommit,
 	testsTouched,
-} from "../../../../../.darkfactory/plugins/hooks/capability.ts";
+} from "../../../../../.agents/plugins/hooks/capability.ts";
 
 const runtime: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
@@ -99,7 +99,7 @@ describe("official hooks capability", () => {
 		const rule = readFileSync(
 			join(
 				import.meta.dir,
-				"../../../../../.darkfactory/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
+				"../../../../../.agents/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
 			),
 			"utf8",
 		);
@@ -151,9 +151,9 @@ describe("the declared hooks are reachable by the runner", () => {
 				// Evidence every hook in this capability can evaluate: a source file, its test, a
 				// conforming commit message and a conforming branch name.
 				context({
-					changedFiles: ["packages/harness/src/ci/detected.ts", ".github/tests/harness/ci/detected.test.ts"],
+					changedFiles: ["packages/harness/src/ci/detected.ts", "packages/harness/test/ci/detected.test.ts"],
 					sourceFiles: ["packages/harness/src/ci/detected.ts"],
-					testFiles: [".github/tests/harness/ci/detected.test.ts"],
+					testFiles: ["packages/harness/test/ci/detected.test.ts"],
 					commitMessage: "fix(ci): a conforming subject",
 					branch: "v1/hookenforce",
 				}),

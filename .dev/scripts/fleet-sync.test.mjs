@@ -336,7 +336,7 @@ test("repin the only verified installer review from latest default branch withou
 		calls.push({ method, path, data });
 		if (method === "GET" && path.endsWith("/pulls/42/files?per_page=100"))
 			return [
-				{ filename: ".darkfactory/installation.json" },
+				{ filename: ".agents/installation.json" },
 				{ filename: CONTROL_CONFIG },
 				{ filename: CONTROL_WORKFLOW },
 			];
