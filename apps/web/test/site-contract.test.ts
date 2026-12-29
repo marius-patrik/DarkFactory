@@ -1,9 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-	normalizeSiteBasePath,
-	operatorPathFromLocation,
-	operatorStaticRoutes,
-} from "../src/site-contract.ts";
+import { normalizeSiteBasePath, operatorPathFromLocation, operatorStaticRoutes } from "../src/site-contract.ts";
 
 test("normalizes root and nested Pages prefixes", () => {
 	expect(normalizeSiteBasePath("/")).toBe("/");

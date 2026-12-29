@@ -47,9 +47,7 @@ export async function readProjectsRest(owner, token, fetcher = fetch, requiredTi
 			},
 		});
 		if (!response.ok)
-			throw new Error(
-				`Projects v2 REST read failed (${response.status}): ${(await response.text()).slice(0, 250)}`,
-			);
+			throw new Error(`Projects v2 REST read failed (${response.status}): ${(await response.text()).slice(0, 250)}`);
 		const entries = parseProjectsPage(await response.json());
 		for (const project of entries) {
 			// The REST list endpoint has no documented state filter. Ignore closed

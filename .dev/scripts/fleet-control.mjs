@@ -40,29 +40,27 @@ export function renderControlConfig(
 		throw new Error("Repository configuration is not a valid combined document");
 	const existingIdentity = doc.repo.identity && typeof doc.repo.identity === "object" ? doc.repo.identity : {};
 	const self = slug.toLowerCase() === upstream.toLowerCase();
-	return (
-		`${JSON.stringify(
-			{
-				...doc,
-				repo: {
-					...doc.repo,
-					identity: {
-						...existingIdentity,
-						owner,
-						repo,
-						display_name: existingIdentity.display_name || repo,
-						project_title: repo,
-						default_branch: sourceBranch,
-						development_branch: existingIdentity.development_branch || sourceBranch,
-					},
-					upstream: self ? { repo: null, ref: null } : { repo: upstream, ref: release.sha },
-					board: { global: "Global", boards: ["Global", repo] },
+	return `${JSON.stringify(
+		{
+			...doc,
+			repo: {
+				...doc.repo,
+				identity: {
+					...existingIdentity,
+					owner,
+					repo,
+					display_name: existingIdentity.display_name || repo,
+					project_title: repo,
+					default_branch: sourceBranch,
+					development_branch: existingIdentity.development_branch || sourceBranch,
 				},
+				upstream: self ? { repo: null, ref: null } : { repo: upstream, ref: release.sha },
+				board: { global: "Global", boards: ["Global", repo] },
 			},
-			null,
-			2,
-		)}\n`
-	);
+		},
+		null,
+		2,
+	)}\n`;
 }
 
 export function renderControlWorkflow(_slug, release, upstream = "marius-patrik/DarkFactory") {
@@ -222,71 +220,67 @@ export function renderControlWorkflow(_slug, release, upstream = "marius-patrik/
 		"      pipeline-repo: @@UPSTREAM@@",
 		"    secrets: inherit",
 	];
-	return (
-		`${lines
-			.join("\n")
-			.replaceAll("@@UPSTREAM@@", upstream)
-			.replaceAll("@@TAG@@", release.tag)
-			.replaceAll("@@DIGEST@@", release.digest)
-			.replaceAll("@@SHA@@", release.sha)
-			.replaceAll("@@AT@@", `@${release.sha}`)
-			.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}")
-			.replaceAll("@@MATRIX_OUTPUT@@", "$" + "{{ steps.matrix.outputs.matrix }}")
-			.replaceAll("@@HAS_OUTPUT@@", "$" + "{{ steps.matrix.outputs.has-actions }}")
-			.replaceAll("@@MATRIX_ID@@", "$" + "{{ matrix.id }}")
-			.replaceAll("@@MATRIX_INPUT@@", "$" + "{{ fromJson(needs.detect.outputs.matrix) }}")
-			.replaceAll("@@PY_VERSION@@", "$" + "{{ matrix.version || '3.13' }}")
-			.replaceAll("@@PKG_MANAGER@@", "$" + "{{ matrix.packageManager }}")
-			.replaceAll("@@SETUP_COMMAND@@", "$" + "{{ matrix.setupCommand }}")
-			.replaceAll("@@SETUP_CWD@@", "$" + "{{ matrix.setupCwd }}")
-			.replaceAll("@@ACTION_COMMAND@@", "$" + "{{ matrix.command }}")
-			.replaceAll("@@ACTION_CWD@@", "$" + "{{ matrix.cwd }}")
-			.replaceAll("@@DETECT_RESULT@@", "$" + "{{ needs.detect.result }}")
-			.replaceAll("@@EXECUTE_RESULT@@", "$" + "{{ needs.execute-quality.result }}")
-			.replaceAll("@@HAS_MATRIX@@", "$" + "{{ needs.detect.outputs.has-actions }}")}\n`
-	);
+	return `${lines
+		.join("\n")
+		.replaceAll("@@UPSTREAM@@", upstream)
+		.replaceAll("@@TAG@@", release.tag)
+		.replaceAll("@@DIGEST@@", release.digest)
+		.replaceAll("@@SHA@@", release.sha)
+		.replaceAll("@@AT@@", `@${release.sha}`)
+		.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}")
+		.replaceAll("@@MATRIX_OUTPUT@@", "$" + "{{ steps.matrix.outputs.matrix }}")
+		.replaceAll("@@HAS_OUTPUT@@", "$" + "{{ steps.matrix.outputs.has-actions }}")
+		.replaceAll("@@MATRIX_ID@@", "$" + "{{ matrix.id }}")
+		.replaceAll("@@MATRIX_INPUT@@", "$" + "{{ fromJson(needs.detect.outputs.matrix) }}")
+		.replaceAll("@@PY_VERSION@@", "$" + "{{ matrix.version || '3.13' }}")
+		.replaceAll("@@PKG_MANAGER@@", "$" + "{{ matrix.packageManager }}")
+		.replaceAll("@@SETUP_COMMAND@@", "$" + "{{ matrix.setupCommand }}")
+		.replaceAll("@@SETUP_CWD@@", "$" + "{{ matrix.setupCwd }}")
+		.replaceAll("@@ACTION_COMMAND@@", "$" + "{{ matrix.command }}")
+		.replaceAll("@@ACTION_CWD@@", "$" + "{{ matrix.cwd }}")
+		.replaceAll("@@DETECT_RESULT@@", "$" + "{{ needs.detect.result }}")
+		.replaceAll("@@EXECUTE_RESULT@@", "$" + "{{ needs.execute-quality.result }}")
+		.replaceAll("@@HAS_MATRIX@@", "$" + "{{ needs.detect.outputs.has-actions }}")}\n`;
 }
 
 export function renderDefaultBridge(slug, sourceBranch = "main") {
 	if (!/^[A-Za-z0-9._/-]+$/.test(slug) || !/^[A-Za-z0-9._/-]+$/.test(sourceBranch))
 		throw new Error("Invalid bridge target");
-	return (
-		`${[
-			BRIDGE_MARKER,
-			"# GitHub requires issues, workflow_dispatch and schedules on the default branch.",
-			"# Configuration and executable workflows reside on this repository's default branch.",
-			"name: DarkFactory Runtime",
-			"on:",
-			"  push:",
-			"    branches: [@@BRANCH@@]",
-			"  pull_request:",
-			"    types: [opened, edited, synchronize, reopened, ready_for_review]",
-			"  issues:",
-			"    types: [opened, labeled, unlabeled, closed, reopened]",
-			"  issue_comment:",
-			"    types: [created]",
-			"  pull_request_review_comment:",
-			"    types: [created]",
-			"  pull_request_review:",
-			"    types: [submitted]",
-			"  workflow_dispatch:",
-			"  schedule:",
-			'    - cron: "43 5 * * *"',
-			"permissions:",
-			"  contents: write",
-			"  issues: write",
-			"  pull-requests: write",
-			"  actions: write",
-			"  repository-projects: write",
-			"jobs:",
-			"  governed:",
-			"    uses: ./.github/workflows/darkfactory-control.yml",
-			"    secrets: inherit",
-		]
-			.join("\n")
-			.replaceAll("@@REPO@@", slug)
-			.replaceAll("@@BRANCH@@", sourceBranch)}\n`
-	);
+	return `${[
+		BRIDGE_MARKER,
+		"# GitHub requires issues, workflow_dispatch and schedules on the default branch.",
+		"# Configuration and executable workflows reside on this repository's default branch.",
+		"name: DarkFactory Runtime",
+		"on:",
+		"  push:",
+		"    branches: [@@BRANCH@@]",
+		"  pull_request:",
+		"    types: [opened, edited, synchronize, reopened, ready_for_review]",
+		"  issues:",
+		"    types: [opened, labeled, unlabeled, closed, reopened]",
+		"  issue_comment:",
+		"    types: [created]",
+		"  pull_request_review_comment:",
+		"    types: [created]",
+		"  pull_request_review:",
+		"    types: [submitted]",
+		"  workflow_dispatch:",
+		"  schedule:",
+		'    - cron: "43 5 * * *"',
+		"permissions:",
+		"  contents: write",
+		"  issues: write",
+		"  pull-requests: write",
+		"  actions: write",
+		"  repository-projects: write",
+		"jobs:",
+		"  governed:",
+		"    uses: ./.github/workflows/darkfactory-control.yml",
+		"    secrets: inherit",
+	]
+		.join("\n")
+		.replaceAll("@@REPO@@", slug)
+		.replaceAll("@@BRANCH@@", sourceBranch)}\n`;
 }
 
 // Exact legacy bridge renderer for checking ownership during one-time migration.
@@ -320,9 +314,7 @@ export function digestOf(source) {
 }
 
 export function renderControlReceipt(slug, sourceBranch, release, fileHashes) {
-	return (
-		`${JSON.stringify({ managedBy: "DarkFactory", schema: 2, slug, sourceBranch, release, fileHashes }, null, 2)}\n`
-	);
+	return `${JSON.stringify({ managedBy: "DarkFactory", schema: 2, slug, sourceBranch, release, fileHashes }, null, 2)}\n`;
 }
 
 export function controlFiles(slug, sourceBranch, release, upstream, baseConfig = null, receiptPath = CONTROL_RECEIPT) {
