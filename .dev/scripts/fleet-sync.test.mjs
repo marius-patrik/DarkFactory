@@ -335,11 +335,7 @@ test("repin the only verified installer review from latest default branch withou
 	async function api(method, path, _token, data) {
 		calls.push({ method, path, data });
 		if (method === "GET" && path.endsWith("/pulls/42/files?per_page=100"))
-			return [
-				{ filename: ".agents/installation.json" },
-				{ filename: CONTROL_CONFIG },
-				{ filename: CONTROL_WORKFLOW },
-			];
+			return [{ filename: ".agents/installation.json" }, { filename: CONTROL_CONFIG }, { filename: CONTROL_WORKFLOW }];
 		if (method === "GET" && path.endsWith(`/git/ref/heads/${branch}`)) return { object: { sha: oldSHA } };
 		if (method === "GET" && path.endsWith(`/contents/repo.dfconfig?ref=${encodeURIComponent(branch)}`))
 			return { type: "file", encoding: "base64", content: Buffer.from("old").toString("base64") };
