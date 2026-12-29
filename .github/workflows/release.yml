@@ -36,6 +36,9 @@ on:
 # Only the final explicitly authorized publish job receives repository mutation rights.
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: release
