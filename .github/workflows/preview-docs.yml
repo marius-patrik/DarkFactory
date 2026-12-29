@@ -26,7 +26,7 @@ jobs:
       - name: Canonical no-argument documentation validation
         run: bun run docs
       - name: All documentation and artifact security tests
-        run: bun test ./.github/tests/docs
+        run: bun test ./packages/docs/test
       - name: Compare documented CLI help with executable source entrypoint
         shell: bash
         run: |
