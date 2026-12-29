@@ -2,7 +2,7 @@ import {
 	CAPABILITY_ABI_VERSION,
 	type CapabilityPackageContext,
 	defineCapability,
-} from "../../packages/capability/src/index.ts";
+} from "../../../packages/capability/src/index.ts";
 
 function nodeDocsMetadata(pkg: CapabilityPackageContext): Readonly<Record<string, unknown>> | undefined {
 	if (pkg.apiEntryPoints.length === 0) return undefined;
