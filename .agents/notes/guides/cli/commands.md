@@ -29,7 +29,7 @@ bun apps/cli/src/cli.ts graph validate
 bun apps/cli/src/cli.ts providers
 ```
 
-The first should print `Usage:` followed by command families. The version command prints `df <release>` or `df development/unmanaged` if no installed release identity is available; **not** necessarily `1.0.0`. The graph validator reads the bundled graph by default, validates it and reports graph version, node count and edge count. Provider listing reports a tabular header, but network availability and usable provider credentials are separate acceptance conditions. This page does not assert these commands were executed on this SHA.
+The first should print `Usage:` followed by command families. The version command prints `df <release>` or the development/unmanaged version string if no installed release identity is available; **not** necessarily `1.0.0`. The graph validator reads the bundled graph by default, validates it and reports graph version, node count and edge count. Provider listing reports a tabular header, but network availability and usable provider credentials are separate acceptance conditions. This page does not assert these commands were executed on this SHA.
 
 To validate an alternate graph without mutating remote state use `bun apps/cli/src/cli.ts graph validate /path/to/graph.json` with an existing validated graph document. `graph plan` requires both `--event` and `--state` paths containing valid JSON matching source-owned graph event and run-state contracts; it reports a JSON plan, **not** GitHub authorization or execution. The source also dispatches `graph dispatch`, but it is not advertised by the printed `usage()` and should not be promoted as a stable user command without #2702/#2698 review.
 

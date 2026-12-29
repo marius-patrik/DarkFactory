@@ -1,5 +1,5 @@
 import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
-import type { RepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
+import type { RepositoryEvidence } from "../../core/src/repository-evidence.ts";
 import { adrDocumentSource, RULES_PLUGIN } from "./content.ts";
 
 /** High-level kinds of change that can require canonical documentation updates. */
@@ -56,7 +56,9 @@ function configDocumentPaths(): ReadonlySet<string> {
 
 function isDocumentationFile(path: string): boolean {
 	return (
-		path === ".agents/PRD.md" ||
+		path === "README.md" ||
+		path.startsWith(".agents/notes/guides/") ||
+		path.startsWith(".agents/notes/migration/") ||
 		configDocumentPaths().has(path) ||
 		path.startsWith(`${RULES_PLUGIN}/skills/`) ||
 		path === adrDocumentSource()
@@ -102,7 +104,7 @@ export function classifyDocumentationImpact(
 
 	for (const path of files) {
 		if (apiEntries.has(path)) impactKinds.add("public-api");
-		if (isProductContractFile(path) || path === ".agents/PRD.md") impactKinds.add("product");
+		if (isProductContractFile(path) || path === "README.md") impactKinds.add("product");
 		if (isGovernanceFile(path)) impactKinds.add("governance");
 	}
 

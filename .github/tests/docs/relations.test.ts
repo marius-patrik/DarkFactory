@@ -8,7 +8,7 @@ function rule(id: string): DocsPage {
 		id: id.toLowerCase(),
 		kind: "rule",
 		title: `Rule ${number} — Test`,
-		source: `.agents/plugins/df-rules/skills/${String(number).padStart(3, "0")}-test/SKILL.md`,
+		source: `.darkfactory/plugins/df-rules/skills/${String(number).padStart(3, "0")}-test/SKILL.md`,
 		markdown: `---
 id: ${id}
 title: Test
@@ -74,7 +74,7 @@ describe("rule/note relationships", () => {
 		const empty = graph([]);
 		const findings = analyzeRuleNoteRelations(empty).findings;
 		expect(findings).toContain("rules: at least one canonical rule is required");
-		expect(findings).toContain(".agents/ADRs.md: at least one accepted ADR is required");
+		expect(findings).toContain(".agents/notes/ADRs.md: at least one accepted ADR is required");
 		expect(() => assertRuleNoteRelations(empty)).toThrow("Rule/note relationship contract failed");
 	});
 
@@ -87,7 +87,7 @@ describe("rule/note relationships", () => {
 		]);
 		const findings = analyzeRuleNoteRelations(content).findings;
 		expect(findings).toContain(
-			".agents/plugins/df-rules/skills/001-test/SKILL.md: canonical rule is missing non-empty Enforcement section",
+			".darkfactory/plugins/df-rules/skills/001-test/SKILL.md: canonical rule is missing non-empty Enforcement section",
 		);
 		expect(findings).toContain(
 			".agents/notes/ADRs.md#ADR-0001: accepted ADR is missing non-empty Consequences section",
@@ -104,6 +104,8 @@ describe("rule/note relationships", () => {
 		};
 		expect(
 			analyzeRuleNoteRelations(graph([rule("DF-RULE-001"), adr("ADR-0001", "DF-RULE-001"), note])).findings,
-		).toContain(".agents/notes/loose.md: current long-term notes must be accepted numbered ADRs in .agents/ADRs.md");
+		).toContain(
+			".agents/notes/loose.md: current long-term notes must be accepted numbered ADRs in .agents/notes/ADRs.md",
+		);
 	});
 });
