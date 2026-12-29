@@ -1,7 +1,7 @@
-import { lstat, readFile, writeFile, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
+import type { CommitIdentity } from "./commitChunk.ts";
 import { runGit } from "./git.ts";
-import { type CommitIdentity } from "./commitChunk.ts";
 import { runDetectedVerification } from "./runVerify.ts";
 
 /** Each resolution is an explicitly observed conflicted path, never an arbitrary model-selected file. */

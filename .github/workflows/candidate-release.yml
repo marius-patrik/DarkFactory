@@ -137,9 +137,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/web/scripts/build.ts packages/web/dist
-          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist packages/web/dist --base-path /DarkFactory/
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
+          bun apps/web/scripts/build.ts apps/web/dist
+          bun .dev/scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist apps/web/dist --base-path /DarkFactory/
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
 
   df22-supply-chain:
     name: supply-chain
@@ -191,7 +191,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/capability-security.test.ts .github/tests/release/promotion-evidence.test.ts .github/tests/release/promotion-preflight.test.ts
+      - run: bun test ./packages/harness/test/capability-security.test.ts .github/tests/release/promotion-evidence.test.ts .github/tests/release/promotion-preflight.test.ts
 
   df22-fleet:
     name: fleet
@@ -205,7 +205,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/board/fleet.test.ts .github/tests/harness/graph/executor.test.ts .github/tests/harness/graph/distributed-lease.test.ts
+      - run: bun test ./packages/harness/test/board/fleet.test.ts packages/harness/test/graph/executor.test.ts packages/harness/test/graph/distributed-lease.test.ts
 
   df22-web-ux:
     name: web-ux
@@ -233,7 +233,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/graph/production-git.test.ts .github/tests/harness/graph/merge-gate-rebinding.test.ts .github/tests/harness/graph/merge-reconciliation.test.ts
+      - run: bun test ./packages/harness/test/graph/production-git.test.ts packages/harness/test/graph/merge-gate-rebinding.test.ts packages/harness/test/graph/merge-reconciliation.test.ts
 
   df22-npm-install:
     name: npm install - ${{ matrix.target }}
@@ -369,9 +369,9 @@ jobs:
         run: |
           set -euo pipefail
           bun run docs
-          bun packages/web/scripts/build.ts packages/web/dist
-          bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df22-site" --web-dist packages/web/dist --base-path /DarkFactory/
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df22-site" --base-path /DarkFactory/
+          bun apps/web/scripts/build.ts apps/web/dist
+          bun .dev/scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df22-site" --web-dist apps/web/dist --base-path /DarkFactory/
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df22-site" --base-path /DarkFactory/
           tar -czf candidate/extra/unified-web-docs.tar.gz -C "$RUNNER_TEMP/df22-site" .
       - name: Produce and verify non-root Docker image archive
         shell: bash

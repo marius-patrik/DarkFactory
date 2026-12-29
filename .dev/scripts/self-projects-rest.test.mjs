@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { EXPECTED_SELF_PROJECTS, nextProjectsUrl, parseProjectsPage, readProjectsRest } from "./self-projects-rest.mjs";
 
 test("Projects REST pages cannot silently resolve to empty on unexpected response", () => {

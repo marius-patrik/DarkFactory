@@ -1,11 +1,11 @@
-import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { GitHubRepository } from "../../../github/src/repository.ts";
 import { slugify } from "../../../keychain/src/import/slugify.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
-import { repairObservedMergeConflicts, type ConflictResolver } from "../workspace/conflict-repair.ts";
-import { commitChunk, type CommitIdentity } from "../workspace/commitChunk.ts";
+import { type CommitIdentity, commitChunk } from "../workspace/commitChunk.ts";
+import { type ConflictResolver, repairObservedMergeConflicts } from "../workspace/conflict-repair.ts";
 import { createWorktree } from "../workspace/createWorktree.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";

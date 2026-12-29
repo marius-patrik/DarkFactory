@@ -4,7 +4,7 @@
  * and the board owner owns Projects writes.
  */
 import { GitHubError } from "./errors.ts";
-import { GitHubRepository, isAuthorizedAssociation } from "./repository.ts";
+import { type GitHubRepository, isAuthorizedAssociation } from "./repository.ts";
 
 const SHA = /^[a-f0-9]{40}$/iu;
 const APPROVAL_DECISIONS = new Set(["APPROVED", "CHANGES_REQUESTED", "DISMISSED"]);
