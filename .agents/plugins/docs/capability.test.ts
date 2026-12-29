@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CapabilityActionDefinition, CapabilityPackageContext } from "@darkfactory/capability";
+import type { CapabilityActionDefinition, CapabilityPackageContext } from "../../../packages/capability/src/index.ts";
 import { capability } from "./capability.ts";
 
 function pkg(overrides: Partial<CapabilityPackageContext> = {}): CapabilityPackageContext {

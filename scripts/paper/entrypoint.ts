@@ -1,1 +1,2 @@
-/** Prints the paper Typst entrypoint for detected quality actions. */`nconsole.log("index.typ");
+/** Prints the paper Typst entrypoint for detected quality actions. */
+console.log(" index.typ\);
