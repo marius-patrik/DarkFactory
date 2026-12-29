@@ -8,9 +8,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": [
-    "../scripts/paper/**/*.ts",
-    "../tests/paper/**/*.ts",
-    "types/**/*.d.ts"
-  ]
+  "include": ["../scripts/paper/**/*.ts", "../tests/paper/**/*.ts", "types/**/*.d.ts"]
 }

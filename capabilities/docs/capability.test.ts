@@ -28,7 +28,9 @@ describe("docs capability", () => {
 	test("publishes TypeScript docs metadata only when API entry points exist", () => {
 		const docs = action("docs_check", "node");
 		expect(typeof docs?.metadata).toBe("function");
-		const metadata = docs?.metadata as (value: CapabilityPackageContext) => Readonly<Record<string, unknown>> | undefined;
+		const metadata = docs?.metadata as (
+			value: CapabilityPackageContext,
+		) => Readonly<Record<string, unknown>> | undefined;
 		expect(metadata(pkg())).toEqual({ extractor: "typedoc", entryPoints: ["src/index.ts"], strict: true });
 		expect(metadata(pkg({ apiEntryPoints: [] }))).toBeUndefined();
 	});

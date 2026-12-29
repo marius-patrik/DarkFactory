@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { CAPABILITY_ABI_VERSION, createCapabilityGraphRegistry, defineCapability } from "../../../capability/src/index.ts";
+import {
+	CAPABILITY_ABI_VERSION,
+	createCapabilityGraphRegistry,
+	defineCapability,
+} from "../../../capability/src/index.ts";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { AgentNode, AutomationNode, GraphEvent, RunState, WorkflowGraph } from "../../../protocol/src/workflow.ts";
 import {
-	createProductionActionHandler,
 	createProductionHandlers,
 	ProductionQuotaExhaustedError,
 	runObservedProductionEffect,
@@ -175,7 +178,7 @@ describe("production graph effects", () => {
 			journal,
 			workspace: {
 				changedFiles: async () => ["src/foo.ts"],
-				scopeCheck: async () => ({ ok: true }),
+				scopeCheck: async () => ({ outside: [], untouchedTests: [] }),
 				runDetectedVerification: async () => [
 					{ action: { kind: "test", command: "bun test" }, result: { exitCode: 0, timedOut: false } },
 				],
@@ -365,12 +368,13 @@ describe("production graph effects", () => {
 					{
 						id: "quota-notice",
 						kind: "gate",
+						author_associations: ["OWNER"],
 						command: "/df resume",
 					},
 				],
 				edges: [
 					{ from: "model-step", to: "quota-notice", on: { node_outcome: "quota_exhausted" } },
-					{ from: "quota-notice", to: "model-step", on: { event: "comment" } },
+					{ from: "quota-notice", to: "model-step", on: { event: "comment", filter: { ignore_bots: true } } },
 				],
 			};
 
@@ -382,7 +386,7 @@ describe("production graph effects", () => {
 					journal: new MemoryJournal(),
 					workspace: {
 						changedFiles: async () => [],
-						scopeCheck: async () => ({ ok: true }),
+						scopeCheck: async () => ({ outside: [], untouchedTests: [] }),
 						runDetectedVerification: async () => [],
 					},
 					loadPlanningContext: async () => ({
@@ -414,7 +418,7 @@ describe("production graph effects", () => {
 						if (attempt === 1) {
 							throw new ProductionQuotaExhaustedError("Daily token limit exceeded", candidate);
 						}
-						return { role: "assistant", content: [{ type: "text", text: "done" }] };
+						return { role: "assistant", content: [{ type: "text", text: "done" }] } as never;
 					},
 					extractJudgement: async () => {
 						throw new Error("not used");
@@ -475,6 +479,7 @@ describe("production graph effects", () => {
 				current_node: "agent-work",
 				quota_blocked: true,
 				outputs: { quota_candidate: candidate },
+				hints: [],
 				iterations: { "agent-work": 1 },
 			};
 			await writeFile(join(targetRunDir, "state.df"), JSON.stringify(persistedState), "utf8");
@@ -597,13 +602,19 @@ describe("production graph effects", () => {
 				nodes: [{ id: "capability-node", kind: "agent", trigger: { event: "issues.opened" } }],
 				edges: [],
 			};
-			const state = await runGraph(graph, join(runRoot, "capability"), handlers, {
-				type: "issues.opened",
-				actor: { login: "owner", association: "OWNER", is_bot: false },
-			}, {
-				capabilityGraph: registry,
-				capabilityRuntime: runtime,
-			});
+			const state = await runGraph(
+				graph,
+				join(runRoot, "capability"),
+				handlers,
+				{
+					type: "issues.opened",
+					actor: { login: "owner", association: "OWNER", is_bot: false },
+				},
+				{
+					capabilityGraph: registry,
+					capabilityRuntime: runtime,
+				},
+			);
 			expect(coreCalls).toBe(0);
 			expect(state.outputs).toMatchObject({ handled: "capability-node", root: "/repo", iteration: 1 });
 
@@ -613,21 +624,33 @@ describe("production graph effects", () => {
 				nodes: [{ id: "core-node", kind: "automation", script: "core", trigger: { event: "issues.opened" } }],
 				edges: [],
 			};
-			const fallback = await runGraph(automationGraph, join(runRoot, "fallback"), handlers, {
-				type: "issues.opened",
-				actor: { login: "owner", association: "OWNER", is_bot: false },
-			}, {
-				capabilityGraph: registry,
-				capabilityRuntime: runtime,
-			});
+			const fallback = await runGraph(
+				automationGraph,
+				join(runRoot, "fallback"),
+				handlers,
+				{
+					type: "issues.opened",
+					actor: { login: "owner", association: "OWNER", is_bot: false },
+				},
+				{
+					capabilityGraph: registry,
+					capabilityRuntime: runtime,
+				},
+			);
 			expect(coreCalls).toBe(1);
 			expect(fallback.outputs).toEqual({ core: true });
 
 			await expect(
-				runGraph(graph, join(runRoot, "missing-runtime"), handlers, {
-					type: "issues.opened",
-					actor: { login: "owner", association: "OWNER", is_bot: false },
-				}, { capabilityGraph: registry }),
+				runGraph(
+					graph,
+					join(runRoot, "missing-runtime"),
+					handlers,
+					{
+						type: "issues.opened",
+						actor: { login: "owner", association: "OWNER", is_bot: false },
+					},
+					{ capabilityGraph: registry },
+				),
 			).rejects.toThrow("requires a scoped capability runtime context");
 		} finally {
 			await rm(runRoot, { recursive: true, force: true });

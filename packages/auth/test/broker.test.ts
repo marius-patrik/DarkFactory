@@ -149,5 +149,4 @@ describe("@darkfactory/auth confidential broker", () => {
 		expect(bodies[1]).toContain("refresh_token=refresh-1");
 		expect((await store.get("session"))?.token.refresh_token).toBe("refresh-2");
 	});
-
 });

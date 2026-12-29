@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
+import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
 import { plan } from "./planner.ts";
 import { planningReviewAdapter } from "./planning.ts";
 import {
@@ -68,6 +69,10 @@ interface RunGraphOptions {
 	maxSteps?: number;
 	/** Subject-specific deterministic validation layered onto model findings. */
 	reviewAdapters?: Partial<Record<ReviewSubject, ReviewSubjectAdapter>>;
+	/** Capability-owned graph handlers, routed before core handlers by node kind. */
+	capabilityGraph?: CapabilityGraphRegistry;
+	/** Scoped runtime context required when capabilityGraph is supplied. */
+	capabilityRuntime?: CapabilityRuntimeContext;
 }
 
 async function writeJson(path: string, value: unknown): Promise<void> {
@@ -113,8 +118,29 @@ function isApprovalEvent(event: GraphEvent): boolean {
 	return /^\s*(?:\/df\s+|\/)approve\s*$/u.test(event.body ?? "");
 }
 
-async function invoke(handlers: NodeHandlers, node: GraphNode, ctx: NodeContext): Promise<NodeResult> {
+async function invoke(
+	handlers: NodeHandlers,
+	node: GraphNode,
+	ctx: NodeContext,
+	options: RunGraphOptions = {},
+): Promise<NodeResult> {
 	try {
+		const capabilityHandler = options.capabilityGraph?.resolve(node.kind);
+		if (capabilityHandler) {
+			if (!options.capabilityRuntime)
+				throw new Error("capability graph routing requires a scoped capability runtime context");
+			const result = await capabilityHandler(
+				{ id: node.id, kind: node.kind },
+				{
+					...options.capabilityRuntime,
+					runDir: ctx.runDir,
+					runId: ctx.runId ?? "internal",
+					outputs: ctx.outputs,
+					iteration: ctx.iteration,
+				},
+			);
+			return { outcome: result.outcome as NodeOutcome, outputs: result.outputs };
+		}
 		if (node.kind === "agent") return await handlers.agent(node, ctx);
 		if (node.kind === "automation") return await handlers.automation(node, ctx);
 		return { outcome: "failure", outputs: { error: `node ${node.id} of kind ${node.kind} cannot be run` } };
@@ -159,14 +185,19 @@ async function runForeach(
 				continue;
 			}
 			const item = items[index];
-			const result = await invoke(handlers, node, {
-				runDir: childDir,
-				outputs: { ...state.outputs, [as]: item },
-				item,
-				iteration,
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir: childDir,
+					outputs: { ...state.outputs, [as]: item },
+					item,
+					iteration,
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			await writeJson(resultPath, result);
 			await appendFile(
 				join(childDir, "events.df"),
@@ -219,6 +250,8 @@ export async function runGraph(
 	event: GraphEvent,
 	options: RunGraphOptions = {},
 ): Promise<RunState> {
+	if (options.capabilityGraph && !options.capabilityRuntime)
+		throw new Error("capability graph routing requires a scoped capability runtime context");
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
 	const eventsPath = join(runDir, "events.df");
@@ -299,14 +332,20 @@ export async function runGraph(
 				throw new Error(`Node ${node.id} requires review context ${reviewConfig.context}`);
 			if (reviewConfig?.phase === "fix" && existingReview?.findings.length === 0 && !action.feedback)
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
-			const result = await invoke(handlers, node, {
-				runDir,
-				outputs: state.outputs,
-				iteration,
-				...(existingReview ? { review: existingReview } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir,
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration,
+					...(existingReview ? { review: existingReview } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =

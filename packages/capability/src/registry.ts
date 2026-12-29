@@ -1,7 +1,4 @@
-import type {
-	CapabilityDefinition,
-	CapabilityGraphHandler,
-} from "./abi.ts";
+import type { CapabilityDefinition, CapabilityGraphHandler } from "./abi.ts";
 
 /** One executable graph-node registration resolved from a capability definition. */
 export interface CapabilityGraphRegistration {
@@ -20,9 +17,7 @@ export interface CapabilityGraphRegistry {
 }
 
 /** Composes capability graph contributions while enforcing one owner per node kind. */
-export function createCapabilityGraphRegistry(
-	definitions: readonly CapabilityDefinition[],
-): CapabilityGraphRegistry {
+export function createCapabilityGraphRegistry(definitions: readonly CapabilityDefinition[]): CapabilityGraphRegistry {
 	const byNodeKind = new Map<string, CapabilityGraphRegistration>();
 	for (const definition of definitions) {
 		for (const contribution of definition.graph ?? []) {

@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { GitHubClient } from "../github/client.ts";
 import { GitHubRepository } from "../github/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
 import { plan } from "./planner.ts";
+import { runGraph, type NodeHandlers } from "./executor.ts";
 import { loadRunState, saveRunState } from "./run-state.ts";
 import { validateGraph } from "./validator.ts";
 
@@ -81,6 +83,11 @@ export async function dispatch(
 	argv: string[],
 	options?: {
 		checkStateSource?: CheckStateSource;
+		createRuntime?: (input: {
+			subject: string;
+			runDir: string;
+			graph: ReturnType<typeof validateGraph>;
+		}) => Promise<{ handlers: NodeHandlers; onAction?: (action: never, state: never) => Promise<void> | void }>;
 	},
 ): Promise<void> {
 	const opts = parseArgs(argv);
@@ -176,6 +183,17 @@ export async function dispatch(
 	console.log(JSON.stringify(output));
 
 	await saveRunState(runsDir, subject, runState);
+	if (options?.createRuntime && action.type === "run") {
+		const runDir = join(runsDir, subject);
+		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
+		await runGraph(
+			workflowGraph,
+			runDir,
+			runtime.handlers,
+			translated.event,
+			runtime.onAction ? { onAction: runtime.onAction as never } : {},
+		);
+	}
 }
 
 export type { TranslatedEvent } from "./events.ts";

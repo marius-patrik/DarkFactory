@@ -1,6 +1,12 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { FileProductionEffectJournal } from "./effect-journal.ts";
 import { runGraph } from "./executor.ts";
-import { createProductionActionHandler, createProductionHandlers, type ProductionModelEffects } from "./production-handlers.ts";
+import {
+	createProductionActionHandler,
+	createProductionHandlers,
+	type ProductionModelEffects,
+} from "./production-handlers.ts";
 import type { GraphEvent, RunState, WorkflowGraph } from "./types.ts";
 import type { NodeHandlers } from "./executor.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
@@ -10,9 +16,19 @@ import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
 /** Input used to build a subject-scoped dispatch runtime. */
-export interface DispatchRuntimeInput { subject: string; runDir: string; graph: WorkflowGraph; }
+export interface DispatchRuntimeInput {
+	subject: string;
+	runDir: string;
+	graph: WorkflowGraph;
+}
 /** Handlers and action hook for one dispatch runtime. */
-export interface DispatchRuntime { handlers: NodeHandlers; onAction?: (action: unknown) => Promise<void> | void; }
+export interface DispatchRuntime {
+	handlers: NodeHandlers;
+	onAction?: (
+		action: Exclude<import("./types.ts").PlanAction, { type: "run" } | { type: "none" }>,
+		state: RunState,
+	) => Promise<void> | void;
+}
 import { createProductionGraphEffects } from "./production-composition.ts";
 
 function requestAcceptanceCriteria(body: string): string[] {
@@ -55,7 +71,7 @@ async function loadRequestPlanningContext(
 	const dependencies = await Promise.all(
 		dependencyNumbers.map(async (number) => {
 			const issue = await repository.getIssue(number);
-			return { id: "#" + number, state: issue.state };
+			return { id: "#" + number, state: issue.state ?? "open" };
 		}),
 	);
 

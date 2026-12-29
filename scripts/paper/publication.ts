@@ -10,59 +10,48 @@ const PDF = join(REPOSITORY_ROOT, "PAPER.pdf");
 const CHECK = process.argv.includes("--check");
 
 async function run(command: string[]) {
-  const child = Bun.spawn(command, {
-    cwd: PAPER_ROOT,
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  const exitCode = await child.exited;
-  if (exitCode !== 0) {
-    throw new Error(`command failed (${exitCode}): ${command.join(" ")}`);
-  }
+	const child = Bun.spawn(command, {
+		cwd: PAPER_ROOT,
+		stdout: "inherit",
+		stderr: "inherit",
+	});
+	const exitCode = await child.exited;
+	if (exitCode !== 0) {
+		throw new Error(`command failed (${exitCode}): ${command.join(" ")}`);
+	}
 }
 
 async function validatePdf(path: string) {
-  const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
-  const text = new TextDecoder("latin1").decode(bytes);
-  if (!text.startsWith("%PDF-")) {
-    throw new Error(`Typst output is not a PDF: ${path}`);
-  }
-  if (!/\/Type\s*\/Pages\b/.test(text) || !/\/Type\s*\/Page\b/.test(text)) {
-    throw new Error(`Typst PDF has no page tree: ${path}`);
-  }
-  if (!/startxref\s+\d+\s+%%EOF\s*$/.test(text)) {
-    throw new Error(`Typst PDF has an invalid trailer: ${path}`);
-  }
+	const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
+	const text = new TextDecoder("latin1").decode(bytes);
+	if (!text.startsWith("%PDF-")) {
+		throw new Error(`Typst output is not a PDF: ${path}`);
+	}
+	if (!/\/Type\s*\/Pages\b/.test(text) || !/\/Type\s*\/Page\b/.test(text)) {
+		throw new Error(`Typst PDF has no page tree: ${path}`);
+	}
+	if (!/startxref\s+\d+\s+%%EOF\s*$/.test(text)) {
+		throw new Error(`Typst PDF has an invalid trailer: ${path}`);
+	}
 }
 
 async function main() {
-  const temporaryDirectory = await mkdtemp(
-    join(tmpdir(), "darkfactory-paper-"),
-  );
-  const temporaryPdf = join(temporaryDirectory, "PAPER.pdf");
-  try {
-    await run([
-      "typst",
-      "compile",
-      "--font-path",
-      FONT_PATH,
-      SOURCE,
-      temporaryPdf,
-    ]);
-    await validatePdf(temporaryPdf);
-    if (CHECK) {
-      await validatePdf(PDF);
-    } else {
-      await copyFile(temporaryPdf, PDF);
-    }
-  } finally {
-    await rm(temporaryDirectory, { recursive: true, force: true });
-  }
-  console.log(
-    CHECK
-      ? "ok: checked PAPER.pdf without mutating the tracked output"
-      : "ok: built repository-root PAPER.pdf",
-  );
+	const temporaryDirectory = await mkdtemp(join(tmpdir(), "darkfactory-paper-"));
+	const temporaryPdf = join(temporaryDirectory, "PAPER.pdf");
+	try {
+		await run(["typst", "compile", "--font-path", FONT_PATH, SOURCE, temporaryPdf]);
+		await validatePdf(temporaryPdf);
+		if (CHECK) {
+			await validatePdf(PDF);
+		} else {
+			await copyFile(temporaryPdf, PDF);
+		}
+	} finally {
+		await rm(temporaryDirectory, { recursive: true, force: true });
+	}
+	console.log(
+		CHECK ? "ok: checked PAPER.pdf without mutating the tracked output" : "ok: built repository-root PAPER.pdf",
+	);
 }
 
 await main();
