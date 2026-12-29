@@ -22,8 +22,8 @@ import {
 } from "./operator-auth.ts";
 import {
 	createGitHubOperatorSource,
-	type OperatorReadSource,
 	type OperatorItem,
+	type OperatorReadSource,
 	type OperatorResourceData,
 	type ResourceState,
 } from "./operator-data.ts";
@@ -170,7 +170,7 @@ const Body: FC<Omit<DarkFactoryShellProps, "hook">> = ({
 			);
 		}
 		return () => controller.abort();
-	}, [reader, page?.resource, currentPage, detailId, refresh]);
+	}, [reader, page, currentPage, detailId, refresh]); // biome-ignore lint/correctness/useExhaustiveDependencies: refresh counter deliberately reruns the GitHub request
 	useEffect(() => {
 		if (!page || detailId === undefined) return;
 		const controller = new AbortController();
@@ -322,7 +322,9 @@ const Body: FC<Omit<DarkFactoryShellProps, "hook">> = ({
 					/>
 				) : (
 					<section role="alert" className="df-section">
-						<h2 id="df-not-found-heading" tabIndex={-1}>Page not found</h2>
+						<h2 id="df-not-found-heading" tabIndex={-1}>
+							Page not found
+						</h2>
 						<p>The requested operator route is not part of this release candidate.</p>
 						<RouteLink to="/">Return to overview</RouteLink>
 					</section>

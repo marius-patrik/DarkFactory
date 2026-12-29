@@ -2,17 +2,17 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
+import { amendmentProposalFingerprint, mergeProposalFingerprint } from "./approval-evidence.ts";
 import {
-	FileProductionEffectJournal,
+	type FileProductionEffectJournal,
 	IndeterminateEffectError,
-	StaleEffectError,
+	type ObservedEffect,
 	productionEffectId,
 	replaceDurableJson,
 	runObservedProductionEffect,
+	StaleEffectError,
 	withGraphFileLock,
-	type ObservedEffect,
 } from "./durable-effects.ts";
-import { amendmentProposalFingerprint, mergeProposalFingerprint } from "./approval-evidence.ts";
 import { plan } from "./planner.ts";
 import { planningReviewAdapter } from "./planning.ts";
 import {

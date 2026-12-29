@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import {
+	CommandRegistry,
+	type CoreCliCommandDefinition,
+	createCommandRegistry,
+} from "../../../apps/cli/src/registry.ts";
 import { type CapabilityRuntimeContext, defineCapability } from "../../../packages/capability/src/index.ts";
-import { CommandRegistry, type CoreCliCommandDefinition, createCommandRegistry } from "../src/registry.ts";
 
 const context: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
