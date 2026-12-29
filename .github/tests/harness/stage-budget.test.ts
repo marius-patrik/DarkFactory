@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseDurationMs } from "../../cli/src/cli.ts";
-import type { HarnessRuntime } from "../src/harness/runtime.ts";
+import { parseDurationMs } from "../../../apps/cli/src/cli.ts";
+import type { HarnessRuntime } from "../../../packages/harness/src/harness/runtime.ts";
 import { FailoverSupervisor, type HarnessEvent, type RunDeadline, RunTimeoutError } from "../../../packages/harness/src/harness/supervisor.ts";
 import type { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
 
