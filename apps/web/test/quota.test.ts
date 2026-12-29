@@ -76,7 +76,7 @@ describe("quota dashboard mapping", () => {
 
 	test("keeps unknown values explicit instead of fabricating amounts", () => {
 		const value = snapshot();
-		const model = value.providers[0]?.accounts[0]?.models[0]!;
+		const model = value.providers[0]!.accounts[0]!.models[0]!;
 		const unknown: OperatorQuotaSnapshot = {
 			...value,
 			providers: [
@@ -85,7 +85,7 @@ describe("quota dashboard mapping", () => {
 					state: "unknown",
 					accounts: [
 						{
-							...value.providers[0]?.accounts[0]!,
+							...value.providers[0]!.accounts[0]!,
 							models: [{ ...model, state: "unknown", until: undefined, items: [] }],
 						},
 					],

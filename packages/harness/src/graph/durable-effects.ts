@@ -225,6 +225,7 @@ export async function withGraphFileLock<T>(
 				} catch (error) {
 					if (errno(error) !== "ENOENT") throw error;
 				} finally {
+					// biome-ignore lint/correctness/noUnsafeFinally: cleanup must run even when lock recovery fails
 					await cleanup.close();
 					await releaseOwnedGraphLock(cleanupPath, cleanupToken, directory);
 				}
