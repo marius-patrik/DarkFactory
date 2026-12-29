@@ -32,7 +32,7 @@ function evidence() {
 			},
 			candidate: { run_id: 401, head_sha: sha("a"), conclusion: "success" },
 			targets: names.map((name) => name.replace(/^df-/u, "").replace(/\.exe$/u, "")),
-			artifacts: names.flatMap((name) => [name, name + ".tar.gz"]).map((name) => ({ name, sha256: "0".repeat(64) })),
+			artifacts: names.flatMap((name) => [name, `${name}.tar.gz`]).map((name) => ({ name, sha256: "0".repeat(64) })),
 			acceptance: ["source-free", "security", "fleet", "web-ux", "supply-chain", "governed-e2e"].map((name, i) => ({
 				name,
 				run_id: 500 + i,
@@ -77,8 +77,8 @@ describe("DF-16 live GitHub release promotion negative paths", () => {
 				case "branches/main":
 					value = { protected: true, commit: { sha: e.source.final_sha } };
 					break;
-				case "git/commits/" + e.source.final_sha:
-				case "git/commits/" + e.source.reviewed_sha:
+				case `git/commits/${e.source.final_sha}`:
+				case `git/commits/${e.source.reviewed_sha}`:
 					value = { tree: { sha: e.source.reviewed_tree } };
 					break;
 				case "rulesets":
@@ -123,7 +123,7 @@ describe("DF-16 live GitHub release promotion negative paths", () => {
 					value = { ref: "refs/tags/v1.0.0" };
 					break;
 				default:
-					throw new Error("Unexpected mock GitHub path " + path);
+					throw new Error(`Unexpected mock GitHub path ${path}`);
 			}
 			return new Response(JSON.stringify(value), { status: 200 });
 		}) as typeof fetch;

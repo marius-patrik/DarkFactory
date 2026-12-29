@@ -50,6 +50,6 @@ describe("testsTouched hook", () => {
 	test("hook is registered", () => {
 		const hook = hookById("tests-touched");
 		expect(hook).toBeDefined();
-		expect(hook!.id).toBe("tests-touched");
+		expect(hook?.id).toBe("tests-touched");
 	});
 });

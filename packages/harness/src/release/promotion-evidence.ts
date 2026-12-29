@@ -55,7 +55,7 @@ export interface PromotionEvidence {
 }
 
 function requireCondition(ok: unknown, message: string): asserts ok {
-	if (!ok) throw new Error("Release promotion blocked: " + message);
+	if (!ok) throw new Error(`Release promotion blocked: ${message}`);
 }
 
 function isRecord(data: unknown): data is Record<string, unknown> {
@@ -133,11 +133,11 @@ export function assertPromotionEvidence(
 	requireCondition(Array.isArray(e.acceptance), "missing acceptance records");
 	for (const name of REQUIRED) {
 		const matches = e.acceptance.filter((run) => run?.name === name);
-		requireCondition(matches.length === 1, "missing/duplicated acceptance: " + name);
+		requireCondition(matches.length === 1, `missing/duplicated acceptance: ${name}`);
 		const run = matches[0]!;
 		requireCondition(
 			runId(run.run_id) && run.conclusion === "success" && run.head_sha === e.source.reviewed_sha,
-			"failed, skipped or stale acceptance: " + name,
+			`failed, skipped or stale acceptance: ${name}`,
 		);
 	}
 	requireCondition(e.acceptance.length === REQUIRED.length, "unknown acceptance run");
@@ -158,11 +158,11 @@ export function assertPromotionEvidence(
 			item && safeAsset(item.name) && typeof item.sha256 === "string" && DIGEST.test(item.sha256),
 			"invalid artifact name/digest",
 		);
-		requireCondition(!got.has(item.name), "duplicate artifact: " + item.name);
+		requireCondition(!got.has(item.name), `duplicate artifact: ${item.name}`);
 		got.add(item.name);
 	}
 	for (const name of names) {
-		requireCondition(got.has(name) && got.has(name + ".tar.gz"), "missing native artifact or archive: " + name);
+		requireCondition(got.has(name) && got.has(`${name}.tar.gz`), `missing native artifact or archive: ${name}`);
 	}
 	return e;
 }
@@ -173,13 +173,13 @@ export function assertArtifactBytes(e: PromotionEvidence, files: readonly { name
 	requireCondition(files.length === recorded.size, "partial publication or extra unreviewed asset");
 	const seen = new Set<string>();
 	for (const file of files) {
-		requireCondition(!seen.has(file.name), "duplicate upload: " + file.name);
+		requireCondition(!seen.has(file.name), `duplicate upload: ${file.name}`);
 		seen.add(file.name);
 		const expected = recorded.get(file.name);
-		requireCondition(expected, "unreviewed upload asset: " + file.name);
+		requireCondition(expected, `unreviewed upload asset: ${file.name}`);
 		requireCondition(
 			createHash("sha256").update(file.bytes).digest("hex") === expected,
-			"artifact digest mismatch: " + file.name,
+			`artifact digest mismatch: ${file.name}`,
 		);
 	}
 }

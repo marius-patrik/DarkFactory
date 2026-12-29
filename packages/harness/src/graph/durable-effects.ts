@@ -219,7 +219,7 @@ export async function withGraphFileLock<T>(
 							throw new Error(`Graph lock ownership changed during recovery: ${path}`);
 						await unlink(path);
 						await syncDirectory(directory);
-					} else if ((!owner || !owner.host || !owner.token) && age > 5_000) {
+					} else if ((!owner?.host || !owner.token) && age > 5_000) {
 						throw new Error(`Unowned graph lock ${path} requires operator reconciliation`);
 					}
 				} catch (error) {

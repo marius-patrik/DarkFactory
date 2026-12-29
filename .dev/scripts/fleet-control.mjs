@@ -40,32 +40,30 @@ export function renderControlConfig(
 		throw new Error("Repository configuration is not a valid combined document");
 	const existingIdentity = doc.repo.identity && typeof doc.repo.identity === "object" ? doc.repo.identity : {};
 	const self = slug.toLowerCase() === upstream.toLowerCase();
-	return (
-		JSON.stringify(
-			{
-				...doc,
-				repo: {
-					...doc.repo,
-					identity: {
-						...existingIdentity,
-						owner,
-						repo,
-						display_name: existingIdentity.display_name || repo,
-						project_title: repo,
-						default_branch: sourceBranch,
-						development_branch: existingIdentity.development_branch || sourceBranch,
-					},
-					upstream: self ? { repo: null, ref: null } : { repo: upstream, ref: release.sha },
-					board: { global: "Global", boards: ["Global", repo] },
+	return `${JSON.stringify(
+		{
+			...doc,
+			repo: {
+				...doc.repo,
+				identity: {
+					...existingIdentity,
+					owner,
+					repo,
+					display_name: existingIdentity.display_name || repo,
+					project_title: repo,
+					default_branch: sourceBranch,
+					development_branch: existingIdentity.development_branch || sourceBranch,
 				},
+				upstream: self ? { repo: null, ref: null } : { repo: upstream, ref: release.sha },
+				board: { global: "Global", boards: ["Global", repo] },
 			},
-			null,
-			2,
-		) + "\n"
-	);
+		},
+		null,
+		2,
+	)}\n`;
 }
 
-export function renderControlWorkflow(slug, release, upstream = "marius-patrik/DarkFactory") {
+export function renderControlWorkflow(_slug, release, upstream = "marius-patrik/DarkFactory") {
 	verifyRelease(release);
 	const lines = [
 		CONTROL_MARKER,
@@ -222,71 +220,67 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 		"      pipeline-repo: @@UPSTREAM@@",
 		"    secrets: inherit",
 	];
-	return (
-		lines
-			.join("\n")
-			.replaceAll("@@UPSTREAM@@", upstream)
-			.replaceAll("@@TAG@@", release.tag)
-			.replaceAll("@@DIGEST@@", release.digest)
-			.replaceAll("@@SHA@@", release.sha)
-			.replaceAll("@@AT@@", "@" + release.sha)
-			.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}")
-			.replaceAll("@@MATRIX_OUTPUT@@", "$" + "{{ steps.matrix.outputs.matrix }}")
-			.replaceAll("@@HAS_OUTPUT@@", "$" + "{{ steps.matrix.outputs.has-actions }}")
-			.replaceAll("@@MATRIX_ID@@", "$" + "{{ matrix.id }}")
-			.replaceAll("@@MATRIX_INPUT@@", "$" + "{{ fromJson(needs.detect.outputs.matrix) }}")
-			.replaceAll("@@PY_VERSION@@", "$" + "{{ matrix.version || '3.13' }}")
-			.replaceAll("@@PKG_MANAGER@@", "$" + "{{ matrix.packageManager }}")
-			.replaceAll("@@SETUP_COMMAND@@", "$" + "{{ matrix.setupCommand }}")
-			.replaceAll("@@SETUP_CWD@@", "$" + "{{ matrix.setupCwd }}")
-			.replaceAll("@@ACTION_COMMAND@@", "$" + "{{ matrix.command }}")
-			.replaceAll("@@ACTION_CWD@@", "$" + "{{ matrix.cwd }}")
-			.replaceAll("@@DETECT_RESULT@@", "$" + "{{ needs.detect.result }}")
-			.replaceAll("@@EXECUTE_RESULT@@", "$" + "{{ needs.execute-quality.result }}")
-			.replaceAll("@@HAS_MATRIX@@", "$" + "{{ needs.detect.outputs.has-actions }}") + "\n"
-	);
+	return `${lines
+		.join("\n")
+		.replaceAll("@@UPSTREAM@@", upstream)
+		.replaceAll("@@TAG@@", release.tag)
+		.replaceAll("@@DIGEST@@", release.digest)
+		.replaceAll("@@SHA@@", release.sha)
+		.replaceAll("@@AT@@", `@${release.sha}`)
+		.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}")
+		.replaceAll("@@MATRIX_OUTPUT@@", "$" + "{{ steps.matrix.outputs.matrix }}")
+		.replaceAll("@@HAS_OUTPUT@@", "$" + "{{ steps.matrix.outputs.has-actions }}")
+		.replaceAll("@@MATRIX_ID@@", "$" + "{{ matrix.id }}")
+		.replaceAll("@@MATRIX_INPUT@@", "$" + "{{ fromJson(needs.detect.outputs.matrix) }}")
+		.replaceAll("@@PY_VERSION@@", "$" + "{{ matrix.version || '3.13' }}")
+		.replaceAll("@@PKG_MANAGER@@", "$" + "{{ matrix.packageManager }}")
+		.replaceAll("@@SETUP_COMMAND@@", "$" + "{{ matrix.setupCommand }}")
+		.replaceAll("@@SETUP_CWD@@", "$" + "{{ matrix.setupCwd }}")
+		.replaceAll("@@ACTION_COMMAND@@", "$" + "{{ matrix.command }}")
+		.replaceAll("@@ACTION_CWD@@", "$" + "{{ matrix.cwd }}")
+		.replaceAll("@@DETECT_RESULT@@", "$" + "{{ needs.detect.result }}")
+		.replaceAll("@@EXECUTE_RESULT@@", "$" + "{{ needs.execute-quality.result }}")
+		.replaceAll("@@HAS_MATRIX@@", "$" + "{{ needs.detect.outputs.has-actions }}")}\n`;
 }
 
 export function renderDefaultBridge(slug, sourceBranch = "main") {
 	if (!/^[A-Za-z0-9._/-]+$/.test(slug) || !/^[A-Za-z0-9._/-]+$/.test(sourceBranch))
 		throw new Error("Invalid bridge target");
-	return (
-		[
-			BRIDGE_MARKER,
-			"# GitHub requires issues, workflow_dispatch and schedules on the default branch.",
-			"# Configuration and executable workflows reside on this repository's default branch.",
-			"name: DarkFactory Runtime",
-			"on:",
-			"  push:",
-			"    branches: [@@BRANCH@@]",
-			"  pull_request:",
-			"    types: [opened, edited, synchronize, reopened, ready_for_review]",
-			"  issues:",
-			"    types: [opened, labeled, unlabeled, closed, reopened]",
-			"  issue_comment:",
-			"    types: [created]",
-			"  pull_request_review_comment:",
-			"    types: [created]",
-			"  pull_request_review:",
-			"    types: [submitted]",
-			"  workflow_dispatch:",
-			"  schedule:",
-			'    - cron: "43 5 * * *"',
-			"permissions:",
-			"  contents: write",
-			"  issues: write",
-			"  pull-requests: write",
-			"  actions: write",
-			"  repository-projects: write",
-			"jobs:",
-			"  governed:",
-			"    uses: ./.github/workflows/darkfactory-control.yml",
-			"    secrets: inherit",
-		]
-			.join("\n")
-			.replaceAll("@@REPO@@", slug)
-			.replaceAll("@@BRANCH@@", sourceBranch) + "\n"
-	);
+	return `${[
+		BRIDGE_MARKER,
+		"# GitHub requires issues, workflow_dispatch and schedules on the default branch.",
+		"# Configuration and executable workflows reside on this repository's default branch.",
+		"name: DarkFactory Runtime",
+		"on:",
+		"  push:",
+		"    branches: [@@BRANCH@@]",
+		"  pull_request:",
+		"    types: [opened, edited, synchronize, reopened, ready_for_review]",
+		"  issues:",
+		"    types: [opened, labeled, unlabeled, closed, reopened]",
+		"  issue_comment:",
+		"    types: [created]",
+		"  pull_request_review_comment:",
+		"    types: [created]",
+		"  pull_request_review:",
+		"    types: [submitted]",
+		"  workflow_dispatch:",
+		"  schedule:",
+		'    - cron: "43 5 * * *"',
+		"permissions:",
+		"  contents: write",
+		"  issues: write",
+		"  pull-requests: write",
+		"  actions: write",
+		"  repository-projects: write",
+		"jobs:",
+		"  governed:",
+		"    uses: ./.github/workflows/darkfactory-control.yml",
+		"    secrets: inherit",
+	]
+		.join("\n")
+		.replaceAll("@@REPO@@", slug)
+		.replaceAll("@@BRANCH@@", sourceBranch)}\n`;
 }
 
 // Exact legacy bridge renderer for checking ownership during one-time migration.
@@ -298,14 +292,14 @@ export function renderLegacyDefaultBridge(slug, sourceBranch = "main") {
 		)
 		.replace(
 			"uses: ./.github/workflows/darkfactory-control.yml",
-			"uses: " + slug + "/.github/workflows/darkfactory-control.yml@darkfactory",
+			`uses: ${slug}/.github/workflows/darkfactory-control.yml@darkfactory`,
 		);
 }
 
 export function inspectManaged(source, next, marker) {
 	if (source === null) return { kind: "create", content: next };
 	if (source === next) return { kind: "current" };
-	if (!source.startsWith(marker + "\n")) return { kind: "conflict", reason: "Unmanaged file; refusing overwrite" };
+	if (!source.startsWith(`${marker}\n`)) return { kind: "conflict", reason: "Unmanaged file; refusing overwrite" };
 	return { kind: "review", reason: "Managed content differs; verify original canonical release first" };
 }
 
@@ -320,9 +314,7 @@ export function digestOf(source) {
 }
 
 export function renderControlReceipt(slug, sourceBranch, release, fileHashes) {
-	return (
-		JSON.stringify({ managedBy: "DarkFactory", schema: 2, slug, sourceBranch, release, fileHashes }, null, 2) + "\n"
-	);
+	return `${JSON.stringify({ managedBy: "DarkFactory", schema: 2, slug, sourceBranch, release, fileHashes }, null, 2)}\n`;
 }
 
 export function controlFiles(slug, sourceBranch, release, upstream, baseConfig = null, receiptPath = CONTROL_RECEIPT) {
@@ -362,7 +354,7 @@ export function verifyControlReceipt(receiptText, configText, workflowText, slug
 		[CONTROL_WORKFLOW, workflowText],
 	]) {
 		if (typeof content !== "string" || digestOf(content) !== receipt.fileHashes?.[path]) {
-			throw new Error("DarkFactory installation contains modified or missing " + path);
+			throw new Error(`DarkFactory installation contains modified or missing ${path}`);
 		}
 	}
 	return receipt;
@@ -374,12 +366,12 @@ export function verifyControlReceipt(receiptText, configText, workflowText, slug
  * three-file control tree. Any unexpected file or modified receipt fails closed.
  */
 export async function readLegacyControl({ slug, sourceBranch, token, api }) {
-	const endpoint = "/repos/" + slug;
-	const ref = await api("GET", endpoint + "/git/ref/heads/" + LEGACY_CONTROL_BRANCH, token, undefined, true);
+	const endpoint = `/repos/${slug}`;
+	const ref = await api("GET", `${endpoint}/git/ref/heads/${LEGACY_CONTROL_BRANCH}`, token, undefined, true);
 	if (!ref) return null;
-	const head = await api("GET", endpoint + "/git/commits/" + ref.object.sha, token);
-	const snapshot = await api("GET", endpoint + "/git/trees/" + head.tree.sha + "?recursive=1", token);
-	if (snapshot.truncated || !Array.isArray(snapshot.tree)) throw new Error("Cannot inspect legacy branch: " + slug);
+	const head = await api("GET", `${endpoint}/git/commits/${ref.object.sha}`, token);
+	const snapshot = await api("GET", `${endpoint}/git/trees/${head.tree.sha}?recursive=1`, token);
+	if (snapshot.truncated || !Array.isArray(snapshot.tree)) throw new Error(`Cannot inspect legacy branch: ${slug}`);
 	const paths = snapshot.tree
 		.filter((entry) => entry.type === "blob")
 		.map((entry) => entry.path)
@@ -388,13 +380,13 @@ export async function readLegacyControl({ slug, sourceBranch, token, api }) {
 		JSON.stringify(paths) !== JSON.stringify(CONTROL_FILES) ||
 		snapshot.tree.some((entry) => entry.type !== "tree" && entry.type !== "blob")
 	) {
-		throw new Error("Legacy control branch contains unowned paths: " + slug);
+		throw new Error(`Legacy control branch contains unowned paths: ${slug}`);
 	}
 	const files = {};
 	for (const path of CONTROL_FILES) {
-		const response = await api("GET", endpoint + "/contents/" + esc(path) + "?ref=" + LEGACY_CONTROL_BRANCH, token);
+		const response = await api("GET", `${endpoint}/contents/${esc(path)}?ref=${LEGACY_CONTROL_BRANCH}`, token);
 		if (response?.type !== "file" || response.encoding !== "base64") {
-			throw new Error("Legacy control file is not regular: " + path);
+			throw new Error(`Legacy control file is not regular: ${path}`);
 		}
 		files[path] = Buffer.from(response.content, "base64").toString("utf8");
 	}
@@ -435,17 +427,17 @@ export async function retireLegacyControl({
 		renderDefaultBridge(slug, sourceBranch) !== mainFiles[DEFAULT_BRIDGE]
 	)
 		return "retained: configuration differs";
-	const endpoint = "/repos/" + slug;
+	const endpoint = `/repos/${slug}`;
 	const owner = slug.split("/")[0];
 	const prs = await api(
 		"GET",
-		endpoint + "/pulls?state=open&head=" + encodeURIComponent(owner + ":" + LEGACY_CONTROL_BRANCH) + "&per_page=100",
+		`${endpoint}/pulls?state=open&head=${encodeURIComponent(`${owner}:${LEGACY_CONTROL_BRANCH}`)}&per_page=100`,
 		token,
 	);
 	if (!Array.isArray(prs) || prs.length > 0) return "retained: open review";
-	const latest = await api("GET", endpoint + "/git/ref/heads/" + LEGACY_CONTROL_BRANCH, token, undefined, true);
+	const latest = await api("GET", `${endpoint}/git/ref/heads/${LEGACY_CONTROL_BRANCH}`, token, undefined, true);
 	if (latest?.object?.sha !== legacy.sha) return "retained: branch changed";
-	await api("DELETE", endpoint + "/git/refs/heads/" + LEGACY_CONTROL_BRANCH, token);
+	await api("DELETE", `${endpoint}/git/refs/heads/${LEGACY_CONTROL_BRANCH}`, token);
 	return "retired";
 }
 
@@ -455,9 +447,9 @@ export async function retireLegacyControl({
  * arbitrary darkfactory/* refs or branches with unreviewed changes.
  */
 export async function retireLegacyReleaseBranches({ slug, token, api }) {
-	const endpoint = "/repos/" + slug;
-	const refs = await api("GET", endpoint + "/git/matching-refs/heads/darkfactory/", token);
-	if (!Array.isArray(refs)) throw new Error("Cannot enumerate legacy release branches for " + slug);
+	const endpoint = `/repos/${slug}`;
+	const refs = await api("GET", `${endpoint}/git/matching-refs/heads/darkfactory/`, token);
+	if (!Array.isArray(refs)) throw new Error(`Cannot enumerate legacy release branches for ${slug}`);
 	const results = [];
 	for (const ref of refs) {
 		const name = String(ref.ref || "").replace(/^refs\/heads\//, "");
@@ -465,7 +457,7 @@ export async function retireLegacyReleaseBranches({ slug, token, api }) {
 		const owner = slug.split("/")[0];
 		const prs = await api(
 			"GET",
-			endpoint + "/pulls?state=all&head=" + encodeURIComponent(owner + ":" + name) + "&per_page=100",
+			`${endpoint}/pulls?state=all&head=${encodeURIComponent(`${owner}:${name}`)}&per_page=100`,
 			token,
 		);
 		if (!Array.isArray(prs) || prs.length === 0) {
@@ -473,11 +465,11 @@ export async function retireLegacyReleaseBranches({ slug, token, api }) {
 			continue;
 		}
 		const pr = prs.find((value) => value.head?.sha === ref.object?.sha);
-		if (!pr || pr.state !== "closed") {
+		if (pr?.state !== "closed") {
 			results.push({ branch: name, disposition: "retained: unreviewed or still open" });
 			continue;
 		}
-		const files = await api("GET", endpoint + "/pulls/" + pr.number + "/files?per_page=100", token);
+		const files = await api("GET", `${endpoint}/pulls/${pr.number}/files?per_page=100`, token);
 		const owned = new Set([DEFAULT_BRIDGE, CONTROL_CONFIG]);
 		// Early installers also edited existing consumer CI. Those changes belong
 		// to the repository, but a fully merged installation PR proves its exact
@@ -496,12 +488,12 @@ export async function retireLegacyReleaseBranches({ slug, token, api }) {
 			results.push({ branch: name, disposition: "retained: unowned changes" });
 			continue;
 		}
-		const check = await api("GET", endpoint + "/git/ref/heads/" + name, token, undefined, true);
+		const check = await api("GET", `${endpoint}/git/ref/heads/${name}`, token, undefined, true);
 		if (check?.object?.sha !== ref.object.sha) {
 			results.push({ branch: name, disposition: "retained: branch moved" });
 			continue;
 		}
-		await api("DELETE", endpoint + "/git/refs/heads/" + name, token);
+		await api("DELETE", `${endpoint}/git/refs/heads/${name}`, token);
 		results.push({ branch: name, disposition: "retired" });
 	}
 	return results;

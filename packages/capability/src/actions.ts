@@ -337,7 +337,7 @@ export function qualityMatrix(resolution: ResolvedRepositoryActions): readonly Q
 		const setup = actions.setup;
 		for (const kind of REQUIRED_QUALITY_ACTIONS) {
 			const action = actions[kind];
-			if (!action || !action.supported || !action.command) continue;
+			if (!action?.supported || !action.command) continue;
 			const rawVersions = action.metadata?.versions;
 			const versions = Array.isArray(rawVersions)
 				? rawVersions.filter((value): value is string => typeof value === "string" && value.length > 0)

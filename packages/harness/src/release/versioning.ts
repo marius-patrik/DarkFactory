@@ -95,8 +95,8 @@ export function classifyCommits(subjects: Iterable<string>): Bump {
 		const header = message.split("\n")[0] ?? "";
 		const match = HEADER.exec(header);
 		if (!match?.groups) continue;
-		if (match.groups["bang"] || BREAKING_TRAILER.test(message)) return "major";
-		const type = match.groups["type"] ?? "";
+		if (match.groups.bang || BREAKING_TRAILER.test(message)) return "major";
+		const type = match.groups.type ?? "";
 		if (MINOR_TYPES.has(type)) result = "minor";
 		else if (PATCH_TYPES.has(type) && result === null) result = "patch";
 	}
@@ -119,15 +119,15 @@ interface ParsedVersion {
  */
 export function parseVersion(tag: string): ParsedVersion | null {
 	const match = VERSION.exec(tag.trim().replace(/^v/, ""));
-	const nums = match?.groups?.["nums"];
+	const nums = match?.groups?.nums;
 	if (!nums) return null;
 	const parts = nums.split(".");
 	const head = HEAD.exec(parts[0] ?? "");
 	if (!head?.groups) return null;
-	const numbers = [Number(head.groups["number"]), ...parts.slice(1).map(Number)];
+	const numbers = [Number(head.groups.number), ...parts.slice(1).map(Number)];
 	while (numbers.length < 3) numbers.push(0);
 	const [major = 0, minor = 0, patch = 0] = numbers;
-	return { scheme: head.groups["scheme"] ?? "", numbers: [major, minor, patch] };
+	return { scheme: head.groups.scheme ?? "", numbers: [major, minor, patch] };
 }
 
 /** Rebuilds a version from its scheme letter and numbers, e.g. `3a.2.0`. */

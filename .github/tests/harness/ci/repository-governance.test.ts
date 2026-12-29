@@ -756,7 +756,7 @@ describe("release.yml", () => {
 
 		const mint = publish.findIndex((step) => step.uses?.includes("create-github-app-token"));
 		expect(mint, "the publish job must mint an installation token").toBeGreaterThan(-1);
-		expect(release.jobs["publish"]?.env?.HAS_APP_KEY, "HAS_APP_KEY must be readable from a step `if`").toBeDefined();
+		expect(release.jobs.publish?.env?.HAS_APP_KEY, "HAS_APP_KEY must be readable from a step `if`").toBeDefined();
 		expect(publish[mint]?.if).toContain("HAS_APP_KEY");
 		expect(mint).toBeLessThan(publish.indexOf(create as never));
 	});

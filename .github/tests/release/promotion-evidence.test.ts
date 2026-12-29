@@ -9,7 +9,7 @@ import {
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 const sha = (c: string) => c.repeat(40);
 const targets = releaseAssetNames().map((name) => name.replace(/^df-/u, "").replace(/\.exe$/u, ""));
-const fileNames = releaseAssetNames().flatMap((name) => [name, name + ".tar.gz"]);
+const fileNames = releaseAssetNames().flatMap((name) => [name, `${name}.tar.gz`]);
 
 function evidence() {
 	return {
@@ -93,14 +93,14 @@ describe("DF-16 fail-closed release candidate evidence", () => {
 		const files = fileNames.map((name) => ({ name, bytes: Buffer.from(name) }));
 		expect(() => assertArtifactBytes(e, files)).not.toThrow();
 		const altered = [...files];
-		altered[0] = { name: files[0]!.name, bytes: Buffer.from("corrupted") };
+		altered[0] = { name: files[0]?.name, bytes: Buffer.from("corrupted") };
 		expect(() => assertArtifactBytes(e, altered)).toThrow("digest mismatch");
 		expect(() => assertArtifactBytes(e, files.slice(1))).toThrow("partial publication");
 		expect(() => assertArtifactBytes(e, [...files, { name: "malicious", bytes: Buffer.from("x") }])).toThrow();
 	});
 	test("rejects duplicate candidate asset names and stale source-free CI", () => {
 		const e = evidence();
-		e.artifacts[1]!.name = e.artifacts[0]!.name;
+		e.artifacts[1]!.name = e.artifacts[0]?.name;
 		expect(() => assertPromotionEvidence(e, "candidate")).toThrow("duplicate artifact");
 		e.artifacts = evidence().artifacts;
 		e.candidate.head_sha = sha("e");

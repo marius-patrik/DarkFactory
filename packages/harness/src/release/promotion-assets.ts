@@ -26,7 +26,7 @@ try {
 		const release = JSON.parse(readFileSync(roots[0].slice("--remote=".length), "utf8"));
 		if (
 			release.draft !== true ||
-			release.tag_name !== "v" + evidence.version ||
+			release.tag_name !== `v${evidence.version}` ||
 			release.target_commitish !== evidence.source.final_sha
 		) {
 			throw new Error("Remote draft identity/version/target mismatch");
@@ -35,7 +35,7 @@ try {
 		if (release.assets?.length !== recorded.size) throw new Error("Partial or divergent draft asset inventory");
 		for (const item of release.assets) {
 			if (recorded.get(item.name) !== item.digest?.replace(/^sha256:/u, "")) {
-				throw new Error("Remote release asset checksum mismatch: " + item.name);
+				throw new Error(`Remote release asset checksum mismatch: ${item.name}`);
 			}
 		}
 	} else {
@@ -46,7 +46,7 @@ try {
 				: root === "release-assets"
 					? []
 					: (() => {
-							throw new Error("Missing mandatory asset directory: " + root);
+							throw new Error(`Missing mandatory asset directory: ${root}`);
 						})(),
 		);
 		assertArtifactBytes(evidence, files);

@@ -65,7 +65,7 @@ await writeFile(
 <title>DarkFactory · Operator</title></head><body><div id="darkfactory-app"></div>
 <script type="module" src="./app.js"></script></body></html>\n`,
 );
-await writeFile(join(outdir, "darkfactory-web.json"), JSON.stringify(runtime, null, 2) + "\n");
+await writeFile(join(outdir, "darkfactory-web.json"), `${JSON.stringify(runtime, null, 2)}\n`);
 async function assetsIn(sub = ""): Promise<WebAsset[]> {
 	const found: WebAsset[] = [];
 	for (const entry of await readdir(join(outdir, sub), { withFileTypes: true })) {
@@ -90,5 +90,5 @@ const manifest: WebBundleManifest = {
 };
 if (manifest.assets.length < 3 || !manifest.assets.some((a) => a.path === "app.js"))
 	throw new Error("Incomplete frontend bundle");
-await writeFile(join(outdir, "darkfactory-web-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+await writeFile(join(outdir, "darkfactory-web-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`Web candidate ${relative(root, outdir)}: ${manifest.assets.length} assets, ${currentSha}, ${basePath}`);

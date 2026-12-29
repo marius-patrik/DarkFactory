@@ -8,28 +8,28 @@ const REQUIRED_FINAL = ["quality", "verify-bound-issue", "candidate"];
 const HEX = /^[0-9a-f]{40}$/u;
 
 function block(message: string): never {
-	throw new Error("Release promotion blocked: " + message);
+	throw new Error(`Release promotion blocked: ${message}`);
 }
 
 async function api(path: string, token: string): Promise<any> {
-	const response = await fetch("https://api.github.com/repos/" + REPO + "/" + path, {
+	const response = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
 		headers: {
-			Authorization: "Bearer " + token,
+			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
 			"X-GitHub-Api-Version": "2022-11-28",
 		},
 	});
-	if (!response.ok) block("GitHub " + path + " HTTP " + response.status);
+	if (!response.ok) block(`GitHub ${path} HTTP ${response.status}`);
 	return response.json();
 }
 
 async function missing(path: string, token: string): Promise<boolean> {
-	const response = await fetch("https://api.github.com/repos/" + REPO + "/" + path, {
-		headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
+	const response = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+		headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
 	});
 	if (response.status === 404) return true;
 	if (response.ok) return false;
-	block("cannot establish tag/release uniqueness: HTTP " + response.status);
+	block(`cannot establish tag/release uniqueness: HTTP ${response.status}`);
 }
 
 function digest(file: string): string {
@@ -74,15 +74,15 @@ export async function verifyLivePromotion(
 	if (e.capability_abi !== CAPABILITY_ABI_VERSION) block("unsupported ABI");
 	const branch = await api("branches/main", context.token);
 	if (!branch.protected || branch.commit?.sha !== context.sourceSha) block("protected main moved or is unprotected");
-	const commit = await api("git/commits/" + context.sourceSha, context.token);
-	const reviewed = await api("git/commits/" + e.source.reviewed_sha, context.token);
+	const commit = await api(`git/commits/${context.sourceSha}`, context.token);
+	const reviewed = await api(`git/commits/${e.source.reviewed_sha}`, context.token);
 	if (commit.tree?.sha !== e.source.final_tree || reviewed.tree?.sha !== e.source.reviewed_tree)
 		block("unverified source tree");
 	const rulesets = await api("rulesets", context.token);
 	let governed = false;
 	for (const item of rulesets) {
 		if (item.enforcement !== "active") continue;
-		const rules = await api("rulesets/" + item.id, context.token);
+		const rules = await api(`rulesets/${item.id}`, context.token);
 		if (!rules.conditions?.ref_name?.include?.includes("refs/heads/main")) continue;
 		const pr = rules.rules?.find((rule: any) => rule.type === "pull_request");
 		const statuses = rules.rules?.find((rule: any) => rule.type === "required_status_checks");
@@ -97,7 +97,7 @@ export async function verifyLivePromotion(
 	let immutableTags = false;
 	for (const item of rulesets) {
 		if (item.enforcement !== "active" || item.target !== "tag") continue;
-		const rules = await api("rulesets/" + item.id, context.token);
+		const rules = await api(`rulesets/${item.id}`, context.token);
 		const patterns = rules.conditions?.ref_name?.include ?? [];
 		const types = new Set((rules.rules ?? []).map((r: any) => r.type));
 		if (
@@ -117,29 +117,28 @@ export async function verifyLivePromotion(
 		block("production-release environment lacks external human approval protection");
 	}
 	if (context.phase !== "finalize") {
-		if (!(await missing("git/ref/tags/v" + e.version, context.token))) block("duplicate immutable tag");
-		if (!(await missing("releases/tags/v" + e.version, context.token))) block("duplicate immutable release");
+		if (!(await missing(`git/ref/tags/v${e.version}`, context.token))) block("duplicate immutable tag");
+		if (!(await missing(`releases/tags/v${e.version}`, context.token))) block("duplicate immutable release");
 	} else {
-		const draft = await api("releases/tags/v" + e.version, context.token);
+		const draft = await api(`releases/tags/v${e.version}`, context.token);
 		if (!draft.draft || draft.target_commitish !== context.sourceSha) block("draft changed before promotion");
-		const tag = await api("git/ref/tags/v" + e.version, context.token);
+		const tag = await api(`git/ref/tags/v${e.version}`, context.token);
 		if (
-			tag.ref !== "refs/tags/v" + e.version ||
+			tag.ref !== `refs/tags/v${e.version}` ||
 			tag.object?.type !== "commit" ||
 			tag.object?.sha !== context.sourceSha
 		) {
 			block("public tag does not resolve to authorized final commit");
 		}
 	}
-	const pr = await api("pulls/" + e.source.pull_request, context.token);
+	const pr = await api(`pulls/${e.source.pull_request}`, context.token);
 	if (!pr.merged || pr.base?.ref !== "main" || pr.head?.sha !== e.source.reviewed_sha)
 		block("candidate has no merged protected PR");
-	const reviews = await api("pulls/" + e.source.pull_request + "/reviews?per_page=100", context.token);
+	const reviews = await api(`pulls/${e.source.pull_request}/reviews?per_page=100`, context.token);
 	const byReviewer = reviews.filter((r: any) => r.user?.login === e.independent_review.reviewer);
 	const last = byReviewer.at(-1);
 	if (
-		!last ||
-		last.state !== "APPROVED" ||
+		last?.state !== "APPROVED" ||
 		last.commit_id !== e.source.reviewed_sha ||
 		last.user?.type !== "User" ||
 		last.user.login === pr.user?.login ||
@@ -150,31 +149,31 @@ export async function verifyLivePromotion(
 	const runs = [e.candidate, ...e.acceptance];
 	for (const run of runs) {
 		const id = run.run_id;
-		const record = await api("actions/runs/" + id, context.token);
+		const record = await api(`actions/runs/${id}`, context.token);
 		const sha = "head_sha" in run ? run.head_sha : "";
 		if (record.conclusion !== "success" || record.head_sha !== sha || record.repository?.full_name !== REPO) {
-			block("stale/failed evidence run " + id);
+			block(`stale/failed evidence run ${id}`);
 		}
 		const expectedJob = "name" in run ? run.name : "candidate";
-		const jobs = await api("actions/runs/" + id + "/jobs?per_page=100", context.token);
+		const jobs = await api(`actions/runs/${id}/jobs?per_page=100`, context.token);
 		if (
 			!jobs.jobs?.some((job: any) => job.name === expectedJob && job.conclusion === "success" && job.head_sha === sha)
 		) {
-			block("successful run lacks exact accepted job: " + expectedJob);
+			block(`successful run lacks exact accepted job: ${expectedJob}`);
 		}
 	}
-	const checks = await api("commits/" + context.sourceSha + "/check-runs?per_page=100", context.token);
+	const checks = await api(`commits/${context.sourceSha}/check-runs?per_page=100`, context.token);
 	for (const name of REQUIRED_FINAL) {
 		if (
 			!checks.check_runs?.some(
 				(c: any) => c.name === name && c.head_sha === context.sourceSha && c.conclusion === "success",
 			)
 		) {
-			block("missing exact-final-head check: " + name);
+			block(`missing exact-final-head check: ${name}`);
 		}
 	}
 	if (context.phase === "publish" || context.phase === "finalize") {
-		const approvals = await api("actions/runs/" + context.runId + "/approvals", context.token);
+		const approvals = await api(`actions/runs/${context.runId}/approvals`, context.token);
 		if (
 			!Array.isArray(approvals) ||
 			!approvals.some(
