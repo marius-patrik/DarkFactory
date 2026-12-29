@@ -109,7 +109,7 @@ jobs:
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
-          bun "$ROOT/packages/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.darkfactory/plugins" --workers 4
+          bun "$ROOT/apps/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" --workers 4
 
   docs-check:
     name: docs-check
