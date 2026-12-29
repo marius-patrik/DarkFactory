@@ -20,7 +20,6 @@ on:
       - Open Pull Request
       - Quota Resume Sweep
       - PR Approval and Auto-Merge
-      - Validate Documentation and Unified Site Contract
       - Project Board Automation
       - Release
       - Synchronize DarkFactory Fleet
