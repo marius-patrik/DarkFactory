@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { BrowserSession } from "../../../packages/auth/src/types.ts";
-import {
-	createHttpOperatorBroker,
-	type OperatorBroker,
-	postVerifiedIssueComment,
-} from "../src/operator-auth.ts";
+import { createHttpOperatorBroker, type OperatorBroker, postVerifiedIssueComment } from "../src/operator-auth.ts";
 import type { OperatorReadSource } from "../src/operator-data.ts";
 
 const session: BrowserSession = { id: "opaque-123", userId: "reviewer", expiresAt: Date.now() + 60_000 };

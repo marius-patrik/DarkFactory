@@ -15,7 +15,10 @@ import type { OperatorQuotaSnapshot } from "../../../packages/protocol/src/quota
 
 /** An operator command cannot silently succeed without an authoritative backend. */
 export class OperatorCliError extends Error {
-	constructor(message: string, readonly exitCode: number = 3) {
+	constructor(
+		message: string,
+		readonly exitCode: number = 3,
+	) {
 		super(message);
 		this.name = "OperatorCliError";
 	}
@@ -102,8 +105,14 @@ async function checkedStatePath(runs: string, id: number): Promise<string> {
 
 /** Never return raw outputs, tokens, prompts or journal entries to an operator surface. */
 export function summarizeRun(request: number, state: RunState): OperatorRun {
-	if (!state || typeof state.run_id !== "string" || typeof state.current_node !== "string" ||
-		!state.outputs || typeof state.outputs !== "object" || Array.isArray(state.outputs))
+	if (
+		!state ||
+		typeof state.run_id !== "string" ||
+		typeof state.current_node !== "string" ||
+		!state.outputs ||
+		typeof state.outputs !== "object" ||
+		Array.isArray(state.outputs)
+	)
 		throw new OperatorCliError("Malformed durable run state for request #" + request, 3);
 	const extra = state as RunState & {
 		pending_node?: { node?: unknown };
@@ -113,9 +122,14 @@ export function summarizeRun(request: number, state: RunState): OperatorRun {
 	const number = output.pr_number;
 	const head = output.commit_sha;
 	const checked = output.external_checks_head_sha;
-	const pr = Number.isSafeInteger(number) && (number as number) > 0 && typeof head === "string" && SHA.test(head)
-		? { number: number as number, headSha: head, checkedSha: typeof checked === "string" && SHA.test(checked) ? checked : null }
-		: null;
+	const pr =
+		Number.isSafeInteger(number) && (number as number) > 0 && typeof head === "string" && SHA.test(head)
+			? {
+					number: number as number,
+					headSha: head,
+					checkedSha: typeof checked === "string" && SHA.test(checked) ? checked : null,
+				}
+			: null;
 	let approval: OperatorRun["approval"] = "missing";
 	if (output.merge_authorization !== undefined) {
 		approval = "stale";
@@ -131,17 +145,20 @@ export function summarizeRun(request: number, state: RunState): OperatorRun {
 		.map(([name]) => safeText(name))
 		.sort();
 	const pendingNode = typeof extra.pending_node?.node === "string" ? safeText(extra.pending_node.node) : null;
-	const pendingAction = typeof extra.pending_action?.type === "string"
-		? safeText(extra.pending_action.type) + (typeof extra.pending_action.node === "string" ?
-			" (" + safeText(extra.pending_action.node) + ")" : "")
-		: null;
+	const pendingAction =
+		typeof extra.pending_action?.type === "string"
+			? safeText(extra.pending_action.type) +
+				(typeof extra.pending_action.node === "string" ? " (" + safeText(extra.pending_action.node) + ")" : "")
+			: null;
 	return {
 		request,
 		runId: safeText(state.run_id),
 		node: safeText(state.current_node),
-		iterations: Object.fromEntries(Object.entries(state.iterations ?? {})
-			.filter(([key, value]) => typeof value === "number" && Number.isSafeInteger(value))
-			.map(([key, value]) => [safeText(key), value])),
+		iterations: Object.fromEntries(
+			Object.entries(state.iterations ?? {})
+				.filter(([key, value]) => typeof value === "number" && Number.isSafeInteger(value))
+				.map(([key, value]) => [safeText(key), value]),
+		),
 		quotaBlocked: state.quota_blocked === true,
 		pendingNode,
 		pendingAction,
@@ -171,8 +188,10 @@ export async function listRequests(runs: string): Promise<OperatorRun[]> {
 			throw new OperatorCliError("Production graph run store unavailable at " + safeText(resolve(runs)), 3);
 		throw new OperatorCliError("Cannot read production run store: " + safeText(error), 3);
 	}
-	const ids = entries.filter((entry) => entry.isDirectory() && REQUEST.test(entry.name))
-		.map((entry) => parseRequestId(entry.name)).sort((a, b) => a - b);
+	const ids = entries
+		.filter((entry) => entry.isDirectory() && REQUEST.test(entry.name))
+		.map((entry) => parseRequestId(entry.name))
+		.sort((a, b) => a - b);
 	const runsFound: OperatorRun[] = [];
 	for (const id of ids) runsFound.push(await inspectRequest(runs, id));
 	return runsFound;
@@ -203,8 +222,9 @@ export async function inspectChecks(runs: string, id: number): Promise<OperatorC
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	try {
 		const source = JSON.parse(await readFile(bundledGraphPath(), "utf8")) as unknown;
-		const graph = validateGraph(source && typeof source === "object" && "graph" in source
-			? (source as { graph: unknown }).graph : source);
+		const graph = validateGraph(
+			source && typeof source === "object" && "graph" in source ? (source as { graph: unknown }).graph : source,
+		);
 		const required = graph.checks.filter((item) => item.required).map((item) => item.name);
 		if (required.length === 0) throw new Error("Graph has no explicitly required external checks");
 		const observedHead = await repo.getPullRequestHeadSha(snapshot.pr.number);
@@ -240,14 +260,22 @@ export async function inspectChecks(runs: string, id: number): Promise<OperatorC
 	}
 }
 
-export function parseOperatorArgs(args: readonly string[]): { command: string; id?: number; runs: string; json: boolean } {
+export function parseOperatorArgs(args: readonly string[]): {
+	command: string;
+	id?: number;
+	runs: string;
+	json: boolean;
+} {
 	let command = "";
 	let id: number | undefined;
 	let runs = ".agents/runs";
 	let json = false;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
-		if (arg === "--json") { json = true; continue; }
+		if (arg === "--json") {
+			json = true;
+			continue;
+		}
 		if (arg === "--runs") {
 			const value = args[++i];
 			if (!value || value.startsWith("--")) throw new OperatorCliError("--runs requires a directory", 2);
@@ -276,11 +304,18 @@ function operatorHelp(): string {
 
 export async function runOperatorCli(args: string[]): Promise<number> {
 	const parsed = parseOperatorArgs(args);
-	if (parsed.command === "help") { console.log(operatorHelp()); return 0; }
+	if (parsed.command === "help") {
+		console.log(operatorHelp());
+		return 0;
+	}
 	if (["approve", "cancel", "retry", "restart", "recover"].includes(parsed.command)) {
 		if (!parsed.id) throw new OperatorCliError(parsed.command + " requires a request ID", 2);
-		throw new OperatorCliError("BLOCKED: " + parsed.command +
-			" needs an authorized graph lifecycle adapter; no safe mutation API exists on this branch", 3);
+		throw new OperatorCliError(
+			"BLOCKED: " +
+				parsed.command +
+				" needs an authorized graph lifecycle adapter; no safe mutation API exists on this branch",
+			3,
+		);
 	}
 	if (parsed.command !== "list" && parsed.command !== "inspect" && parsed.command !== "checks")
 		throw new OperatorCliError("Unknown operator command: " + safeText(parsed.command) + "\n" + operatorHelp(), 2);
@@ -291,19 +326,44 @@ export async function runOperatorCli(args: string[]): Promise<number> {
 	if (parsed.command === "checks") {
 		const checks = await inspectChecks(parsed.runs, parsed.id!);
 		if (parsed.json) console.log(JSON.stringify({ type: "checks", value: checks }));
-		else console.log("PR #" + checks.pr + "  " + checks.state.toUpperCase() +
-			"  exact-head: " + checks.headMatches + "  authorization: " + checks.mergeAuthorization +
-			"\n" + JSON.stringify(checks, null, 2));
+		else
+			console.log(
+				"PR #" +
+					checks.pr +
+					"  " +
+					checks.state.toUpperCase() +
+					"  exact-head: " +
+					checks.headMatches +
+					"  authorization: " +
+					checks.mergeAuthorization +
+					"\n" +
+					JSON.stringify(checks, null, 2),
+			);
 		return checks.state === "green" && checks.headMatches ? 0 : 3;
 	}
-	const value = parsed.id === undefined ? await listRequests(parsed.runs) : await inspectRequest(parsed.runs, parsed.id);
-	if (parsed.json) { console.log(JSON.stringify({ type: parsed.command, value })); return 0; }
+	const value =
+		parsed.id === undefined ? await listRequests(parsed.runs) : await inspectRequest(parsed.runs, parsed.id);
+	if (parsed.json) {
+		console.log(JSON.stringify({ type: parsed.command, value }));
+		return 0;
+	}
 	const rows = Array.isArray(value) ? value : [value];
-	if (!rows.length) { console.log("No durable Request runs."); return 0; }
+	if (!rows.length) {
+		console.log("No durable Request runs.");
+		return 0;
+	}
 	console.log("REQUEST\tNODE\tQUOTA\tRECOVERY\tPR\tAPPROVAL");
 	for (const run of rows) {
-		console.log([run.request, run.node, run.quotaBlocked ? "blocked" : "ready", run.recovery,
-			run.pr ? "#" + run.pr.number : "-", run.approval].join("\t"));
+		console.log(
+			[
+				run.request,
+				run.node,
+				run.quotaBlocked ? "blocked" : "ready",
+				run.recovery,
+				run.pr ? "#" + run.pr.number : "-",
+				run.approval,
+			].join("\t"),
+		);
 	}
 	if (!Array.isArray(value)) console.log(JSON.stringify(value, null, 2));
 	return 0;
@@ -311,12 +371,15 @@ export async function runOperatorCli(args: string[]): Promise<number> {
 
 export type TuiView = "requests" | "graph" | "approvals" | "pr" | "providers" | "recovery";
 export const TUI_VIEWS: readonly TuiView[] = ["requests", "graph", "approvals", "pr", "providers", "recovery"];
-export interface TuiCursor { selected: number; view: number }
+export interface TuiCursor {
+	selected: number;
+	view: number;
+}
 export function stepCursor(cursor: TuiCursor, key: string, count: number): TuiCursor {
 	if (key === "up" || key === "k") return { ...cursor, selected: Math.max(0, cursor.selected - 1) };
-	if (key === "down" || key === "j") return { ...cursor, selected: Math.min(Math.max(0, count - 1), cursor.selected + 1) };
-	if (key === "tab" || key === "right" || key === "l")
-		return { ...cursor, view: (cursor.view + 1) % TUI_VIEWS.length };
+	if (key === "down" || key === "j")
+		return { ...cursor, selected: Math.min(Math.max(0, count - 1), cursor.selected + 1) };
+	if (key === "tab" || key === "right" || key === "l") return { ...cursor, view: (cursor.view + 1) % TUI_VIEWS.length };
 	if (key === "left" || key === "h")
 		return { ...cursor, view: (cursor.view + TUI_VIEWS.length - 1) % TUI_VIEWS.length };
 	return cursor;
@@ -338,12 +401,19 @@ export function renderTui(
 	const lines: string[] = [
 		"DARKFACTORY / OPERATOR    " + view.toUpperCase(),
 		"Requests " + runs.length + " | read-only authoritative graph state",
-		"Tabs: " + TUI_VIEWS.map((label, index) => index === cursor.view ? "[" + label + "]" : label).join(" "),
+		"Tabs: " + TUI_VIEWS.map((label, index) => (index === cursor.view ? "[" + label + "]" : label)).join(" "),
 		"─".repeat(Math.min(width, 80)),
 	];
 	if (view === "requests") {
-		for (const [index, run] of runs.entries()) lines.push((index === cursor.selected ? "› " : "  ") +
-			"#" + run.request + "  " + run.node + (run.quotaBlocked ? "  [QUOTA BLOCKED]" : ""));
+		for (const [index, run] of runs.entries())
+			lines.push(
+				(index === cursor.selected ? "› " : "  ") +
+					"#" +
+					run.request +
+					"  " +
+					run.node +
+					(run.quotaBlocked ? "  [QUOTA BLOCKED]" : ""),
+			);
 	} else if (view === "providers") {
 		if (!quota) {
 			lines.push("Provider observations unavailable. Use df quota --json for diagnostics.");
@@ -363,40 +433,50 @@ export function renderTui(
 	} else if (!picked) {
 		lines.push("No durable Request selected.");
 	} else if (view === "graph") {
-		lines.push("Request #" + picked.request, "Current: " + picked.node,
-			"Pending node: " + (picked.pendingNode ?? "none"));
+		lines.push(
+			"Request #" + picked.request,
+			"Current: " + picked.node,
+			"Pending node: " + (picked.pendingNode ?? "none"),
+		);
 		for (const [node, count] of Object.entries(picked.iterations)) lines.push(node + ": " + count + " iteration(s)");
 	} else if (view === "approvals") {
-		lines.push("Merge authorization: " + picked.approval,
+		lines.push(
+			"Merge authorization: " + picked.approval,
 			"Approved reviews: " + (picked.approvedReviews.join(", ") || "none"),
-			"NOTE: approval actions require authoritative immutable-head validation.");
+			"NOTE: approval actions require authoritative immutable-head validation.",
+		);
 	} else if (view === "pr") {
-		lines.push(picked.pr ? "PR #" + picked.pr.number + " head " + picked.pr.headSha :
-			"No PR head has been recorded.");
+		lines.push(picked.pr ? "PR #" + picked.pr.number + " head " + picked.pr.headSha : "No PR head has been recorded.");
 		if (picked.pr) {
 			lines.push("Recorded checks SHA: " + (picked.pr.checkedSha ?? "not observed"));
 			if (checks?.request === picked.request) {
-				lines.push("GitHub readback: " + checks.state.toUpperCase(),
+				lines.push(
+					"GitHub readback: " + checks.state.toUpperCase(),
 					"Exact current head: " + checks.headMatches,
 					"Required checks: " + checks.required.join(", "),
 					"Missing: " + (checks.missing.join(", ") || "none"),
-					"Failing: " + (checks.failing.join(", ") || "none"));
+					"Failing: " + (checks.failing.join(", ") || "none"),
+				);
 			} else {
 				lines.push("Live checks: entering this view fetches authoritative GitHub readback.");
 			}
 		}
 	} else if (view === "recovery") {
-		lines.push("Recovery: " + picked.recovery, "Pending action: " + (picked.pendingAction ?? "none"),
-			"Mutation blocked without a durable graph reconciliation/authorization adapter.");
+		lines.push(
+			"Recovery: " + picked.recovery,
+			"Pending action: " + (picked.pendingAction ?? "none"),
+			"Mutation blocked without a durable graph reconciliation/authorization adapter.",
+		);
 	}
 	const footer = note || "↑↓ select · ←→/Tab views · r refresh · q exit · a approve · c cancel · x retry";
 	const headerRows = Math.min(4, height);
 	const footerRows = Math.min(2, Math.max(0, height - headerRows));
 	const availableRows = Math.max(0, height - headerRows - footerRows);
 	const body = lines.slice(4);
-	const offset = view === "requests"
-		? Math.min(Math.max(0, cursor.selected - availableRows + 1), Math.max(0, body.length - availableRows))
-		: 0;
+	const offset =
+		view === "requests"
+			? Math.min(Math.max(0, cursor.selected - availableRows + 1), Math.max(0, body.length - availableRows))
+			: 0;
 	const visible = [
 		...lines.slice(0, headerRows),
 		...body.slice(offset, offset + availableRows),
@@ -406,10 +486,7 @@ export function renderTui(
 }
 
 /** Raw-mode cleanup, terminal resize and errors are all handled in the same interactive session. */
-export async function runOperatorTui(
-	args: string[],
-	loadQuota?: () => Promise<OperatorQuotaSnapshot>,
-): Promise<void> {
+export async function runOperatorTui(args: string[], loadQuota?: () => Promise<OperatorQuotaSnapshot>): Promise<void> {
 	const parsed = parseOperatorArgs(["list", ...args]);
 	if (parsed.id !== undefined || parsed.json) throw new OperatorCliError("TUI only supports --runs DIR", 2);
 	if (!stdin.isTTY || !stdout.isTTY || typeof stdin.setRawMode !== "function")
@@ -418,8 +495,12 @@ export async function runOperatorTui(
 	let quota: OperatorQuotaSnapshot | undefined;
 	let quotaStatus = "Provider observations unavailable";
 	if (loadQuota) {
-		try { quota = await loadQuota(); quotaStatus = ""; }
-		catch (error) { quotaStatus = safeText(error); }
+		try {
+			quota = await loadQuota();
+			quotaStatus = "";
+		} catch (error) {
+			quotaStatus = safeText(error);
+		}
 	}
 	let cursor: TuiCursor = { selected: 0, view: 0 };
 	let note = "";
@@ -427,9 +508,19 @@ export async function runOperatorTui(
 	let refreshSequence = 0;
 	let checkSequence = 0;
 	let checkSnapshot: OperatorCheckSnapshot | undefined;
-	const render = () => stdout.write("\u001b[H\u001b[2J" +
-		renderTui(runs, cursor, stdout.columns, stdout.rows,
-			note || (TUI_VIEWS[cursor.view] === "providers" ? quotaStatus : ""), quota, checkSnapshot));
+	const render = () =>
+		stdout.write(
+			"\u001b[H\u001b[2J" +
+				renderTui(
+					runs,
+					cursor,
+					stdout.columns,
+					stdout.rows,
+					note || (TUI_VIEWS[cursor.view] === "providers" ? quotaStatus : ""),
+					quota,
+					checkSnapshot,
+				),
+		);
 	const refreshChecks = () => {
 		const picked = runs[cursor.selected];
 		if (TUI_VIEWS[cursor.view] !== "pr" || !picked?.pr) return;
@@ -442,7 +533,8 @@ export async function runOperatorTui(
 				checkSnapshot = value;
 				note = "";
 				render();
-			}).catch((error: unknown) => {
+			})
+			.catch((error: unknown) => {
 				if (closed || sequence !== checkSequence) return;
 				checkSnapshot = undefined;
 				note = safeText(error);
@@ -461,19 +553,27 @@ export async function runOperatorTui(
 		await new Promise<void>((done, reject) => {
 			const keypress = (_: string, key: { name?: string; ctrl?: boolean } = {}) => {
 				const name = key.name ?? "";
-				if (name === "q" || name === "escape" || (key.ctrl && name === "c")) { cleanup(); done(); return; }
+				if (name === "q" || name === "escape" || (key.ctrl && name === "c")) {
+					cleanup();
+					done();
+					return;
+				}
 				if (name === "r") {
 					const sequence = ++refreshSequence;
 					void Promise.all([listRequests(parsed.runs), loadQuota ? loadQuota() : Promise.resolve(undefined)])
 						.then(([next, latestQuota]) => {
 							if (closed || sequence !== refreshSequence) return;
 							runs = next;
-							if (latestQuota) { quota = latestQuota; quotaStatus = ""; }
+							if (latestQuota) {
+								quota = latestQuota;
+								quotaStatus = "";
+							}
 							cursor = { ...cursor, selected: Math.min(cursor.selected, Math.max(0, runs.length - 1)) };
 							note = "Refreshed from authoritative snapshots";
 							if (TUI_VIEWS[cursor.view] === "pr") refreshChecks();
 							else render();
-						}).catch((error: unknown) => {
+						})
+						.catch((error: unknown) => {
 							if (closed || sequence !== refreshSequence) return;
 							note = safeText(error);
 							render();
@@ -481,19 +581,31 @@ export async function runOperatorTui(
 					return;
 				}
 				if (name === "a" || name === "c" || name === "x") {
-					note = "BLOCKED: requires governed graph " + ({ a: "approval", c: "cancellation", x: "retry" } as Record<string, string>)[name] + " API";
+					note =
+						"BLOCKED: requires governed graph " +
+						({ a: "approval", c: "cancellation", x: "retry" } as Record<string, string>)[name] +
+						" API";
 				} else {
 					const next = stepCursor(cursor, name, runs.length);
 					const changed = next.view !== cursor.view || next.selected !== cursor.selected;
 					cursor = next;
 					note = "";
-					if (changed && TUI_VIEWS[cursor.view] === "pr") { refreshChecks(); return; }
+					if (changed && TUI_VIEWS[cursor.view] === "pr") {
+						refreshChecks();
+						return;
+					}
 				}
 				render();
 			};
 			stdin.on("keypress", keypress);
-			const fail = (error: Error) => { cleanup(); reject(error); };
-			const cleanup = () => { stdin.off("keypress", keypress); stdin.off("error", fail); };
+			const fail = (error: Error) => {
+				cleanup();
+				reject(error);
+			};
+			const cleanup = () => {
+				stdin.off("keypress", keypress);
+				stdin.off("error", fail);
+			};
 			stdin.once("error", fail);
 		});
 	} finally {

@@ -62,7 +62,11 @@ import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.t
 import { buildQuotaReport, operatorQuotaSnapshot } from "../../../packages/harness/src/limits/quota-report.ts";
 import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
 import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
-import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../../packages/harness/src/models/catalog.ts";
+import {
+	type CatalogResult,
+	isRunnableCatalogModel,
+	ModelCatalog,
+} from "../../../packages/harness/src/models/catalog.ts";
 import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
 import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
 import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
@@ -1063,9 +1067,7 @@ export function redactToolInput(value: unknown, key?: string): unknown {
 
 function renderEvent(event: HarnessEvent, json: boolean): void {
 	if (json) {
-		console.log(
-			JSON.stringify(redactToolInput(event)),
-		);
+		console.log(JSON.stringify(redactToolInput(event)));
 		return;
 	}
 	if (event.type === "text_delta") process.stdout.write(event.delta);
@@ -1780,7 +1782,9 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
 		case "quota":
 			return quotaCommand(registry, store, ledger, config, args.slice(1));
 		case "tui":
-			return runOperatorTui(args.slice(1), async () => operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)));
+			return runOperatorTui(args.slice(1), async () =>
+				operatorQuotaSnapshot(await quotaReport(registry, store, ledger, config)),
+			);
 		case "route":
 			return routeCommand(registry, store, config, args.slice(1));
 		case "account":
@@ -1850,7 +1854,9 @@ if (import.meta.main) {
 					type: "error",
 					message,
 					exitCode,
-					...(error instanceof ChainExhaustedError ? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) } : {}),
+					...(error instanceof ChainExhaustedError
+						? { reasons: redactToolInput(error.reasons), limits: redactToolInput(error.limits) }
+						: {}),
 					...(error instanceof RunTimeoutError
 						? {
 								kind: "timeout",

@@ -2,13 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CapabilityHookContext, CapabilityRuntimeContext } from "../../../packages/capability/src/index.ts";
-import {
-	branchName,
-	capability,
-	commitTypes,
-	conventionalCommit,
-	testsTouched,
-} from "./capability.ts";
+import { branchName, capability, commitTypes, conventionalCommit, testsTouched } from "./capability.ts";
 
 const runtime: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",
@@ -97,10 +91,7 @@ describe("official hooks capability", () => {
 
 	test("the hook's commit-type taxonomy is the taxonomy the `commits-and-repository-taxonomy` skill declares", () => {
 		const rule = readFileSync(
-			join(
-				import.meta.dir,
-				"../df-rules/skills/commits-and-repository-taxonomy/SKILL.md",
-			),
+			join(import.meta.dir, "../df-rules/skills/commits-and-repository-taxonomy/SKILL.md"),
 			"utf8",
 		);
 		const declared = /^Allowed base types are (.+)\.$/mu.exec(rule);
