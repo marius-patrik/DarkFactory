@@ -40,7 +40,7 @@ async function run(command: string[], label: string, quiet = false, cwd = harnes
 }
 
 // `--help` is a multi-page usage dump, so only its exit status is interesting here.
-const declaredVersion = (await Bun.file(join(repositoryRoot, "VERSION")).text()).trim();
+const declaredVersion = (process.env.DF_BUILD_VERSION ?? process.env.DF_RELEASE_VERSION ?? "").replace(/^v/, "");
 await run([binary, "--version"], "release version", false);
 await run([binary, "--help"], "help", true);
 await run([binary, "__packaging-smoke"], "packaging smoke");
