@@ -22,6 +22,7 @@ let
       cd "$TMPDIR/work"
       cp ${../../../../package.json} package.json
       cp ${../../../../bun.lock} bun.lock
+      cp -r ${../../../../patches} patches
       export HOME="$TMPDIR/home"
       export BUN_INSTALL_CACHE_DIR="$TMPDIR/cache"
       bun install --frozen-lockfile --production
