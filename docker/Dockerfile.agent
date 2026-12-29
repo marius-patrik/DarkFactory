@@ -6,6 +6,7 @@ COPY packages/ ./packages/
 COPY apps/ ./apps/
 COPY .dev/scripts/ ./scripts/
 COPY .agents/ ./.agents/
+COPY patches/ ./patches/
 RUN bun install --frozen-lockfile
 RUN bun run build --target=linux-x64 \
     && bun packages/harness/scripts/verify-target.ts --target linux-x64
