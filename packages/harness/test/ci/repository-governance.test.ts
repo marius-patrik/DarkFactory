@@ -98,6 +98,8 @@ const NOT_CALLABLE = [
 	"candidate-release.yml",
 	"quality-python-versions.yml",
 	"finish-integration-verify.yml",
+	// Branch acceptance/verification workflows run in this repository only.
+	"acceptance-df14.yml",
 	// The Nix container verification matrix tests producer source and is not a consumer workflow.
 ];
 
