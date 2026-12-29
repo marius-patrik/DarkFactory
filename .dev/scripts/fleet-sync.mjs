@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import {
 	CONTROL_CONFIG,
 	CONTROL_RECEIPT,
+	LEGACY_CONTROL_RECEIPT,
 	SUBMODULE_CONTROL_RECEIPT,
 	CONTROL_WORKFLOW,
 	DEFAULT_BRIDGE,
@@ -444,6 +445,7 @@ export async function refreshPendingInstallation({ slug, base, pending, changes,
 		CONTROL_CONFIG,
 		CONTROL_WORKFLOW,
 		CONTROL_RECEIPT,
+		LEGACY_CONTROL_RECEIPT,
 		SUBMODULE_CONTROL_RECEIPT,
 		DEFAULT_BRIDGE,
 	]);
