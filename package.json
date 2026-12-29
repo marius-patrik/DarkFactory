@@ -49,5 +49,8 @@
     "undici": "^8.12.2",
     "ws": "^8.23.0",
     "zod": "^4.6.6"
+  },
+  "patchedDependencies": {
+    "typedoc@0.28.20": "patches/typedoc@0.28.20.patch"
   }
 }
