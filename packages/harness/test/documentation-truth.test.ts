@@ -10,9 +10,9 @@ const repoDir = join(harnessDir, "..", "..");
 /** Directories whose markdown is a canonical source or ships to consumers. */
 // `.agents` is a symlink to `.darkfactory`; a walker does not descend it, so the canonical
 // directories are named on the real path.
-const CANONICAL_DIRECTORIES = [join(".darkfactory"), join(".agents", "plugins")];
+const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins")];
 // CONTRIBUTING.md is a symlink to the product document, which is the root README itself.
-const CANONICAL_FILES = ["README.md"];
+const CANONICAL_FILES = [".agents/PRD.md"];
 
 /** Code spans that are a claim about the tree rather than a name, pattern or placeholder. */
 const NOT_A_PATH = /[*?<>|{}[\]$"'`~(]|^\.{1,2}$|^\//u;
@@ -108,7 +108,7 @@ const missing = (document: string, claims: string[]): string =>
 describe("canonical documentation truth", () => {
 	test("the canonical document set is discovered rather than empty", () => {
 		expect(DOCUMENTS.length).toBeGreaterThan(20);
-		expect(DOCUMENTS).toContain("README.md");
+		expect(DOCUMENTS).toContain(".agents/PRD.md");
 		expect(DOCUMENTS).toContain(".agents/plugins/df-rules/skills/unit-tests/SKILL.md");
 		expect(DOCUMENTS).toContain(".agents/plugins/df-operations/skills/darkfactory-auth/SKILL.md");
 	});
@@ -159,7 +159,7 @@ describe("canonical documentation truth", () => {
 		// The section once named fourteen capabilities, nine of which have never existed, so this
 		// compares the list against the directory rather than trusting the prose. A plugin added
 		// without a README entry, or an entry without a plugin, fails here.
-		const readme = readFileSync(join(repoDir, "README.md"), "utf8");
+		const readme = readFileSync(join(repoDir, ".agents/PRD.md"), "utf8");
 		const heading = "The first-party plugins that exist today are:";
 		const start = readme.indexOf(heading);
 		expect(start, "README no longer declares a first-party plugin list").toBeGreaterThan(-1);
