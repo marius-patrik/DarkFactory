@@ -1,6 +1,6 @@
 # Developing capabilities
 
-**Authoritative ABI:** `packages/capability/src/abi.ts` and its exports; plugin declarations reside under `.darkfactory/plugins/`. Do not create a second capability schema in documentation.
+**Authoritative ABI:** `packages/capability/src/abi.ts` and its exports; plugin declarations reside under `.agents/plugins/`. Do not create a second capability schema in documentation.
 
 ## Development sequence
 
@@ -22,6 +22,6 @@ Capabilities declare needed secrets but do not own raw credential custody. Host 
 
 The active ABI version is declared by `CAPABILITY_ABI_VERSION` in `packages/capability/src/abi.ts`; capability definitions include runtime context, tool input JSON Schema, task-kind restrictions, credential requirements, commands, detectors, graph contributions, deterministic verification actions and hooks. Do not derive semver compatibility from the ABI version string alone.
 
-An author should locate a canonical capability manifest under `.darkfactory/plugins/`, examine its actual loader/parser support, and run the source-advertised `df plugin list`, `df plugin describe` or `df plugin validate` only with the intended release installed. Before calling the plugin active, verify the resolver selects it on a real package, its declared command runs with scoped credentials, a disallowed secret/filesystem capability is denied, its quality action actually executes and its generated host adapter preserves the same declared input/output. An empty manifest or a command-only stub is not an accepted implementation.
+An author should locate a canonical capability manifest under `.agents/plugins/`, examine its actual loader/parser support, and run the source-advertised `df plugin list`, `df plugin describe` or `df plugin validate` only with the intended release installed. Before calling the plugin active, verify the resolver selects it on a real package, its declared command runs with scoped credentials, a disallowed secret/filesystem capability is denied, its quality action actually executes and its generated host adapter preserves the same declared input/output. An empty manifest or a command-only stub is not an accepted implementation.
 
 The generated runtime/capability declarations index is a source AST inventory, **not** a full manifest schema or proven plugin ABI. #2701 owns adapter generation, isolation and external host verification; untested host variants are unsupported rather than automatically compatible.
