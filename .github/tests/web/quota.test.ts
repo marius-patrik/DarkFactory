@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { OperatorQuotaSnapshot } from "../../../packages/protocol/src/quota.ts";
-import { quotaDashboardModels, quotaDashboardProviders } from "../src/quota.tsx";
+import { quotaDashboardModels, quotaDashboardProviders } from "../../../apps/web/src/quota.tsx";
 
 function snapshot(): OperatorQuotaSnapshot {
 	return {

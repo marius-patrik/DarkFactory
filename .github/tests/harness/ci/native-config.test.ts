@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCiCli } from "../../src/ci/cli.ts";
-import { reconcileNativeConfigs, renderMkdocs, renderProperdocs, renderPyproject } from "../../src/ci/native-config.ts";
+import { runCiCli } from "../../../../apps/cli/src/ci.ts";
+import { reconcileNativeConfigs, renderMkdocs, renderProperdocs, renderPyproject } from "../../../../packages/harness/src/ci/native-config.ts";
 
 const roots: string[] = [];
 async function fixture() {
