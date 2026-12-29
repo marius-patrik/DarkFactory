@@ -1,22 +1,22 @@
 import { requiredChecksForDetectedQuality } from "../../../packages/capability/src/actions.ts";
-import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/harness/src/ci/detected.ts";
-import { runCiDoctor } from "../../../packages/harness/src/ci/doctor.ts";
-import { installWorkflows, updateWorkflows } from "../../../packages/harness/src/ci/installer.ts";
-import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../packages/harness/src/ci/native-config.ts";
+import { assertQualityCoverage, resolveDetectedQuality } from "../../../packages/github/src/ci/detected.ts";
+import { runCiDoctor } from "../../../packages/github/src/ci/doctor.ts";
+import { installWorkflows, updateWorkflows } from "../../../packages/github/src/ci/installer.ts";
+import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../packages/github/src/ci/native-config.ts";
 import {
 	applyBranchProtection,
 	computeRequiredChecks,
 	verifyBranchProtection,
-} from "../../../packages/harness/src/ci/protection.ts";
-import { executeQualityPlan } from "../../../packages/harness/src/ci/quality-runner.ts";
+} from "../../../packages/github/src/ci/protection.ts";
+import { executeQualityPlan } from "../../../packages/github/src/ci/quality-runner.ts";
 import {
 	getCheckStatus,
 	getRunLogs,
 	getWorkflowRuns,
 	rerunWorkflowRun,
-} from "../../../packages/harness/src/ci/status.ts";
-import { GitHubClient } from "../../../packages/harness/src/github/client.ts";
-import { GitHubRepository } from "../../../packages/harness/src/github/repository.ts";
+} from "../../../packages/github/src/ci/status.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 
 interface CiCliContext {
 	repo?: GitHubRepository;
