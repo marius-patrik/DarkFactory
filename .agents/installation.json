@@ -9,7 +9,7 @@
     "digest": "9b601ce17446348fbbac74597067855be7c05f004670cd14d9d77dd40ab545e0"
   },
   "fileHashes": {
-    "repo.dfconfig": "a553b85dc5bacddf8680683cb9c033f17ec01fd5f7381c09c420f1bb23ebf3b8",
+    "repo.dfconfig": "9cc46ce6de99c73a5e769ffd89d6a3fb35b1608e9dac9d26eaf3bf8b8fbe6b6c",
     ".github/workflows/darkfactory-control.yml": "5576e69d4c28aea534989a0b76b06727af4e8df8a1f44405bf0668037771fa92"
   }
 }
