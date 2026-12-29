@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
 	assertStrictDocumentation,
 	cliUsageFromSource,
@@ -11,6 +11,7 @@ import {
 	documentationFindings,
 	finalizeUnifiedSite,
 	normalizedBasePath,
+	requiredDocumentationRoutes,
 	stageWebBundle,
 	verifyUnifiedSite,
 } from "../../../packages/docs/src/index.ts";
@@ -70,7 +71,8 @@ describe("documentation source-backed truth", () => {
 		const graph = compileDocsContentGraph(repoRoot);
 		expect(graph.navigation?.length).toBeGreaterThanOrEqual(10);
 		expect(() => assertStrictDocumentation(graph)).not.toThrow();
-		expect(graph.pages.filter((page) => page.kind === "guide").length).toBeGreaterThanOrEqual(15);
+		expect(graph.pages.filter((page) => page.kind === "guide").length).toBeGreaterThanOrEqual(18);
+		expect(graph.pages.some((page) => page.id === "guide-reference-coverage")).toBe(true);
 	});
 
 	test("broken links, anchors, injection and missing navigation fail", () => {
@@ -85,7 +87,7 @@ describe("documentation source-backed truth", () => {
 							...entry,
 							markdown:
 								entry.markdown.replace(/^# .+$/mu, "# Deliberately mismatched title") +
-								"\n[missing](missing.md) [broken](#missing-anchor) [unsafe](javascript:alert)\n<script>alert(1)</script>\n",
+								'\n[missing](missing.md) [broken](#missing-anchor) [unsafe](javascript:alert)\n<a href="javascript:alert(1)">bad</a>\n<script>alert(1)</script>\n```sh\ndf imaginary-verb\n```\n',
 						}
 					: entry,
 			),
@@ -95,6 +97,7 @@ describe("documentation source-backed truth", () => {
 		expect(findings).toContain("unresolved source");
 		expect(findings).toContain("missing anchor");
 		expect(findings).toContain("unsafe scheme");
+		expect(findings).toContain("unsupported CLI example: df imaginary-verb");
 		expect(findings).toContain("executable HTML");
 		expect(findings).toContain("Unlisted navigation page");
 		expect(findings).toContain("Guide heading differs from navigation title");
@@ -114,6 +117,25 @@ describe("unified-site artifact integrity", () => {
 		}
 	});
 
+	test("rejects symlinked output parents and destinations without deleting their targets", async () => {
+		const temp = await mkdtemp(join(tmpdir(), "df-site-symlink-"));
+		temps.push(temp);
+		const parentLink = join(temp, "site-parent");
+		const destinationLink = join(temp, "site-destination");
+		await symlink(join(repoRoot, "packages"), parentLink, "dir");
+		await symlink(join(repoRoot, "packages"), destinationLink, "dir");
+		for (const destination of [join(parentLink, "site-output"), destinationLink]) {
+			const result = Bun.spawnSync(["bun", ".dev/scripts/build-docs.ts", "--docs-only", "--out", destination], {
+				cwd: repoRoot,
+				stdout: "pipe",
+				stderr: "pipe",
+			});
+			expect(result.exitCode).not.toBe(0);
+			expect(new TextDecoder().decode(result.stderr)).toContain("Site output");
+		}
+		expect((await readFile(join(repoRoot, "packages", "docs", "src", "site.ts"), "utf8")).length).toBeGreaterThan(0);
+	});
+
 	test("rejects bad project paths", () => {
 		expect(normalizedBasePath("/DarkFactory")).toBe("/DarkFactory/");
 		expect(() => normalizedBasePath("//bad")).toThrow();
@@ -129,15 +151,37 @@ describe("unified-site artifact integrity", () => {
 		await writeFile(join(output, "docs", "index.html"), "<h1>Docs</h1>");
 		await writeFile(join(output, "docs", "content.json"), "{}");
 		await writeFile(join(output, "docs", "search.json"), "[]");
+		for (const route of requiredDocumentationRoutes()) {
+			if (!route.endsWith("/index.html") || route === "docs/index.html") continue;
+			await mkdir(dirname(join(output, route)), { recursive: true });
+			await writeFile(join(output, route), "<h1>Reference or guide</h1>");
+		}
 		await finalizeUnifiedSite(output, web, 17, "1.0.0");
 		await verifyUnifiedSite(output, { sourceSha: "a".repeat(40), basePath: "/DarkFactory/" });
 		const manifest = JSON.parse(await readFile(join(output, "site-manifest.json"), "utf8"));
 		expect(manifest.files.some((item: { path: string }) => item.path === "docs/index.html")).toBe(true);
 		expect(manifest.status).toBe("unpublished-candidate");
 		expect(manifest.productVersion).toBe("1.0.0");
+		await writeFile(join(output, ".env"), "not-a-real-secret");
+		manifest.files.push({ path: ".env", sha256: digest("not-a-real-secret") });
+		await writeFile(join(output, "site-manifest.json"), JSON.stringify(manifest));
+		await expect(verifyUnifiedSite(output)).rejects.toThrow("Unsafe or duplicate");
+		await rm(join(output, ".env"));
+		manifest.files.pop();
+		await writeFile(join(output, "site-manifest.json"), JSON.stringify(manifest));
 		await writeFile(join(output, "docs", "index.html"), "tampered");
 		await expect(verifyUnifiedSite(output)).rejects.toThrow("digest mismatch");
 		expect(await readFile(join(output, "404.html"), "utf8")).toBe(index);
+	});
+
+	test("requires every authored guide route, not just the Docs landing page", async () => {
+		const { source, output } = await fixture();
+		const web = await stageWebBundle(source, output, "/DarkFactory/", "a".repeat(40));
+		await mkdir(join(output, "docs"));
+		for (const route of ["docs/index.html", "docs/content.json", "docs/search.json"]) {
+			await writeFile(join(output, route), "{}");
+		}
+		await expect(finalizeUnifiedSite(output, web, 18, "1.0.0")).rejects.toThrow("Required Docs route missing");
 	});
 
 	test("rejects digest mismatch, SHA drift and unindexed extra files", async () => {

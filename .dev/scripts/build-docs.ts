@@ -1,5 +1,5 @@
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { renderDocsSite } from "../../apps/web/src/docs.ts";
 import {
 	assertCurrentDocumentation,
@@ -60,6 +60,28 @@ if (!check) {
 		!/^site(?:\/|-|$)/u.test(outputFromRepo.replaceAll("\\", "/"))
 	)
 		throw new Error("Site output inside the repository must use a dedicated site or site-* directory");
+	// Lexical guards alone are insufficient: a parent symlink such as site-link -> packages
+	// makes a superficially safe --out point into source files.
+	const logicalParent = dirname(outputDir);
+	await mkdir(logicalParent, { recursive: true });
+	const actualParent = await realpath(logicalParent);
+	if (actualParent !== logicalParent) throw new Error("Site output parent must not traverse symbolic links");
+	const physicalOutput = resolve(actualParent, basename(outputDir));
+	const physicalRepo = await realpath(repoRoot);
+	const physicalRel = relative(physicalRepo, physicalOutput);
+	if (
+		physicalRel === "" ||
+		(!physicalRel.startsWith("..") &&
+			!isAbsolute(physicalRel) &&
+			!/^site(?:\/|-|$)/u.test(physicalRel.replaceAll("\\", "/")))
+	)
+		throw new Error("Site output resolved into protected repository source");
+	try {
+		if ((await lstat(outputDir)).isSymbolicLink())
+			throw new Error("Site output destination must not be a symbolic link");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
 }
 
 const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
@@ -88,6 +110,9 @@ try {
 		if (!webDist) throw new Error("Missing DF-03 Web bundle");
 		const web = await stageWebBundle(resolve(webDist), stage, basePath, process.env.GITHUB_SHA);
 		await renderDocsSite(graph, join(stage, "docs"));
+		// Only the Pages site root needs .nojekyll. The nested docs renderer
+		// creates its own marker, which would violate the strict site manifest.
+		await rm(join(stage, "docs", ".nojekyll"), { force: true });
 		await writeFile(join(stage, "docs", "search.json"), `${JSON.stringify(docsSearchIndex(graph), null, 2)}\n`);
 		const packageJson = JSON.parse(await readFile(join(repoRoot, "package.json"), "utf8")) as { version?: unknown };
 		if (typeof packageJson.version !== "string") throw new Error("Product version missing from package.json");
