@@ -15,10 +15,10 @@
  * never on the strength of the declaration alone.
  */
 
+import type { GitHubRepository } from "../github/repository.ts";
 import { requiredChecksState } from "./guard.ts";
 import { applyBranchProtection } from "./protection.ts";
 import type { CheckRunItem } from "./schema.ts";
-import type { GitHubRepository } from "../repository.ts";
 
 /** A lane as `repo.protection.lanes` declares it. */
 export interface DeclaredLane {

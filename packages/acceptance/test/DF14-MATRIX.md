@@ -77,7 +77,7 @@ because 3,020 older tests pass.
 Final-head commands to run under the read-only, reusable workflow:
 `bun install --frozen-lockfile`; `bun test --timeout 30000 ./.github/tests/acceptance/*.test.ts`;
 `bun run typecheck`; `bun run format:check`; `bun run lint`; `bun run test`;
-`bun test --timeout 180000 ./.github/tests/web/manifest-acceptance.test.ts`;
+`bun test --timeout 180000 ./apps/web/test/manifest-acceptance.test.ts`;
 `bun run build --target=linux-x64`;
 `bun packages/harness/scripts/verify-target.ts --target linux-x64`.
 

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { exportPKCS8, generateKeyPair } from "jose";
 import { AppInstallationTokenProvider, appIdentityFromManifest } from "../../../../packages/keychain/src/index.ts";
-import { json, scripted } from "./helpers.ts";
 import { repoRoot } from "../ci/pipeline-source.ts";
+import { json, scripted } from "./helpers.ts";
 
 /**
  * `appIdentityFromManifest` is the seam the App-token sweep will resolve its identity through, and

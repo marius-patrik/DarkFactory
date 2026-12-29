@@ -30,8 +30,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git fsck --full --no-reflogs
           git diff --check
-          ! grep -R -F '¶»§q«^' packages/harness/src/graph .github/tests/harness/graph
-          test "$(find .github/tests/harness/graph -name '*.test.ts' | wc -l)" -gt 0
+          ! grep -R -F '¶»§q«^' packages/harness/src/graph packages/harness/test/graph
+          test "$(find packages/harness/test/graph -name '*.test.ts' | wc -l)" -gt 0
       - run: bun run typecheck
       - run: bun run format:check
       - run: bun run lint
@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/graph
+      - run: bun test ./packages/harness/test/graph
 
   full-suite:
     name: Complete canonical Bun suite
@@ -72,15 +72,15 @@ jobs:
         env:
           DF_WEB_BASE_PATH: /DarkFactory/
           DF_WEB_REPOSITORY: marius-patrik/DarkFactory
-        run: bun packages/web/scripts/build.ts packages/web/dist
+        run: bun apps/web/scripts/build.ts apps/web/dist
       - name: Verify source SHA and every generated browser asset digest
         run: |
           bun -e '
-            const m = await Bun.file("packages/web/dist/darkfactory-web-manifest.json").json();
+            const m = await Bun.file("apps/web/dist/darkfactory-web-manifest.json").json();
             if(m.sourceSha!==process.env.GITHUB_SHA || m.kind!=="darkfactory-operator" ||
                m.routeMode!=="hash" || m.assets.length<3) process.exit(1);
             for(const a of m.assets){
-              const buf=await Bun.file("packages/web/dist/"+a.path).arrayBuffer();
+              const buf=await Bun.file("apps/web/dist/"+a.path).arrayBuffer();
               const hex=Buffer.from(await crypto.subtle.digest("SHA-256",buf)).toString("hex");
               if(hex!==a.sha256) process.exit(1);
             }'
@@ -137,7 +137,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun packages/cli/src/bin.ts ci quality --repo . --capabilities-root .darkfactory/plugins --workers 4
+      - run: bun apps/cli/src/bin.ts ci quality --repo . --capabilities-root .agents/plugins --workers 4
 
   release-policy:
     name: DF-16 release-governance evidence and negative-path tests
@@ -149,7 +149,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/release/promotion-evidence.test.ts ./.github/tests/release/promotion-preflight.test.ts ./.github/tests/release/version-transitions.test.ts
+      - run: bun test ./packages/harness/test/release/promotion-evidence.test.ts ./packages/harness/test/release/promotion-preflight.test.ts ./packages/harness/test/release/version-transitions.test.ts
 
   transport:
     name: DF-10 GitHub transport, governance and approval tests
@@ -160,4 +160,4 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/github ./.github/tests/harness/github ./.github/tests/harness/release/pr-approval.test.ts
+      - run: bun test ./.github/tests/github ./packages/harness/test/github ./packages/harness/test/release/pr-approval.test.ts

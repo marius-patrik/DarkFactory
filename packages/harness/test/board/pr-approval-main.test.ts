@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PrApprovalOutcome } from "../../../../packages/github/src/approvals/pr-approval.ts";
+import type { PrApprovalOutcome } from "../../../../packages/harness/src/approvals/pr-approval.ts";
 import type { BoardTarget } from "../../../../packages/harness/src/board/client.ts";
 import {
 	main,

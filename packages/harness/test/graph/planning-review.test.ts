@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { PlanningArtifact, PlanningContextPacket } from "../../../../packages/protocol/src/planning.ts";
 import { planningReviewAdapter, validatePlanningArtifact } from "../../../../packages/harness/src/graph/planning.ts";
 import { contextFingerprint, evaluateReview } from "../../../../packages/harness/src/graph/review-loop.ts";
+import type { PlanningArtifact, PlanningContextPacket } from "../../../../packages/protocol/src/planning.ts";
 
 const context = (): PlanningContextPacket => ({
 	request: {
@@ -54,7 +54,7 @@ describe("Planning artifact validation", () => {
 			sequencing: [],
 			verification: [],
 			implementation: {
-				knownOwners: [".darkfactory/manifest.json", "src/invented.ts"],
+				knownOwners: [".agents/manifest.json", "src/invented.ts"],
 				discoveryRequired: [],
 			},
 		};
@@ -77,7 +77,7 @@ describe("Planning artifact validation", () => {
 		expect(ids).toContain("planning-context-stale");
 		expect(ids).toContain("planning-request-not-verbatim");
 		expect(ids).toContain("planning-criteria-drift");
-		expect(ids).toContain("planning-owner-.darkfactory/manifest.json");
+		expect(ids).toContain("planning-owner-.agents/manifest.json");
 		expect(ids).toContain("planning-owner-src/invented.ts");
 		expect(ids).toContain("planning-legacy-manifest");
 		expect(ids).toContain("planning-empty-behavioralContract");
@@ -110,7 +110,7 @@ describe("Planning artifact validation", () => {
 		const packet = context();
 		const bad: PlanningArtifact = {
 			...artifact(packet),
-			exclusions: [".df/review.md", ".darkfactory/df/config.json", "default branch main"],
+			exclusions: [".df/review.md", ".agents/df/config.json", "default branch main"],
 		};
 		const ids = validatePlanningArtifact(packet, bad).map((finding) => finding.id);
 		expect(ids).toContain("planning-df-directory");

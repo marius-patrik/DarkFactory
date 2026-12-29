@@ -1,8 +1,9 @@
 /**
  * Unit tests for the pull request approval and auto-merge handler.
  */
-import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	collectBoundIssues,
 	detectApproval,
@@ -12,7 +13,7 @@ import {
 	MERGE_POLL_ATTEMPTS,
 	type ProjectBoardClient,
 	submitProxyReview,
-} from "../../../../packages/github/src/approvals/pr-approval.ts";
+} from "../../../../packages/harness/src/approvals/pr-approval.ts";
 
 describe("approval workflow authentication and merge notifications", () => {
 	test("uses independent app/Actions and user Projects credentials", () => {
