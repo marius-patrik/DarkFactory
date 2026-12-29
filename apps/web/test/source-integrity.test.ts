@@ -13,9 +13,9 @@ test("all DF-03 transferred sources are complete, not 1506-byte marker blobs", (
 		"apps/web/src/operator-views.tsx",
 		"apps/web/src/site-contract.ts",
 		"apps/web/src/web-shell.tsx",
-		".github/tests/web/operator-auth.test.ts",
-		".github/tests/web/operator-data.test.ts",
-		".github/tests/web/web-shell.test.tsx",
+		"apps/web/test/operator-auth.test.ts",
+		"apps/web/test/operator-data.test.ts",
+		"apps/web/test/web-shell.test.tsx",
 	]) {
 		const data = readFileSync(resolve(root, path));
 		const text = data.toString("utf8");

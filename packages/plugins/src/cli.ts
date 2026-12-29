@@ -1,4 +1,4 @@
-import { discoverPlugins, discoverPluginSkills, relativeToRepo } from "./discover.ts";
+import { discoverPluginSkills, discoverPlugins, relativeToRepo } from "./discover.ts";
 import { validatePlugins } from "./validate.ts";
 
 export interface PluginCliContext {

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { open, mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, rename, stat, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -105,6 +105,14 @@ async function releaseOwnedGraphLock(path: string, token: string, directory: str
  * reclaimed only when its PID is confirmed dead; unknown ownership fails closed.
  * Lock acquisition is bounded, so active contention cannot hang forever.
  */
+/** Verify the lock is still ours before unlinking; never delete a replacement owner. */
+async function releaseOwnedGraphLock(path: string, token: string, directory: string): Promise<void> {
+	const owner = await readOptionalJson<{ token?: string }>(path);
+	if (owner?.token !== token) throw new Error(`Graph lock ownership was lost: ${path}`);
+	await unlink(path);
+	await syncDirectory(directory);
+}
+
 export async function withGraphFileLock<T>(
 	directory: string,
 	key: string,

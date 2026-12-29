@@ -9,31 +9,12 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { formatCaptureSchema } from "./capture-schema.ts";
-import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
-import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
-import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
-import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
-import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
-import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
-import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
-import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
-import {
-	ConfiguredBorrowedCredentialCoordinator,
-	defaultDfHome,
-	exportCredentialAccount,
-	FileCredentialStore,
-	importCredentialAccount,
-	loadVaultKey,
-	OsExternalKeyring,
-	parseAccountId,
-} from "../../../packages/keychain/src/index.ts";
-import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
-import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "./ci.ts";
-import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
-import { failureActionForConclusion, reportFailure, resolveFailure } from "../../../packages/harness/src/ci/report-failure.ts";
+import {
+	failureActionForConclusion,
+	reportFailure,
+	resolveFailure,
+} from "../../../packages/github/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +22,6 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -56,12 +35,17 @@ import {
 	RunTimeoutError,
 } from "../../../packages/harness/src/harness/supervisor.ts";
 import { runDoctorIdentities } from "../../../packages/harness/src/identities/index.ts";
+import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
 import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.ts";
 import { buildQuotaReport } from "../../../packages/harness/src/limits/quota-report.ts";
 import { sweepQuotaResumes } from "../../../packages/harness/src/limits/resume-sweep.ts";
 import { estimateTask } from "../../../packages/harness/src/limits/routing.ts";
-import { type CatalogResult, isRunnableCatalogModel, ModelCatalog } from "../../../packages/harness/src/models/catalog.ts";
+import {
+	type CatalogResult,
+	isRunnableCatalogModel,
+	ModelCatalog,
+} from "../../../packages/harness/src/models/catalog.ts";
 import { ModelPoller } from "../../../packages/harness/src/models/poller.ts";
 import { RUNNER_COMMANDS, type RunnerCommand, runnerMain } from "../../../packages/harness/src/pipeline/main.ts";
 import { ProviderRegistry } from "../../../packages/harness/src/providers/runtime.ts";
@@ -88,6 +72,30 @@ import {
 	pinSubmoduleBranches,
 	updateSubmodules,
 } from "../../../packages/harness/src/workspace/submodules.ts";
+import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
+import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
+import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
+import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
+import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
+import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
+import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
+import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
+import {
+	ConfiguredBorrowedCredentialCoordinator,
+	defaultDfHome,
+	exportCredentialAccount,
+	FileCredentialStore,
+	importCredentialAccount,
+	loadVaultKey,
+	OsExternalKeyring,
+	parseAccountId,
+} from "../../../packages/keychain/src/index.ts";
+import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
+import { runPluginCli } from "../../../packages/plugins/src/index.ts";
+import { GitHubClient } from "../../harness/src/github/client.ts";
+import { GitHubRepository } from "../../harness/src/github/repository.ts";
+import { formatCaptureSchema } from "./capture-schema.ts";
+import { runCiCli } from "./ci.ts";
 
 function usage(): string {
 	return [
@@ -356,7 +364,7 @@ async function modelsCommand(
 		const capturingCatalog = {
 			get: async (providerId: string, options?: { account?: string; refresh?: boolean }) => {
 				const result = await catalog.get(providerId, { ...(options ?? {}), refresh: options?.refresh ?? refresh });
-				sources.set(`${providerId}\^@${options?.account ?? ""}`, result.source);
+				sources.set(`${providerId}\u0000${options?.account ?? ""}`, result.source);
 				return result;
 			},
 		} as ModelCatalog;
@@ -371,7 +379,7 @@ async function modelsCommand(
 			const account = resolveAccount(provider.id);
 			try {
 				const { usable, stale, excluded } = await poller.poll(provider.id, account);
-				const source = sources.get(`${provider.id}\^@${account}`) ?? "live";
+				const source = sources.get(`${provider.id}\u0000${account}`) ?? "live";
 				if (usableFlag) {
 					for (const model of usable)
 						rows.push({ provider: provider.id, model: model.id, account, source, reason: "" });
@@ -1137,7 +1145,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("../../../packages/harness/src/image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1420,8 +1428,6 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
-	const readToken = process.env.ACTIONS_READ_TOKEN;
-	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
