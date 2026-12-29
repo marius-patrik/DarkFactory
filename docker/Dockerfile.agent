@@ -50,11 +50,12 @@ RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s -- "bun-v
 # `capabilities/` moved to `.agents/plugins/` in #1297 and `packages/harness/package.json`
 # was deleted with the per-package manifests, so there is no directory and no sub-manifest left to
 # copy or install into. `bun.lock` is copied because the root workspace is the install target now.
-COPY package.json bun.lock /opt/darkfactory/
+COPY package.json bun.lock VERSION repo.dfconfig /opt/darkfactory/
 COPY packages/ /opt/darkfactory/packages/
-COPY .darkfactory/ /opt/darkfactory/.darkfactory/
+COPY apps/ /opt/darkfactory/apps/
+COPY .agents/ /opt/darkfactory/.agents/
 COPY tsconfig.base.json tsconfig.json /opt/darkfactory/
-COPY scripts/ /opt/darkfactory/scripts/
+COPY .dev/scripts/ /opt/darkfactory/.dev/scripts/
 RUN cd /opt/darkfactory && bun install --frozen-lockfile
 # ENV, not a profile script: the runner invokes `df` from a constructed environment, so a value
 # only a login shell reads would leave every agent call without a runtime to dispatch to.
