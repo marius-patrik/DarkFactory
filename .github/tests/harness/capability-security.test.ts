@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 /** Where the capability packages live. The plugins are the same directories. */
-const CAPABILITIES_ROOT = resolve(import.meta.dir, "../../../.darkfactory/plugins");
+const CAPABILITIES_ROOT = resolve(import.meta.dir, "../../../.agents/plugins");
 
 describe("capability credential boundary", () => {
 	test("official capability sources declare credentials instead of reading raw secret stores", async () => {

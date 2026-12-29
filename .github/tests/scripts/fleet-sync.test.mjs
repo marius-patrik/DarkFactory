@@ -12,7 +12,7 @@ import {
 	renderConfig,
 	renderLegacyWorkflow,
 	renderWorkflow,
-} from "../../../scripts/fleet-sync.mjs";
+} from "../../../.dev/scripts/fleet-sync.mjs";
 import {
 	CONTROL_CONFIG,
 	CONTROL_RECEIPT,
@@ -22,7 +22,7 @@ import {
 	controlFiles,
 	renderDefaultBridge,
 	renderLegacyDefaultBridge,
-} from "../../../scripts/fleet-control.mjs";
+} from "../../../.dev/scripts/fleet-control.mjs";
 
 const old = {
 	tag: "v0.3.2",
@@ -237,7 +237,7 @@ test("merge config sources imports missing branch fields but never overwrites co
 	assert.ok(obj.providers);
 });
 
-test("a consumer-owned .darkfactory gitlink installs the receipt in .github without modifying the submodule", () => {
+test("a consumer-owned .agents gitlink installs the receipt in .github without modifying the submodule", () => {
 	const result = planMainInstallation({
 		slug,
 		base: "main",
@@ -252,7 +252,7 @@ test("a consumer-owned .darkfactory gitlink installs the receipt in .github with
 		result.changes.map((x) => x.path).sort(),
 		[CONTROL_CONFIG, SUBMODULE_CONTROL_RECEIPT, CONTROL_WORKFLOW, DEFAULT_BRIDGE].sort(),
 	);
-	assert.ok(!result.changes.some((x) => x.path.startsWith(".darkfactory/")));
+	assert.ok(!result.changes.some((x) => x.path.startsWith(".agents/")));
 	const receipt = result.changes.find((x) => x.path === SUBMODULE_CONTROL_RECEIPT);
 	assert.equal(JSON.parse(receipt.content).fileHashes[CONTROL_CONFIG].length, 64);
 });
@@ -335,7 +335,11 @@ test("repin the only verified installer review from latest default branch withou
 	async function api(method, path, _token, data) {
 		calls.push({ method, path, data });
 		if (method === "GET" && path.endsWith("/pulls/42/files?per_page=100"))
-			return [{ filename: CONTROL_CONFIG }, { filename: CONTROL_WORKFLOW }];
+			return [
+				{ filename: ".darkfactory/installation.json" },
+				{ filename: CONTROL_CONFIG },
+				{ filename: CONTROL_WORKFLOW },
+			];
 		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha: oldSHA } };
 		if (method === "GET" && path.endsWith("/contents/repo.dfconfig?ref=" + encodeURIComponent(branch)))
 			return { type: "file", encoding: "base64", content: Buffer.from("old").toString("base64") };
@@ -377,7 +381,7 @@ test("repinning never replaces a PR containing unrelated edits", async () => {
 	const calls = [];
 	async function api(method) {
 		calls.push(method);
-		return [{ filename: "README.md" }, { filename: CONTROL_CONFIG }];
+		return [{ filename: ".agents/PRD.md" }, { filename: CONTROL_CONFIG }];
 	}
 	await assert.rejects(
 		refreshPendingInstallation({

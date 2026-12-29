@@ -81,7 +81,7 @@ describe("doctor identities", () => {
 			expect(result.missingProviders).toEqual(["missing-provider"]);
 
 			// runDoctorIdentities should throw error
-			expect(runDoctorIdentities(["--config", configPath, "--manifest", manifestPath])).rejects.toThrow(
+			await expect(runDoctorIdentities(["--config", configPath, "--manifest", manifestPath])).rejects.toThrow(
 				"missing-provider",
 			);
 		} finally {

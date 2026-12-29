@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
-          bun "$ROOT/packages/cli/src/bin.ts" ci matrix --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.darkfactory/plugins" > "$RUNNER_TEMP/df-quality.json"
+          bun "$ROOT/apps/cli/src/bin.ts" ci matrix --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" > "$RUNNER_TEMP/df-quality.json"
           echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
           echo "managers=$(jq -c '[.packages[].packageManager] | unique' "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
       - name: Set up Node
@@ -109,7 +109,7 @@ jobs:
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
-          bun "$ROOT/packages/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.darkfactory/plugins" --workers 4
+          bun "$ROOT/apps/cli/src/bin.ts" ci quality --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" --workers 4
 
   docs-check:
     name: docs-check
@@ -127,7 +127,7 @@ jobs:
         run: |
           # Recognize exactly one configuration document before attempting documentation checks.
           CONFIG_FILENAMES="repo.dfconfig config.dfconfig .dfconfig"
-          DEFAULT_CONFIG_DIR=".darkfactory"
+          DEFAULT_CONFIG_DIR=".agents"
           # Lexical path normalisation, the equivalent of the resolver's `os.path.normpath`: collapse
           # `.`, `..` and repeated separators without touching the filesystem. `realpath -m` would
           # also resolve symlinks, which the resolver does not, and is a GNU-only option.
@@ -206,7 +206,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"
           fi
-          bun "$ROOT/scripts/build-docs.ts" --repo-root "$GITHUB_WORKSPACE" --check
+          bun "$ROOT/.dev/scripts/build-docs.ts" --repo-root "$GITHUB_WORKSPACE" --check
 
       - name: No documentation configured
         if: steps.docs.outputs.present != 'true'

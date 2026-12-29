@@ -98,7 +98,7 @@ jobs:
           github-token: ${{ github.token }}
           path: web-dist
       - name: Compile and validate docs
-        run: bun scripts/build-docs.ts --check
+        run: bun .dev/scripts/build-docs.ts --check
       - name: Resolve Pages project/custom base path
         env:
           CONFIGURED_BASE: ${{ vars.DF_PAGES_BASE_PATH }}
@@ -109,7 +109,7 @@ jobs:
             echo "DF_PAGES_BASE_PATH=/${GITHUB_REPOSITORY##*/}/" >> "$GITHUB_ENV"
           fi
       - name: Package verified immutable Web and Docs
-        run: bun scripts/build-docs.ts --web-dist web-dist --out site
+        run: bun .dev/scripts/build-docs.ts --web-dist web-dist --out site
       - name: Inspect required staged files
         run: |
           test -s site/index.html
@@ -127,7 +127,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/unified-site.tgz" -C site .
           mkdir "$RUNNER_TEMP/unified-site-extracted"
           tar -xzf "$RUNNER_TEMP/unified-site.tgz" -C "$RUNNER_TEMP/unified-site-extracted"
-          bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/unified-site-extracted"
+          bun .dev/scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/unified-site-extracted"
       - name: Preserve candidate for source and independent release review
         uses: actions/upload-artifact@v4
         with:

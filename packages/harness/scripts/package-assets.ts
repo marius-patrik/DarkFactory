@@ -69,7 +69,7 @@ export async function packageAssets(
 	// The official plugins are TypeScript modules importing internal source paths. Copying those
 	// files is not a source-free installation: the imports would reference packages/ absent from
 	// an installed consumer. Bundle each official capability as a standalone Bun-loadable module.
-	const pluginRoot = join(root, ".darkfactory", "plugins");
+	const pluginRoot = join(root, ".agents", "plugins");
 	if (existsSync(pluginRoot)) {
 		const entries = (await readdir(pluginRoot, { withFileTypes: true })).filter((entry) => entry.isDirectory());
 		for (const entry of entries) {

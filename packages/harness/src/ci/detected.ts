@@ -5,7 +5,10 @@ import {
 	type ResolvedRepositoryActions,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
-import { detectRepositoryEvidence, type RepositoryEvidence } from "../../../core/src/repository-evidence.ts";
+import {
+	detectRepositoryEvidence,
+	type RepositoryEvidence,
+} from "../../../../packages/core/src/repository-evidence.ts";
 
 /** Canonical detected repository quality state consumed by df CI/operator surfaces. */
 export interface DetectedQualityState {
@@ -21,13 +24,13 @@ export async function resolveDetectedQuality(
 ): Promise<DetectedQualityState> {
 	const evidence = await detectRepositoryEvidence(repoDir);
 	// Compiled standalone builds resolve official capabilities next to the executable; Bun source
-	// checkouts continue to use the tracked .darkfactory/plugins tree.
+	// checkouts continue to use the tracked .agents/plugins tree.
 	const installedPlugins = join(dirname(process.execPath), "plugins");
 	const root = capabilitiesRoot
 		? resolve(capabilitiesRoot)
 		: existsSync(installedPlugins)
 			? installedPlugins
-			: resolve(import.meta.dir, "..", "..", "..", "..", ".darkfactory", "plugins");
+			: resolve(import.meta.dir, "..", "..", "..", "..", ".agents", "plugins");
 	const resolution = await resolveDetectedRepositoryActions(evidence, root);
 	return { evidence, resolution, matrix: qualityMatrix(resolution) };
 }

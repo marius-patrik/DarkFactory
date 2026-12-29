@@ -11,12 +11,12 @@ function graph(): DocsContentGraph {
 		site: { name: "DarkFactory" },
 		home: "home",
 		pages: [
-			{ id: "home", kind: "home", title: "DarkFactory", source: "README.md", markdown: "# DarkFactory\n" },
+			{ id: "home", kind: "home", title: "DarkFactory", source: ".agents/PRD.md", markdown: "# DarkFactory\n" },
 			{
 				id: "rule-001",
 				kind: "rule",
 				title: "Rule 1 — Test",
-				source: ".darkfactory/plugins/df-rules/skills/001-test/SKILL.md",
+				source: ".agents/plugins/df-rules/skills/001-test/SKILL.md",
 				markdown:
 					"---\nid: DF-RULE-001\ntitle: Test\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Test\n\n## Requirement\n\nTest.\n\n## Rationale\n\nTest.\n\n## Enforcement\n\nTest.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nTest.\n",
 			},
@@ -24,7 +24,7 @@ function graph(): DocsContentGraph {
 				id: "darkfactory-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
-				source: ".darkfactory/ADRs.md",
+				source: ".agents/ADRs.md",
 				markdown:
 					"# ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n## Decision\n\nTest.\n\n## Consequences\n\nTest.\n",
 			},
@@ -42,21 +42,14 @@ function withRepo(run: (repoRoot: string) => void): void {
 	}
 }
 
-function writeCurrentAliases(repoRoot: string, omit?: string): void {
+function writeCurrentAliases(repoRoot: string): void {
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
 	// The root README is the canonical product document itself, so the fixture lays down a real file
 	// there rather than a projection.
-	writeFileSync(join(repoRoot, "README.md"), "# product\n");
+	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
 	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
 	// and then the alias, exactly as the repository does.
-	mkdirSync(join(repoRoot, ".darkfactory"), { recursive: true });
-	writeFileSync(join(repoRoot, ".darkfactory", "ADRs.md"), "# Architecture decision records\n");
-	const aliases = [["ADRs.md", ".darkfactory/ADRs.md"]] as const;
-	for (const [path, target] of aliases) {
-		if (path === omit) continue;
-		mkdirSync(join(repoRoot, path, ".."), { recursive: true });
-		symlinkSync(target, join(repoRoot, path));
-	}
+	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
 }
 
 describe("current documentation truth", () => {
@@ -66,42 +59,6 @@ describe("current documentation truth", () => {
 			writeCurrentAliases(repoRoot);
 			expect(currentDocumentationFindings(repoRoot, content)).toEqual([]);
 			expect(() => assertCurrentDocumentation(repoRoot, content)).not.toThrow();
-		});
-	});
-
-	test("fails when a required current alias is missing", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot, "ADRs.md");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: "ADRs.md",
-				message: "required documentation discovery alias is missing",
-			});
-		});
-	});
-
-	test("fails when a current alias points at a missing target", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot);
-			unlinkSync(join(repoRoot, ".darkfactory", "ADRs.md"));
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: "ADRs.md",
-				message: "documentation discovery alias target is missing",
-			});
-		});
-	});
-
-	test("rejects a copied current alias", () => {
-		withRepo((repoRoot) => {
-			const content = graph();
-			writeCurrentAliases(repoRoot, "ADRs.md");
-			mkdirSync(join(repoRoot, ".darkfactory"), { recursive: true });
-			writeFileSync(join(repoRoot, "ADRs.md"), "# stale\n");
-			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
-				path: "ADRs.md",
-				message: "documentation discovery alias must remain a symlink, not a copied document",
-			});
 		});
 	});
 
@@ -128,7 +85,6 @@ describe("current documentation truth", () => {
 				"PLAN.md",
 				"PRD.md",
 				"docs.df",
-				join(".darkfactory", "docs.df"),
 				join(".agents", "docs.df"),
 				join("docs", "home.md"),
 				"tsconfig.docs.json",
@@ -136,8 +92,7 @@ describe("current documentation truth", () => {
 				join(".agents", "README.md"),
 				join(".agents", "CLAUDE.md"),
 				join(".agents", "notes"),
-				join(".darkfactory", "notes"),
-				join(".darkfactory", "adr"),
+				join(".agents", "adr"),
 			]) {
 				const absolute = join(repoRoot, path);
 				mkdirSync(join(absolute, ".."), { recursive: true });
@@ -150,7 +105,6 @@ describe("current documentation truth", () => {
 				"PLAN.md",
 				"PRD.md",
 				"docs.df",
-				".darkfactory/docs.df",
 				".agents/docs.df",
 				"docs/home.md",
 				"tsconfig.docs.json",
@@ -158,8 +112,7 @@ describe("current documentation truth", () => {
 				".agents/README.md",
 				".agents/CLAUDE.md",
 				".agents/notes",
-				".darkfactory/notes",
-				".darkfactory/adr",
+				".agents/adr",
 			]) {
 				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });
 			}

@@ -24,7 +24,7 @@ interface PluginSpec {
 function repository(specs: PluginSpec[], pluginsBlock?: Record<string, unknown>): string {
 	const root = mkdtempSync(join(tmpdir(), "df-plugins-"));
 	roots.push(root);
-	const plugins = join(root, ".darkfactory", "plugins");
+	const plugins = join(root, ".agents", "plugins");
 	mkdirSync(plugins, { recursive: true });
 	if (pluginsBlock !== undefined) {
 		writeFileSync(join(root, "repo.dfconfig"), JSON.stringify({ plugins: pluginsBlock }));
@@ -68,7 +68,7 @@ describe("plugin discovery", () => {
 		expect(plugins.map((plugin) => plugin.name)).toEqual(["alpha", "beta"]);
 
 		const alpha = plugins[0];
-		expect(alpha?.claudeManifest).toBe(join(root, ".darkfactory", "plugins", "alpha", ".claude-plugin", "plugin.json"));
+		expect(alpha?.claudeManifest).toBe(join(root, ".agents", "plugins", "alpha", ".claude-plugin", "plugin.json"));
 		expect(alpha?.codexManifest).toBeDefined();
 		expect(alpha?.hasHooks).toBe(true);
 		expect(alpha?.skills.map((skill) => skill.name)).toEqual(["one"]);
@@ -85,7 +85,7 @@ describe("plugin discovery", () => {
 
 	test("a directory with neither a manifest nor skills is not discovered", () => {
 		const root = repository([{ name: "alpha" }]);
-		mkdirSync(join(root, ".darkfactory", "plugins", "stray"), { recursive: true });
+		mkdirSync(join(root, ".agents", "plugins", "stray"), { recursive: true });
 		expect(discoverPlugins(root).map((plugin) => plugin.name)).toEqual(["alpha"]);
 		// ...and validate says so, rather than the directory being invisible.
 		const rules = validatePlugins(root).findings.map((finding) => finding.rule);
@@ -95,12 +95,12 @@ describe("plugin discovery", () => {
 	test("an empty repository is reported rather than passing", () => {
 		const root = mkdtempSync(join(tmpdir(), "df-plugins-empty-"));
 		roots.push(root);
-		mkdirSync(join(root, ".darkfactory", "plugins"), { recursive: true });
+		mkdirSync(join(root, ".agents", "plugins"), { recursive: true });
 		expect(discoverPlugins(root)).toEqual([]);
 	});
 
 	test("DF_CONFIG_DIR moves the plugin root, because the directory is configuration", () => {
-		// The root was spelled ".darkfactory/plugins" in both discovery and validation, which meant
+		// The root was spelled ".agents/plugins" in both discovery and validation, which meant
 		// a repository keeping its configuration elsewhere had its plugins silently not found.
 		const root = repository([{ name: "alpha", skills: [{ dir: "one", frontmatter: goodSkill("one") }] }]);
 		const previous = process.env.DF_CONFIG_DIR;
@@ -109,7 +109,7 @@ describe("plugin discovery", () => {
 			expect(discoverPlugins(root)).toEqual([]);
 
 			mkdirSync(join(root, "configuration"), { recursive: true });
-			renameSync(join(root, ".darkfactory", "plugins"), join(root, "configuration", "plugins"));
+			renameSync(join(root, ".agents", "plugins"), join(root, "configuration", "plugins"));
 			const plugins = discoverPlugins(root);
 			expect(plugins.map((plugin) => plugin.name)).toEqual(["alpha"]);
 			// Validation scans for unrecognised directories too, so it has to follow the same root or
@@ -210,7 +210,7 @@ describe("plugin validation", () => {
 	test("a manifest whose name differs from its directory is an error", () => {
 		const root = repository([{ name: "alpha" }]);
 		writeFileSync(
-			join(root, ".darkfactory", "plugins", "alpha", ".claude-plugin", "plugin.json"),
+			join(root, ".agents", "plugins", "alpha", ".claude-plugin", "plugin.json"),
 			JSON.stringify({ name: "wrong" }),
 		);
 		const rules = validatePlugins(root).findings.map((finding) => finding.rule);
@@ -287,8 +287,8 @@ describe("declared plugin policy", () => {
 
 	test("a declared skills directory name is discovered", () => {
 		const root = repository([{ name: "alpha", skills: [{ dir: "one", frontmatter: goodSkill("one") }] }]);
-		const moved = join(root, ".darkfactory", "plugins", "alpha", "capabilities");
-		renameSync(join(root, ".darkfactory", "plugins", "alpha", "skills"), moved);
+		const moved = join(root, ".agents", "plugins", "alpha", "capabilities");
+		renameSync(join(root, ".agents", "plugins", "alpha", "skills"), moved);
 		expect(validatePlugins(root).skillCount).toBe(0);
 		writeFileSync(join(root, "repo.dfconfig"), JSON.stringify({ plugins: { layout: { skills: "capabilities" } } }));
 		expect(validatePlugins(root).skillCount).toBe(1);
@@ -313,7 +313,7 @@ describe("df plugin", () => {
 
 	test("list exits non-zero when there is nothing to list", () => {
 		const root = repository([{ name: "alpha" }]);
-		rmSync(join(root, ".darkfactory", "plugins", "alpha"), { recursive: true, force: true });
+		rmSync(join(root, ".agents", "plugins", "alpha"), { recursive: true, force: true });
 		expect(run(["list"], root).code).toBe(1);
 	});
 

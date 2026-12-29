@@ -2,7 +2,7 @@ import type { DocsContentGraph } from "./content.ts";
 
 /** Marker prepended to the committed generated README projection. */
 export const README_GENERATED_MARKER =
-	"<!-- Generated from docs/home.md by @darkfactory/docs. Do not edit README.md directly. -->";
+	"<!-- Generated from docs/home.md by @darkfactory/docs. Do not edit .agents/PRD.md directly. -->";
 
 /** Renders the canonical home page as repository-root README Markdown. */
 export function renderReadmeMarkdown(graph: DocsContentGraph): string {

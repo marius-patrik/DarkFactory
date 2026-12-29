@@ -57,7 +57,7 @@ const DEFAULT_LAYOUT: PluginLayout = {
 	manifests: { claude: ".claude-plugin/plugin.json", codex: ".codex-plugin/plugin.json" },
 	skills: "skills",
 	hooks: "hooks/hooks.json",
-	scripts: "scripts",
+	scripts: ".dev/scripts",
 };
 
 /**

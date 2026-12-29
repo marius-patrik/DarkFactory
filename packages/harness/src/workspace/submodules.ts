@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { runGit } from "../workspace/git.ts";
+import { runGit } from "./git.ts";
 
 /** One submodule as declared in `.gitmodules`. */
 interface Submodule {
