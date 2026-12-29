@@ -7,8 +7,8 @@ import {
 	checkWorkflowsDrift,
 	installWorkflows,
 	updateWorkflows,
-} from "../../../../packages/harness/src/ci/installer.ts";
-import { renderWorkflowTemplate } from "../../../../packages/harness/src/ci/templates.ts";
+} from "../../../../packages/github/src/ci/installer.ts";
+import { renderWorkflowTemplate } from "../../../../packages/github/src/ci/templates.ts";
 import { configurationIssue } from "../../../../packages/harness/src/install/configuration-issue.ts";
 import { repoRoot } from "./pipeline-source.ts";
 
