@@ -44,10 +44,10 @@ async function fixture(withApi = false): Promise<string> {
 	);
 	// One document of decisions, split into records by heading, symlinked at the root.
 	await writeFile(
-		join(root, ".darkfactory", "ADRs.md"),
+		join(root, ".agents", "ADRs.md"),
 		"# Architecture decision records\n\n## ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n### Decision\n\nFixture decision.\n\n### Consequences\n\nFixture consequence.\n",
 	);
-	await symlink(join(".darkfactory", "ADRs.md"), join(root, "ADRs.md"));
+	await symlink(join(".agents", "ADRs.md"), join(root, "ADRs.md"));
 	await writeFile(
 		join(root, ".github", "workflows", "ci.yml"),
 		"name: CI\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
@@ -102,7 +102,7 @@ describe("@darkfactory/docs", () => {
 	test("rejects non-current ADRs", async () => {
 		const root = await fixture();
 		await writeFile(
-			join(root, ".darkfactory", "ADRs.md"),
+			join(root, ".agents", "ADRs.md"),
 			"# Architecture decision records\n\n## ADR-0002 — Not current\n\n**Status**: Proposed\n",
 		);
 		expect(() => compileDocsContentGraph(root)).toThrow("ADR must have Status: Accepted");
