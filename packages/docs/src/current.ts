@@ -10,11 +10,7 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-const CURRENT_ALIASES = [
-	// The ADRs are authored once under the DarkFactory directory and discovered at the root by symlink,
-	// the same arrangement as `.agents` itself. Copied rather than linked would let the two drift.
-	{ path: ".agents/ADRs.md", target: join(darkFactoryDirectory(), ".agents/ADRs.md") },
-] as const;
+const CURRENT_ALIASES = [] as const;
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",
@@ -23,11 +19,9 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"PRD.md",
 	"docs.df",
 	join(".agents", "docs.df"),
-	join(".agents", "docs.df"),
 	join("docs", "home.md"),
 	"tsconfig.docs.json",
 	".claude",
-	join(".agents", ".agents/PRD.md"),
 	join(".agents", "CLAUDE.md"),
 	"properdocs.yml",
 	"mkdocs.yml",

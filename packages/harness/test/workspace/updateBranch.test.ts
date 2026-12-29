@@ -41,14 +41,14 @@ describe("updateBranch utility", () => {
 		});
 
 		// Make a conflicting change in the worktree.
-		writeFileSync(join(worktreePath, ".agents/PRD.md"), "Feature change\n");
-		runGit(worktreePath, ["add", ".agents/PRD.md"]);
+		writeFileSync(join(worktreePath, "README.md"), "Feature change\n");
+		runGit(worktreePath, ["add", "README.md"]);
 		runGit(worktreePath, ["commit", "-m", "feature edit"], { env: TEST_IDENTITY });
 
 		// Make a conflicting change on the remote main branch.
 		runGit(repoInfo.repo, ["checkout", "main"]);
-		writeFileSync(join(repoInfo.repo, ".agents/PRD.md"), "Remote change\n");
-		runGit(repoInfo.repo, ["add", ".agents/PRD.md"]);
+		writeFileSync(join(repoInfo.repo, "README.md"), "Remote change\n");
+		runGit(repoInfo.repo, ["add", "README.md"]);
 		runGit(repoInfo.repo, ["commit", "-m", "remote edit"], { env: TEST_IDENTITY });
 		runGit(repoInfo.repo, ["push", "origin", "main"]);
 
@@ -56,7 +56,7 @@ describe("updateBranch utility", () => {
 		const result = await updateBranch({ worktree: worktreePath, base: "main", identity: MERGE_IDENTITY });
 		expect(result.status).toBe("conflict");
 		if (result.status === "conflict") {
-			expect(result.conflictedFiles).toContain(".agents/PRD.md");
+			expect(result.conflictedFiles).toContain("README.md");
 		}
 	});
 

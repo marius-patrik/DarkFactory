@@ -80,7 +80,7 @@ describe("detection", () => {
 
 	it("finds nothing in a repository with no manifests at all", async () => {
 		await inRepository(
-			async (root) => write(root, ".agents/PRD.md", "# nothing to build"),
+			async (root) => write(root, "README.md", "# nothing to build"),
 			(root) => {
 				const environment = configure(root);
 				expect([...environment.ecosystems]).toEqual([]);
@@ -265,7 +265,7 @@ describe("declared configuration", () => {
 	it("adds a declared package", async () => {
 		await inRepository(
 			async (root) => {
-				await write(root, ".agents/PRD.md", "no manifests here");
+				await write(root, "README.md", "no manifests here");
 				await declare(root, {
 					packages: [{ path: "weird", ecosystem: "make", manifest: "weird/Makefile", name: "weird" }],
 				});
@@ -372,7 +372,7 @@ describe("plans", () => {
 		expect(document.docs.version).toBe(1);
 		// The root README is the product document itself, a regular file rather than a projection,
 		// so the docs block points at it rather than at a retired PRD alias.
-		expect(document.docs.home).toBe(".agents/PRD.md");
+		expect(document.docs.home).toBe("README.md");
 		expect(document.docs).not.toHaveProperty("api");
 		// The repository config no longer pins a provider chain. The chain is a ceiling the router
 		// receives as an argument, and `df ask` routes against the live catalogue, so a chain written
@@ -422,7 +422,7 @@ describe("plans", () => {
 	it("lets an undetectable suite be declared", async () => {
 		await inRepository(
 			async (root) => {
-				await write(root, ".agents/PRD.md", "nothing detectable");
+				await write(root, "README.md", "nothing detectable");
 				await declare(root, { testing: { e2e: { command: "make e2e" } } });
 			},
 			(root) => {

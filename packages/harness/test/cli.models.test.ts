@@ -41,7 +41,7 @@ async function run(args: string[]): Promise<{ stdout: string; stderr: string; ex
 			...args,
 		],
 		{
-			cwd: process.cwd(),
+		cwd: process.cwd(),
 			env: {
 				DF_HOME: home,
 				DF_OFFLINE: "1",
@@ -123,7 +123,7 @@ describe("df models", () => {
 				"--stale",
 			],
 			{
-				cwd: process.cwd(),
+			cwd: process.cwd(),
 				env: {
 					DF_HOME: home,
 					DF_OFFLINE: "1",

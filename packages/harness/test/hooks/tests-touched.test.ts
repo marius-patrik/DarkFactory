@@ -25,7 +25,7 @@ describe("testsTouched hook", () => {
 	});
 
 	test("docs/config-only change passes", async () => {
-		const result = await testsTouched.run(createContext([".agents/PRD.md", ".github/workflows/ci.yml"]));
+		const result = await testsTouched.run(createContext(["README.md", ".github/workflows/ci.yml"]));
 		expect(result.status).toBe("pass");
 	});
 

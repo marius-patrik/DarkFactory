@@ -14,7 +14,7 @@ export type DarkFactoryConfigBlock = "repo" | "docs" | "providers" | "plugins";
  * environment lookup, which is how three copies of this logic drifted apart.
  */
 export function darkFactoryDirectory(env: Readonly<Record<string, string | undefined>> = process.env): string {
-	return (env.DF_CONFIG_DIR?.trim() || ".darkfactory").replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/$/u, "");
+	return (env.DF_CONFIG_DIR?.trim() || ".agents").replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/$/u, "");
 }
 
 /** JSON document containing DarkFactory configuration blocks. */

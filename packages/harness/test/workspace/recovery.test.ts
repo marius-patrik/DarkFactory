@@ -40,7 +40,7 @@ test("intakeRecoveryWork captures dirty tracked changes and untracked implementa
 	runGit(temp.repo, ["checkout", "-b", "feature/dirty"]);
 
 	// Dirty tracked change
-	writeFileSync(join(temp.repo, ".agents/PRD.md"), "# modified content");
+	writeFileSync(join(temp.repo, "README.md"), "# modified content");
 	// Untracked bytes
 	writeFileSync(join(temp.repo, "untracked.txt"), "untracked file content");
 

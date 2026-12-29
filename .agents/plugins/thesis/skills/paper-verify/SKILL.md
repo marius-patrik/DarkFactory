@@ -6,7 +6,7 @@ license: MIT
 
 # Ověření práce
 
-Sada publikace (`bun ../.dev/scripts/paper/publication.ts`) kontroluje **strukturu PDF**, ne obsah.
+Sada publikace (`bun ../scripts/paper/publication.ts`) kontroluje **strukturu PDF**, ne obsah.
 Prošla v práci, která obsahovala čtyři nepravdivá tvrzení o kódu. Ověření obsahu je tady a musí se
 dělat ručně.
 

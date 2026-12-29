@@ -342,7 +342,7 @@ describe("the generated configuration document", () => {
 		expect(Object.keys(config).sort()).toEqual(["docs", "providers", "repo"]);
 		expect(config.repo.license.spdx).toBe("NONE");
 		expect(config.repo.license.$comment, "it must say what NONE means").toBeDefined();
-		expect(config.docs.home).toBe(".agents/PRD.md");
+		expect(config.docs.home).toBe("README.md");
 		expect(config.providers).toEqual({});
 	});
 

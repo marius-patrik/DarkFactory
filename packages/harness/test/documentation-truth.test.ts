@@ -131,10 +131,10 @@ describe("canonical documentation truth", () => {
 	});
 
 	test("the path scan recognises a path that does not exist", () => {
-		expect(pathClaims("run `bun test` and read `.dev/tests/absent_governance.py` now")).toEqual([
-			".dev/tests/absent_governance.py",
+		expect(pathClaims("run `bun test` and read `packages/absent_governance.py` now")).toEqual([
+			"packages/absent_governance.py",
 		]);
-		expect(existsSync(join(repoDir, ".dev/tests/absent_governance.py"))).toBe(false);
+		expect(existsSync(join(repoDir, "packages/absent_governance.py"))).toBe(false);
 	});
 
 	test("the path scan ignores globs, placeholders and non-path code spans", () => {
@@ -183,9 +183,7 @@ describe("canonical documentation truth", () => {
 		const onDisk = readdirSync(join(repoDir, ".agents", "plugins"), { withFileTypes: true })
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => entry.name);
-		expect([...declared].sort(), "README capability list does not match .agents/plugins").toEqual(
-			[...onDisk].sort(),
-		);
+		expect([...declared].sort(), "README capability list does not match .agents/plugins").toEqual([...onDisk].sort());
 	});
 
 	test("the subcommand scan recognises a command the CLI does not have", () => {

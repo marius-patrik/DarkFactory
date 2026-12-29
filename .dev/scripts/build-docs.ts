@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { assertCurrentDocumentation, compileDocsContentGraphWithDetectedApi } from "../packages/docs/src/index.ts";
-import { renderDocsSite } from "../apps/web/src/docs.ts";
+import { assertCurrentDocumentation, compileDocsContentGraphWithDetectedApi } from "../../packages/docs/src/index.ts";
+import { renderDocsSite } from "../../apps/web/src/docs.ts";
 
 function option(name: string): string | undefined {
 	const index = process.argv.indexOf(name);
@@ -12,7 +12,7 @@ const repoRoot = resolve(option("--repo-root") ?? process.cwd());
 const outputDir = resolve(option("--out") ?? join(repoRoot, "site"));
 const check = process.argv.includes("--check");
 const graph = await compileDocsContentGraphWithDetectedApi(repoRoot, {
-	capabilitiesRoot: resolve(import.meta.dir, "..", ".agents", "plugins"),
+	capabilitiesRoot: resolve(import.meta.dir, "..", "..", ".agents", "plugins"),
 });
 
 if (check) {

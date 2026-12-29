@@ -55,7 +55,7 @@ describe("changedFiles utility", () => {
 		mkdirSync(join(worktreePath, "new", "deep"), { recursive: true });
 		writeFileSync(join(worktreePath, "new", "deep", "one.ts"), "1\n");
 		writeFileSync(join(worktreePath, "new", "two words.ts"), "2\n");
-		runGit(worktreePath, ["mv", ".agents/PRD.md", "RENAMED.md"]);
+		runGit(worktreePath, ["mv", "README.md", "RENAMED.md"]);
 		expect((await changedFiles(worktreePath)).sort()).toEqual(["RENAMED.md", "new/deep/one.ts", "new/two words.ts"]);
 	});
 });

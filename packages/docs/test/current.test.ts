@@ -50,7 +50,7 @@ function writeCurrentAliases(repoRoot: string, omit?: string): void {
 	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
 	// and then the alias, exactly as the repository does.
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-	writeFileSync(join(repoRoot, ".darkfactory", ".agents/ADRs.md"), "# Architecture decision records\n");
+	writeFileSync(join(repoRoot, ".agents", ".agents/ADRs.md"), "# Architecture decision records\n");
 	const aliases = [[".agents/ADRs.md", ".agents/ADRs.md"]] as const;
 	for (const [path, target] of aliases) {
 		if (path === omit) continue;
@@ -84,7 +84,7 @@ describe("current documentation truth", () => {
 		withRepo((repoRoot) => {
 			const content = graph();
 			writeCurrentAliases(repoRoot);
-			unlinkSync(join(repoRoot, ".darkfactory", ".agents/ADRs.md"));
+			unlinkSync(join(repoRoot, ".agents", ".agents/ADRs.md"));
 			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
 				path: ".agents/ADRs.md",
 				message: "documentation discovery alias target is missing",
@@ -136,8 +136,8 @@ describe("current documentation truth", () => {
 				join(".agents", ".agents/PRD.md"),
 				join(".agents", "CLAUDE.md"),
 				join(".agents", "notes"),
-				join(".darkfactory", "notes"),
-				join(".darkfactory", "adr"),
+				join(".agents", "notes"),
+				join(".agents", "adr"),
 			]) {
 				const absolute = join(repoRoot, path);
 				mkdirSync(join(absolute, ".."), { recursive: true });
@@ -158,8 +158,8 @@ describe("current documentation truth", () => {
 				".agents/README.md",
 				".agents/CLAUDE.md",
 				".agents/notes",
-				".darkfactory/notes",
-				".darkfactory/adr",
+				".agents/notes",
+				".agents/adr",
 			]) {
 				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });
 			}

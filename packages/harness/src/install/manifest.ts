@@ -21,7 +21,7 @@ import { TYPE_LABELS } from "../pipeline/labels.ts";
 export const MANIFEST_PATH = "repo.dfconfig";
 
 /** The directory consulted when the repository root holds no configuration document. */
-const DEFAULT_CONFIG_DIR = ".darkfactory";
+const DEFAULT_CONFIG_DIR = ".agents";
 
 /**
  * The directory holding the fallback configuration document.

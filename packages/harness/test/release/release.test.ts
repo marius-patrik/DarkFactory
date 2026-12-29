@@ -126,7 +126,7 @@ describe("asset planning composes detection and declaration", () => {
 
 	test("declared assets are appended", async () => {
 		const root = await scratch();
-		await write(root, ".agents/PRD.md", "nothing to detect");
+		await write(root, "README.md", "nothing to detect");
 		await write(
 			root,
 			"repo.dfconfig",
@@ -139,14 +139,14 @@ describe("asset planning composes detection and declaration", () => {
 
 	test("a declared asset may be a bare glob", async () => {
 		const root = await scratch();
-		await write(root, ".agents/PRD.md", "x");
+		await write(root, "README.md", "x");
 		await write(root, "repo.dfconfig", JSON.stringify({ repo: { release: { assets: ["out/*"] } } }));
 		expect(planAssets(root)[0]?.globs).toEqual(["out/*"]);
 	});
 
 	test("a repository with no build plans nothing", async () => {
 		const root = await scratch();
-		await write(root, ".agents/PRD.md", "a template repository");
+		await write(root, "README.md", "a template repository");
 		await write(root, "repo.dfconfig", JSON.stringify({ repo: {} }));
 		expect(planAssets(root)).toEqual([]);
 	});
@@ -190,9 +190,7 @@ describe("asset collection only counts what was actually written", () => {
 	test("artifacts in a member package are reported relative to the repository root", async () => {
 		const root = await scratch();
 		await write(root, "apps/cli/dist/cli.whl", "x");
-		expect(collectAssets(root, [{ cwd: "apps/cli", globs: ["dist/*.whl"] }])).toEqual([
-			"apps/cli/dist/cli.whl",
-		]);
+		expect(collectAssets(root, [{ cwd: "apps/cli", globs: ["dist/*.whl"] }])).toEqual(["apps/cli/dist/cli.whl"]);
 	});
 });
 

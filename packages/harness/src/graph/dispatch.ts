@@ -137,7 +137,7 @@ export async function dispatch(
 	const subject = extractSubject(translated);
 
 	// Load or create RunState
-	const runsDir = opts.runsPath ?? ".darkfactory/runs";
+	const runsDir = opts.runsPath ?? ".agents/runs";
 	const runState = await loadRunState(runsDir, subject, workflowGraph);
 
 	// Plan the action

@@ -85,12 +85,12 @@ describe("detected documentation metadata", () => {
 		const root = mkdtempSync(join(tmpdir(), "darkfactory-capability-docs-"));
 		try {
 			mkdirSync(join(root, "capabilities", "code"), { recursive: true });
-			writeFileSync(join(root, "capabilities", "code", ".agents/PRD.md"), "# Code capability\n");
+			writeFileSync(join(root, "capabilities", "code", "README.md"), "# Code capability\n");
 			const graph: DocsContentGraph = {
 				version: 1,
 				site: { name: "Fixture" },
 				home: "home",
-				pages: [{ id: "home", kind: "home", title: "Home", source: ".agents/PRD.md", markdown: "# Home\n" }],
+				pages: [{ id: "home", kind: "home", title: "Home", source: "README.md", markdown: "# Home\n" }],
 				workflows: [],
 			};
 			const capabilities = [
