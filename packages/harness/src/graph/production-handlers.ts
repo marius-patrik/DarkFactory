@@ -164,7 +164,6 @@ export function createProductionGraphHandlers(options: ProductionGraphHandlerOpt
 				code.verification.length === 0 ||
 				code.verification.some(
 					(check) =>
-						!check.action.supported ||
 						!check.action.command ||
 						!check.result ||
 						check.result.exitCode !== 0 ||
