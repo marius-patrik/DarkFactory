@@ -23,6 +23,7 @@ export interface BrokerTokenRecord {
 	token: GitHubTokenResponse;
 	accessExpiresAt?: number;
 	refreshExpiresAt?: number;
+	sessionExpiresAt?: number;
 	userId?: string;
 }
 
