@@ -14,8 +14,8 @@ import {
 	reportFailure,
 	resolveFailure,
 	verifyWorkflowCompletion,
-} from "../../../packages/harness/src/ci/report-failure";
-import type { GitHubRepository } from "../src/github/repository";
+} from "../../../packages/github/src/ci/report-failure";
+import type { GitHubRepository } from "../../github/src/repository";
 
 interface FakeIssue {
 	number: number;
