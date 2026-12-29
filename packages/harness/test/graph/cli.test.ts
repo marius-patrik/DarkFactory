@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 test("df graph validate accepts the bundled standalone graph", () => {
 	const result = Bun.spawnSync(
-		[process.execPath, "../../../../apps/cli/src/cli.ts", "graph", "validate", "assets/graph.darkfactory.json"],
+		[process.execPath, "../../apps/cli/src/cli.ts", "graph", "validate", "assets/graph.darkfactory.json"],
 		{
 			cwd: join(import.meta.dir, "../../../../packages/harness"),
 		},
@@ -25,7 +25,7 @@ test("df graph plan reads event and state files", async () => {
 		const result = Bun.spawnSync(
 			[
 				process.execPath,
-				"../../../../apps/cli/src/cli.ts",
+				"../../apps/cli/src/cli.ts",
 				"graph",
 				"plan",
 				"--graph",
