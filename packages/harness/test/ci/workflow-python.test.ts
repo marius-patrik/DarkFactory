@@ -23,7 +23,7 @@ describe("real Python version quality verification", () => {
 		expect(smoke?.env?.DF_PYTHON_RUNTIME_SMOKE).toBe("true");
 		expect(smoke?.run).toContain(filename);
 		expect(smoke?.run).toContain("bun test");
-		expect(smoke?.run).not.toContain("packages/harness/test/");
+		expect(smoke?.run).not.toContain(".github/tests/");
 	});
 
 	it("installs tooling only after source checkout and Bun setup", () => {
@@ -56,8 +56,8 @@ describe("real Python version quality verification", () => {
 		const push = triggers(policy).push as { paths: string[] };
 		for (const path of [
 			"repo.dfconfig",
-			"packages/github/src/ci/repo-settings.ts",
-			"packages/github/src/ci/protection.ts",
+			"packages/harness/src/ci/repo-settings.ts",
+			"packages/harness/src/ci/protection.ts",
 			"packages/harness/src/install/manifest.ts",
 		]) {
 			expect(push.paths).toContain(path);
