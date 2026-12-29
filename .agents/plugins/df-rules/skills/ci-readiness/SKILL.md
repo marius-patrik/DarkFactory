@@ -45,7 +45,7 @@ unevaluated.
 ## Rationale
 
 A single green status is meaningful only when its underlying coverage is complete. Failing closed on
-quality gaps prevents a package from escaping tests/typechecking simply because it forgot to declare a
+quality gaps prevents a package from escaping .dev/tests/typechecking simply because it forgot to declare a
 script. Read-only CI also preserves exact-head evidence and avoids races with deterministic
 orchestration.
 

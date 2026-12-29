@@ -4,7 +4,7 @@ import {
 	type CapabilityHookDefinition,
 	type CapabilityHookResult,
 	defineCapability,
-} from "../../../plugins/capability/src/index.ts";
+} from "../../../packages/capability/src/index.ts";
 
 function pass(): CapabilityHookResult {
 	return { status: "pass" };

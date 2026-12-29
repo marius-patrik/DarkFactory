@@ -86,7 +86,7 @@ Lightweight models can serve appropriate work without consuming scarce high-capa
 ### Decision
 DarkFactory executes delivery as a declarative graph of agent, gate, automation and check-reference nodes with explicit edges and loop semantics.
 Planning, implementation, review/fix, alignment and deterministic effects are orchestrated by the graph/runtime. Static CI checks may remain external and are observed through check-reference nodes.
-The agent container invokes `df dispatch`, which delegates to the runner in `plugins/harness/src/pipeline/main.ts`. The declarative graph is bundled and validated; production stage transitions must be verified against the graph contract.
+The agent container invokes `df dispatch`, which delegates to the runner in `packages/harness/src/pipeline/main.ts`. The declarative graph is bundled and validated; production stage transitions must be verified against the graph contract.
 Execution is serializable per durable run identity. Concurrent ingress for the same run cannot execute the same transition concurrently or overwrite a newer persisted transition. External effects are separately serialized by deterministic effect identity and reconciled after ambiguous interruption.
 ### Consequences
 Execution state is durable and resumable. Workflow topology has one declarative source rather than duplicated script orchestration, and duplicate/out-of-order ingress cannot create duplicate logical mutations.
@@ -126,8 +126,8 @@ DarkFactory is a root Bun workspace with stable first-party package boundaries:
 - `@darkfactory/harness`
 - `@darkfactory/cli`
 - `@darkfactory/web`
-Agentic/product behavior is implemented as versioned capabilities under `.darkfactory/plugins/`. Core owns reusable mechanisms, harness owns runtime orchestration and the governed agent workflow, and capabilities own feature/domain behavior. CLI owns the public command/TUI interface without duplicating harness runtime execution.
-Each concern has one final implementation owner. The existing TypeScript harness is retained as a final package; working code is not relocated solely to remove `plugins/harness/`. Any duplicated registries, state, configuration, commands, routing, and engine implementations must be consolidated at their actual authoritative owner.
+Agentic/product behavior is implemented as versioned capabilities under `.agents/plugins/`. Core owns reusable mechanisms, harness owns runtime orchestration and the governed agent workflow, and capabilities own feature/domain behavior. CLI owns the public command/TUI interface without duplicating harness runtime execution.
+Each concern has one final implementation owner. The existing TypeScript harness is retained as a final package; working code is not relocated solely to remove `packages/harness/`. Any duplicated registries, state, configuration, commands, routing, and engine implementations must be consolidated at their actual authoritative owner.
 ### Consequences
 Package dependencies remain acyclic and browser-safe boundaries are explicit. Official and third-party capabilities use the same ABI/loader. Harness is an explicit supported package rather than deletion-bound legacy code. Historical implementation shape is not a compatibility contract.
 
@@ -157,7 +157,7 @@ Human authorization and machine automation authority remain distinct. Secret-bea
 **Status**: Accepted
 ### Decision
 - Every consumer owns its canonical `repo.dfconfig`, sealed installation receipt and
-  managed GitHub Actions workflows on its default branch; when `.darkfactory` is\n  a submodule or symlink, its receipt is stored under `.github` without touching\n  the existing entry. DarkFactory uses the
+  managed GitHub Actions workflows on its default branch; when `.agents` is\n  a submodule or symlink, its receipt is stored under `.github` without touching\n  the existing entry. DarkFactory uses the
   same layout. Do not create dedicated persistent management branches.
 - The event-triggered workflow uses a same-commit local reusable workflow.
   Released df executables are SHA-256-verified and shared upstream governance
@@ -201,7 +201,7 @@ DarkFactory implementation targets the final architecture directly.
 - Missing behavior is implemented in its final TypeScript package/capability owner.
 - Useful existing TypeScript is moved/reused rather than rewritten solely to change ownership.
 - Duplicate production implementations are not maintained in parallel.
-- Internal backward-compatibility, migration, parity, shadow, canary, fallback and alias layers are forbidden unless an external supported contract explicitly required by `README.md` needs them.
+- Internal backward-compatibility, migration, parity, shadow, canary, fallback and alias layers are forbidden unless an external supported contract explicitly required by `.agents/PRD.md` needs them.
 - Previous internal architecture is not a compatibility target and is never kept "just in case".
 - Dead/unreachable code, stale configuration, unused assets, obsolete tests, superseded docs and transitional adapters are deleted rather than documented or tested into permanence.
 - Shared mechanisms are abstracted once at the lowest stable owner when repetition represents the same invariant; speculative abstraction and API widening solely for tests are avoided.
@@ -223,7 +223,7 @@ Completion sequencing is optimized for the shortest safe path to one final, prov
 - The compiler builds one typed content graph from canonical Markdown, ADRs/rules, TypeScript/TSDoc API extraction, capability-contributed documentation and repository/graph/workflow metadata.
 - TypeDoc may be used internally as the TypeScript/TSDoc extractor.
 - `@darkfactory/web` is the only first-party web renderer.
-- `README.md` is the product homepage. `.darkfactory/plugins/df-rules/skills/**` and `.darkfactory/ADRs.md` are canonical. Root `README.md` is the canonical product document itself, not a symlink or a projection. Nothing is projected from them; a generated rendering would be a second declaration of the same content. Supported discovery aliases may point to the canonical documents, but internal legacy aliases are not retained.
+- `.agents/PRD.md` is the product homepage. `.agents/plugins/df-rules/skills/**` and `.agents/ADRs.md` are canonical. Root `.agents/PRD.md` is the canonical product document itself, not a symlink or a projection. Nothing is projected from them; a generated rendering would be a second declaration of the same content. Supported discovery aliases may point to the canonical documents, but internal legacy aliases are not retained.
 - Consumer repositories use the released web bundle plus repository-specific compiled content/data; generated sites and JSON content graphs remain CI outputs rather than committed sources.
 ### Consequences
 Documentation has one compiler/configuration contract and one first-party renderer while product docs, rules and long-term notes retain distinct canonical sources and generated discovery projections.

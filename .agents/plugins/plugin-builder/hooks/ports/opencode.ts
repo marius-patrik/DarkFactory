@@ -8,7 +8,7 @@
  * Install by symlinking, because opencode only reads a fixed location:
  *
  *   mkdir -p .opencode/plugins
- *   ln -sfn ../../.darkfactory/plugins/plugin-builder/hooks/ports/opencode.ts \
+ *   ln -sfn ../../.agents/plugins/plugin-builder/hooks/ports/opencode.ts \
  *     .opencode/plugins/plugin-builder.ts
  *
  * The hook shape is declared locally rather than imported from `@opencode-ai/plugin`: a portable
@@ -25,7 +25,7 @@ interface HookOutput {
 
 type BeforeTool = (input: HookInput, output: HookOutput) => Promise<void> | void;
 
-/** A blind add. The separator matters: `git add .darkfactory/x` is an explicit path, not this. */
+/** A blind add. The separator matters: `git add .agents/x` is an explicit path, not this. */
 const BLIND_ADD = /git\s+add\s+(-A|--all|-a)([\s]|;|&|\||\)|$)|git\s+add\s+\.([\s]|;|&|\||\)|$|")/;
 
 const REASON = [

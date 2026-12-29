@@ -7,11 +7,11 @@
  * Install by symlinking, because pi only reads a fixed location:
  *
  *   mkdir -p .pi/extensions
- *   ln -sfn ../../.darkfactory/plugins/plugin-builder/hooks/ports/pi.ts \
+ *   ln -sfn ../../.agents/plugins/plugin-builder/hooks/ports/pi.ts \
  *     .pi/extensions/plugin-builder.ts
  */
 
-/** A blind add. The separator matters: `git add .darkfactory/x` is an explicit path, not this. */
+/** A blind add. The separator matters: `git add .agents/x` is an explicit path, not this. */
 const BLIND_ADD = /git\s+add\s+(-A|--all|-a)([\s]|;|&|\||\)|$)|git\s+add\s+\.([\s]|;|&|\||\)|$|")/;
 
 const REASON = [

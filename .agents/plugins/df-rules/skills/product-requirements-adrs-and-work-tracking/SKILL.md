@@ -1,6 +1,6 @@
 ---
 name: product-requirements-adrs-and-work-tracking
-description: Use when changing product requirements, executable declarations or durable architecture decisions, and when deciding what to file or how to decompose work: keep README.md the single normative product document, record durable decisions as accepted numbered ADRs in ADRs.md, keep specification sequencing one-directional, file issues for settled intent rather than open architecture debates, and keep the active Request and Planning record the single live work ledger.
+description: Use when changing product requirements, executable declarations or durable architecture decisions, and when deciding what to file or how to decompose work: keep .agents/PRD.md the single normative product document, record durable decisions as accepted numbered ADRs in .agents/ADRs.md, keep specification sequencing one-directional, file issues for settled intent rather than open architecture debates, and keep the active Request and Planning record the single live work ledger.
 title: Product requirements, ADRs and work tracking
 status: normative
 applies_to: [agents, automation, contributors]
@@ -13,15 +13,15 @@ license: MIT
 
 ## Requirement
 
-`README.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `ADRs.md`, authored at `.darkfactory/ADRs.md` and symlinked at the repository root, one `## ADR-NNNN — Title` record per decision.
+`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored at `.agents/ADRs.md` and symlinked at the repository root, one `## ADR-NNNN — Title` record per decision.
 
-A material deviation from `README.md` MUST be owner-approved and recorded as an accepted numbered ADR before implementation.
+A material deviation from `.agents/PRD.md` MUST be owner-approved and recorded as an accepted numbered ADR before implementation.
 
 Specification proceeds in one direction, and each stage is settled before implementation depends on
 it:
 
 ```text
-README.md  →  accepted ADRs when a durable architecture decision is required  →  Request/Planning
+.agents/PRD.md  →  accepted ADRs when a durable architecture decision is required  →  Request/Planning
 ```
 
 - **Issues track settled intent and executable work, not unresolved architecture debates.** An issue
@@ -48,7 +48,7 @@ Executable declarations use the final DarkFactory contracts:
 - the `providers` block for runtime/user/provider configuration;
 - the `docs` block for native documentation configuration;
 - the declarable workflow graph for execution topology;
-- `.darkfactory/plugins/df-rules/skills/` for mandatory contribution/governance behavior, one skill per governed concern.
+- `.agents/plugins/df-rules/skills/` for mandatory contribution/governance behavior, one skill per governed concern.
 
 `DF_CONFIG_DIR` (default `.darkfactory`) may hold the same combined document for supported discovery, but `.darkfactory` is not a committed source in this repository. Ambiguous root/folder or alias candidates fail closed and are never merged.
 

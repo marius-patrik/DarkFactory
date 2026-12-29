@@ -16,7 +16,7 @@ command_text=$(printf '%s' "$payload" | sed -n 's/.*"command"[[:space:]]*:[[:spa
 # `git add -A` also picks up whatever the build just wrote.
 #
 # The separator after the flag matters: matching the bare text "git add ." also matches
-# "git add .darkfactory/...", which is an explicit path and the one command this must never stop.
+# "git add .agents/...", which is an explicit path and the one command this must never stop.
 if printf '%s' "$command_text" | grep -Eq 'git[[:space:]]+add[[:space:]]+(-A|--all|-a)([[:space:]]|;|&|\||\)|$)|git[[:space:]]+add[[:space:]]+\.([[:space:]]|;|&|\||\)|$|")'; then
 	printf '%s' "Refusing a blind git add. It swept a parallel session's work into a commit here.
 

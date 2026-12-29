@@ -4,12 +4,12 @@ on:
   pull_request:
     paths:
       - "repo.dfconfig"
-      - ".darkfactory/installation.json"
+      - ".agents/installation.json"
       - ".github/workflows/darkfactory-control.yml"
       - ".github/workflows/darkfactory-self.yml"
-      - "scripts/fleet-control.mjs"
-      - "scripts/fleet-sync.mjs"
-      - "scripts/self-install-check.mjs"
+      - ".dev/scripts/fleet-control.mjs"
+      - ".dev/scripts/fleet-sync.mjs"
+      - ".dev/scripts/self-install-check.mjs"
       - ".github/workflows/self-install.yml"
       - ".github/workflows/project-automation.yml"
       - ".github/workflows/fleet-updates.yml"
@@ -29,4 +29,4 @@ jobs:
       - name: Checkout DarkFactory source
         uses: actions/checkout@v4
       - name: Verify source-owned installation on main
-        run: node scripts/self-install-check.mjs .
+        run: node .dev/scripts/self-install-check.mjs .

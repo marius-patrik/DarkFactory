@@ -2,7 +2,7 @@
 .worktrees/
 .opencode/
 site/
-.darkfactory/generated/
+.agents/generated/
 
 # Installed dependency trees, at any depth. The stale per-package ones matter here:
 # `packages/*/node_modules` holds symlinks into the root store, and the root store is not in the

@@ -6,7 +6,7 @@ license: MIT
 
 # Ověření práce
 
-Sada publikace (`bun ../scripts/paper/publication.ts`) kontroluje **strukturu PDF**, ne obsah.
+Sada publikace (`bun ../.dev/scripts/paper/publication.ts`) kontroluje **strukturu PDF**, ne obsah.
 Prošla v práci, která obsahovala čtyři nepravdivá tvrzení o kódu. Ověření obsahu je tady a musí se
 dělat ručně.
 
@@ -57,10 +57,10 @@ v `school-rules`, ale jak ji změřit je tady:
 
 ```sh
 # jen reportuje
-bun .darkfactory/plugins/thesis/scripts/measure-paragraph-gap.ts ../THESIS_CASE_STUDY.pdf
+bun .agents/plugins/thesis/scripts/measure-paragraph-gap.ts ../THESIS_CASE_STUDY.pdf
 
 # nebo tvrdí: skončí 1, když nesouhlasí (0.5pt tolerance)
-bun .darkfactory/plugins/thesis/scripts/measure-paragraph-gap.ts ../THESIS_CASE_STUDY.pdf --want 8
+bun .agents/plugins/thesis/scripts/measure-paragraph-gap.ts ../THESIS_CASE_STUDY.pdf --want 8
 ```
 
 `typst-safe-editing` vysvětluje, proč je číslo ve stylu jiné než mezera na stránce.

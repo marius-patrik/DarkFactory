@@ -93,7 +93,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-pipeline" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-pipeline"
           fi
-          bun "$ROOT/packages/cli/src/bin.ts" submodules | tee "$RUNNER_TEMP/report.md"
+          bun "$ROOT/apps/cli/src/bin.ts" submodules | tee "$RUNNER_TEMP/report.md"
 
       - name: Nothing to do
         if: steps.update.outputs.moved != 'true'

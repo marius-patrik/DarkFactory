@@ -4,13 +4,13 @@
     "packages/*/src",
     "packages/*/test",
     "packages/*/scripts",
-    ".darkfactory/plugins/*",
+    ".agents/plugins/*",
     "paper",
-    "scripts",
-    "tests",
-    "plugins/*/src",
-    "plugins/*/test",
-    "plugins/*/scripts"
+    ".dev/scripts",
+    ".dev/tests",
+    "apps/*/src",
+    "apps/*/test",
+    "apps/*/scripts"
   ],
   "exclude": ["node_modules", "**/node_modules", "**/dist"]
 }

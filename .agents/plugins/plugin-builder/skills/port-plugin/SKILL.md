@@ -6,7 +6,7 @@ license: MIT
 
 # Build and port a plugin
 
-Plugins live in `.darkfactory/plugins/<name>/`. Content and scripts stay here; nothing in a plugin is
+Plugins live in `.agents/plugins/<name>/`. Content and scripts stay here; nothing in a plugin is
 wired into the `packages/` build, and no plugin text is duplicated into the workspace. The
 directory itself is the single declaration of the skill (the `commits-and-repository-taxonomy` skill) - `.agents/skills/` is
 untracked install output written by `df ci install`, so a tracked copy there is a second
@@ -22,7 +22,7 @@ declaration and a test fails on it.
   AGENTS.md                   # instructions, canonical
   skills/<skill>/SKILL.md     # the one shared artefact
   references/                 # long material, linked not inlined
-  scripts/                    # self-locating, runnable, meaningful exit codes
+  .dev/scripts/                    # self-locating, runnable, meaningful exit codes
   hooks/
     hooks.json                # Claude Code + Codex
     guard.sh                  # the rule itself, self-locating
@@ -42,7 +42,7 @@ one symlink per skill, because it follows a `<skill-name>` entry but not anythin
 
 ```sh
 mkdir -p .claude/skills
-for skill in .darkfactory/plugins/<name>/skills/*/; do
+for skill in .agents/plugins/<name>/skills/*/; do
 	ln -sfn "../../$skill" ".claude/skills/$(basename "$skill")"
 done
 ```
@@ -71,7 +71,7 @@ actually see, and only when the rule is worth a permanent tax.
 
 A rule that has to reach opencode and pi exists in **three** files, and they will drift unless you
 test them against the same cases. Do that. A loose pattern is the likely failure: matching the text
-`git add .` also matches `git add .darkfactory/...`, which is the one command the rule must never
+`git add .` also matches `git add .agents/...`, which is the one command the rule must never
 stop, so the separator after the flag is load-bearing.
 
 Because a hook that matters must be verifiable another way, never let a hook be the only guard.

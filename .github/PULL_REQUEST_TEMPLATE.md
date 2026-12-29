@@ -23,7 +23,7 @@
 
 ## Verification
 - [ ] Behavior changes have tests at the owning package/capability boundary.
-- [ ] Targeted tests/checks passed while implementing.
+- [ ] Targeted .dev/tests/checks passed while implementing.
 - [ ] All applicable detected/capability-resolved quality actions pass for the current head.
 - [ ] Required GitHub checks are green, current, and match branch protection.
 - [ ] Implementation review/fix is clean.
