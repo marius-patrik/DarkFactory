@@ -50,6 +50,7 @@ function pushPathFilter(workflow: string): string[] {
 const REMAINING_PYTHON_STEPS: Record<string, string[]> = {
 	"quality-python-versions.yml": ["python-quality-versions / Install runtime tools"],
 	"ci.yml": ["quality / Install Python package managers"],
+	"finish-integration-verify.yml": ["python-versions / (unnamed)"],
 	"darkfactory-control.yml": [
 		"execute-quality / (unnamed)",
 		"execute-quality / Install inferred Python quality tooling",
