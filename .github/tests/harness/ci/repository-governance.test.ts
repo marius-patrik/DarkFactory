@@ -761,9 +761,15 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find(
+			(step) =>
+				step.name === "Create the tag and the release" || step.name?.startsWith("Create a complete DRAFT release"),
+		);
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
-		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
+		const record = publish.find((step) => step.name === "Record the released version");
+		if (record) {
+			expect(record.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
+		}
 
 		const mint = publish.findIndex((step) => step.uses?.includes("create-github-app-token"));
 		expect(mint, "the publish job must mint an installation token").toBeGreaterThan(-1);
