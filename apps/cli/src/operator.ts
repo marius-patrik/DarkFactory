@@ -78,7 +78,7 @@ export function parseRequestId(value: string): number {
 }
 
 function safeText(value: unknown): string {
-	return redactErrorMessage(String(value)).replace(/[\u0000-\u001f\u007f-\u009f]/gu, " ");
+	return redactErrorMessage(String(value)).replace(/[\p{Cc}]/gu, " ");
 }
 
 async function checkedStatePath(runs: string, id: number): Promise<string> {
