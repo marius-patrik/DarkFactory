@@ -20,13 +20,13 @@ export function reportQuotaDeferral(error, env = process.env) {
 	console.warn(note);
 	console.warn(String(error));
 	if (env.GITHUB_STEP_SUMMARY)
-		appendFileSync(env.GITHUB_STEP_SUMMARY, "### Projects v2 — deferred (quota)\\n" + note + "\\n");
+		appendFileSync(env.GITHUB_STEP_SUMMARY, `### Projects v2 — deferred (quota)\\n${note}\\n`);
 	return { deferred: true, reason: "GraphQL quota" };
 }
 export function projectsFor(repoName) {
 	return [GLOBAL_BOARD, repoName];
 }
-export function managedRepositories(repositories, owner, upstream) {
+export function managedRepositories(repositories, owner, _upstream) {
 	return repositories.filter(
 		(repo) =>
 			!repo.archived &&
@@ -40,7 +40,7 @@ async function graph(token, query, variables = {}) {
 	const response = await fetch("https://api.github.com/graphql", {
 		method: "POST",
 		headers: {
-			Authorization: "Bearer " + token,
+			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
 			"Content-Type": "application/json",
 			"User-Agent": "DarkFactory-Fleet-Projects",
@@ -48,9 +48,9 @@ async function graph(token, query, variables = {}) {
 		body: JSON.stringify({ query, variables }),
 	});
 	const text = await response.text();
-	if (!response.ok) throw new Error("Projects GraphQL " + response.status + ": " + text.slice(0, 350));
+	if (!response.ok) throw new Error(`Projects GraphQL ${response.status}: ${text.slice(0, 350)}`);
 	const result = JSON.parse(text);
-	if (result.errors?.length) throw new Error("Projects GraphQL: " + JSON.stringify(result.errors).slice(0, 600));
+	if (result.errors?.length) throw new Error(`Projects GraphQL: ${JSON.stringify(result.errors).slice(0, 600)}`);
 	if (!result.data) throw new Error("Projects GraphQL response has no data");
 	return result.data;
 }
@@ -63,7 +63,7 @@ export function registerProjectTitle(index, project) {
 
 export function selectedManagedProject(index, title) {
 	const project = index.get(title);
-	if (index.has(title) && !project) throw new Error("Ambiguous duplicate managed Project: " + title);
+	if (index.has(title) && !project) throw new Error(`Ambiguous duplicate managed Project: ${title}`);
 	return project;
 }
 
@@ -80,13 +80,13 @@ export async function readOwnerProjects(
 	// works while GraphQL is exhausted, and never treats 403 as an empty board.
 	const [projects, user] = await Promise.all([
 		read(login, token, undefined, managedTitles),
-		rest("GET", "/users/" + encodeURIComponent(login), appToken),
+		rest("GET", `/users/${encodeURIComponent(login)}`, appToken),
 	]);
 	if (!user?.node_id) throw new Error("Could not resolve owner GraphQL id via REST");
 	const byTitle = new Map();
 	for (const [title, project] of projects) {
 		if (!project.id || typeof project.id !== "string")
-			throw new Error("Project " + title + " lacks a GraphQL node id; refusing to create duplicate boards");
+			throw new Error(`Project ${title} lacks a GraphQL node id; refusing to create duplicate boards`);
 		byTitle.set(title, { id: project.id, number: project.number, title, closed: project.closed });
 	}
 	return { ownerId: user.node_id, byTitle };
@@ -94,7 +94,7 @@ export async function readOwnerProjects(
 
 async function ensureProject(title, ownerId, projects, token) {
 	let project = selectedManagedProject(projects, title);
-	if (project?.closed) throw new Error("Project " + title + " is closed; refusing to replace it");
+	if (project?.closed) throw new Error(`Project ${title} is closed; refusing to replace it`);
 	if (project) return project;
 	const data = await graph(
 		token,
@@ -102,9 +102,9 @@ async function ensureProject(title, ownerId, projects, token) {
 		{ owner: ownerId, title },
 	);
 	project = data.createProjectV2?.projectV2;
-	if (!project?.id) throw new Error("Project creation did not return id for " + title);
+	if (!project?.id) throw new Error(`Project creation did not return id for ${title}`);
 	projects.set(title, project);
-	console.log("Created project " + title + " #" + project.number);
+	console.log(`Created project ${title} #${project.number}`);
 	return project;
 }
 
@@ -118,7 +118,7 @@ async function linkedRepositoryNames(projectId, token) {
 			{ id: projectId, after: cursor },
 		);
 		const conn = data.node?.repositories;
-		if (!conn) throw new Error("Could not read linked repositories for project " + projectId);
+		if (!conn) throw new Error(`Could not read linked repositories for project ${projectId}`);
 		for (const repo of conn.nodes ?? []) linked.add(repo.nameWithOwner.toLowerCase());
 		cursor = conn.pageInfo.hasNextPage ? conn.pageInfo.endCursor : null;
 		if (cursor === "") throw new Error("Repository link listing cannot advance");
@@ -152,7 +152,7 @@ async function projectIssueUrls(projectId, token) {
 			{ id: projectId, after: cursor },
 		);
 		const connection = data.node?.items;
-		if (!connection) throw new Error("Could not read items in project " + projectId);
+		if (!connection) throw new Error(`Could not read items in project ${projectId}`);
 		for (const entry of connection.nodes ?? []) {
 			if (entry.content?.url) urls.add(entry.content.url);
 		}
@@ -175,14 +175,14 @@ async function addMissingIssue(project, issue, token, cache) {
 		{ projectId: project.id, issueId: issue.node_id },
 	);
 	if (!data.addProjectV2ItemById?.item?.id)
-		throw new Error("Adding " + issue.html_url + " to " + project.title + " did not return item");
+		throw new Error(`Adding ${issue.html_url} to ${project.title} did not return item`);
 	urls.add(issue.html_url);
 	return true;
 }
 
 export async function runFleetProjects(env = process.env) {
 	const owner = env.DF_FLEET_OWNER || "marius-patrik";
-	const upstream = owner + "/DarkFactory";
+	const upstream = `${owner}/DarkFactory`;
 	if (!env.GH_PROJECT_TOKEN)
 		throw new Error(
 			"Set GH_PROJECT_TOKEN once in DarkFactory's Actions secrets with Projects v2 read/write permissions",
@@ -194,8 +194,8 @@ export async function runFleetProjects(env = process.env) {
 	const installation = installations.find(
 		(x) => x.account?.login?.toLowerCase() === owner.toLowerCase() && !x.suspended_at,
 	);
-	if (!installation) throw new Error("Active GitHub App installation not found for " + owner);
-	const { token: appToken } = await api("POST", "/app/installations/" + installation.id + "/access_tokens", jwt, {});
+	if (!installation) throw new Error(`Active GitHub App installation not found for ${owner}`);
+	const { token: appToken } = await api("POST", `/app/installations/${installation.id}/access_tokens`, jwt, {});
 	const repositories = managedRepositories(
 		await pages("/installation/repositories", appToken, (p) => p.repositories),
 		owner,
@@ -216,13 +216,13 @@ export async function runFleetProjects(env = process.env) {
 		const existed = byTitle.has(name);
 		const scoped = await ensureProject(name, ownerId, byTitle, env.GH_PROJECT_TOKEN);
 		if (!existed) stats.projectsCreated++;
-		const repository = await api("GET", "/repos/" + repo.full_name, appToken);
-		if (!repository.node_id) throw new Error("Missing node_id for " + repo.full_name);
+		const repository = await api("GET", `/repos/${repo.full_name}`, appToken);
+		if (!repository.node_id) throw new Error(`Missing node_id for ${repo.full_name}`);
 		for (const project of [scoped, global]) {
 			if (await ensureLink(project, repo.full_name, repository.node_id, env.GH_PROJECT_TOKEN, links))
 				stats.linksCreated++;
 		}
-		const issues = await pages("/repos/" + repo.full_name + "/issues?state=all", appToken);
+		const issues = await pages(`/repos/${repo.full_name}/issues?state=all`, appToken);
 		const onlyIssues = issues.filter((issue) => !issue.pull_request);
 		for (const issue of onlyIssues) {
 			if (!issue.node_id || !issue.html_url) throw new Error("Issue missing node_id/url");
@@ -232,7 +232,7 @@ export async function runFleetProjects(env = process.env) {
 		}
 		stats.issuesChecked += onlyIssues.length;
 		stats.repositories++;
-		console.log(repo.full_name + ": " + onlyIssues.length + " issues checked in scoped and global boards");
+		console.log(`${repo.full_name}: ${onlyIssues.length} issues checked in scoped and global boards`);
 	}
 	console.log(JSON.stringify(stats, null, 2));
 	return stats;
