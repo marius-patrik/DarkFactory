@@ -185,7 +185,7 @@ describe("local configuration and credential sources", () => {
 	test("rejects root and fallback-folder configuration candidates together", async () => {
 		const temp = await mkdtemp(join(tmpdir(), "df-test-"));
 		await mkdir(join(temp, ".darkfactory"));
-		await writeFile(join(temp, ".darkfactory", "config.dfconfig"), JSON.stringify({ providers: {} }));
+		await writeFile(join(temp, ".agents", "config.dfconfig"), JSON.stringify({ providers: {} }));
 		await writeFile(join(temp, "repo.dfconfig"), JSON.stringify({ providers: {} }));
 		await expect(loadDfConfig(temp)).rejects.toThrow("candidates exist in both the repository root");
 	});
