@@ -21,7 +21,7 @@ function graph(): DocsContentGraph {
 					"---\nid: DF-RULE-001\ntitle: Test\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Test\n\n## Requirement\n\nTest.\n\n## Rationale\n\nTest.\n\n## Enforcement\n\nTest.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nTest.\n",
 			},
 			{
-				id: "darkfactory-adrs-md-adr-0001-test",
+				id: "agents-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
 				source: ".agents/ADRs.md",

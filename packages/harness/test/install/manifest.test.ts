@@ -450,7 +450,7 @@ describe("configuration document discovery", () => {
 
 	test("the default fallback directory is supported", async () => {
 		const dir = await scratch();
-		await mkdir(join(dir, ".darkfactory"), { recursive: true });
+		await mkdir(join(dir, ".agents"), { recursive: true });
 		await writeFile(
 			join(dir, ".agents", "config.dfconfig"),
 			JSON.stringify({ repo: { identity: { owner: "acme", repo: "fallback" } } }),
@@ -476,7 +476,7 @@ describe("configuration document discovery", () => {
 	test("root and folder candidates are rejected together", async () => {
 		const dir = await scratch();
 		await writeFile(join(dir, MANIFEST_PATH), JSON.stringify({ repo: {} }));
-		await mkdir(join(dir, ".darkfactory"), { recursive: true });
+		await mkdir(join(dir, ".agents"), { recursive: true });
 		await writeFile(join(dir, ".agents", "config.dfconfig"), JSON.stringify({ repo: {} }));
 		expect(() => resolveManifestPath(dir, NO_ENV)).toThrow("candidates exist in both the repository root");
 	});
