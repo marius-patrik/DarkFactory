@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+﻿#!/usr/bin/env bun
 
 import { appendFileSync, existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -30,10 +30,10 @@ import {
 } from "../../../packages/keychain/src/index.ts";
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "../../harness/src/ci/cli.ts";
+import { runCiCli } from "./ci.ts";
 import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
-import { applyLicence } from "../../harness/src/ci/licensing.ts";
-import { failureActionForConclusion, reportFailure, resolveFailure } from "../../harness/src/ci/report-failure.ts";
+import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
+import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -41,8 +41,8 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../harness/src/github/client.ts";
-import { GitHubRepository } from "../../harness/src/github/repository.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -299,7 +299,7 @@ async function modelsCommand(
 	};
 	let failures = 0;
 	if (!usableFlag && !staleFlag) {
-		// Existing behavior – list all models from catalog
+		// Existing behavior ΓÇô list all models from catalog
 		const catalog = new ModelCatalog({
 			home: defaultDfHome(),
 			providers,
@@ -732,8 +732,8 @@ function fauxProviders(enabled: boolean): { providers: Provider[]; optional: str
 }
 
 /**
- * Reports whether a stored account holds every required credential slot — the same check the runtime enforces before a
- * run — so the router never offers a candidate that would fail authentication.
+ * Reports whether a stored account holds every required credential slot ΓÇö the same check the runtime enforces before a
+ * run ΓÇö so the router never offers a candidate that would fail authentication.
  *
  * @param store - Credential store to read.
  * @param provider - Provider id.
@@ -1127,7 +1127,7 @@ async function packagingSmoke(): Promise<void> {
 	// `Packaged pi-tui native module is missing for <platform>-<arch>`. The two halves disagreed about
 	// whether the same file was required.
 	//
-	// When one is present it must still load — that is the real assertion, and it is kept. When none
+	// When one is present it must still load ΓÇö that is the real assertion, and it is kept. When none
 	// is, the package is correct and the rest of the smoke (the image worker below) is the test.
 	if (nativePath) {
 		const loaded = createRequire(import.meta.url)(nativePath) as unknown;
@@ -1137,7 +1137,7 @@ async function packagingSmoke(): Promise<void> {
 		console.warn(`no packaged pi-tui native module for ${platform}-${arch}; pi-tui runs without one`);
 	}
 
-	const worker = new Worker(new URL("../../../packages/harness/src/image-resize-worker.ts", import.meta.url));
+	const worker = new Worker(new URL("./image-resize-worker.ts", import.meta.url));
 	try {
 		const png = Uint8Array.from(
 			Buffer.from(
@@ -1420,30 +1420,27 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
+	const readToken = process.env.ACTIONS_READ_TOKEN;
+	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
 
 	try {
-		const action = failureActionForConclusion(process.env.CONCLUSION);
-		if (action === "report") {
-			const outcome = await reportFailure({
-				repo,
-				workflow,
-				runUrl: process.env.RUN_URL ?? "",
-				runId: process.env.RUN_ID ?? "",
-				log,
-			});
-			if (outcome.number === null) {
-				// Reporting a failure is itself a pipeline step. A step that swallows its own errors
-				// is the thing this exists to surface, so a report that could not be filed fails the
-				// run rather than logging and moving on.
-				throw new Error(`could not file a failure issue for ${workflow}`);
-			}
-			return;
-		}
-		if (action === "resolve") await resolveFailure(repo, workflow, log);
-		else log(`Ignoring non-recovery workflow conclusion: ${process.env.CONCLUSION ?? "missing"}`);
+		await observeWorkflowCompletion({
+			repo,
+			workflow,
+			runUrl: process.env.RUN_URL ?? "",
+			runId: process.env.RUN_ID ?? "",
+			conclusion: process.env.CONCLUSION,
+			reader: new GitHubClient({ token: readToken }),
+			invocation: {
+				eventName: process.env.GITHUB_EVENT_NAME ?? "",
+				ref: process.env.GITHUB_REF ?? "",
+				triggerRunId: process.env.TRIGGER_RUN_ID ?? "",
+			},
+			log,
+		});
 	} catch (error) {
 		console.error(`Error: ${(error as Error).message}`);
 		process.exitCode = 1;
