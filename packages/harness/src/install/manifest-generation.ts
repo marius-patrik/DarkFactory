@@ -9,7 +9,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
+import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
 import { relevantWorkflows, requiredContexts } from "./callers.ts";
 import { DEFAULT_PIPELINE_REPO } from "./pipeline-defaults.ts";
 

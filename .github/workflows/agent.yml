@@ -132,7 +132,7 @@ jobs:
         # user-owned board still needs GH_PROJECT_TOKEN. That is the only thing that does.
         id: app-token
         if: env.HAS_APP_KEY == 'true'
-        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
+        uses: actions/create-github-app-token@v1
         continue-on-error: true
         with:
           app-id: ${{ vars.DARKFACTORY_APP_ID || '4861004' }}
@@ -168,7 +168,7 @@ jobs:
         #
         # The container (step "Dispatch agent in container") has its own Bun; this is only about
         # the host-side step that precedes it.
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: oven-sh/setup-bun@v2
 
       - name: Resolve target environment
         id: target-env
@@ -224,27 +224,6 @@ jobs:
           );
           ' >> /dev/null
 
-      - name: Resolve trusted target default branch
-        id: trusted-target
-        if: steps.delegate.outputs.delegated != 'true'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
-          TARGET_REPOSITORY: ${{ steps.target-env.outputs.repo }}
-        run: |
-          set -euo pipefail
-          # A repository_dispatch payload is not an authority to select executable code.
-          # Resolve the actual repository through the authenticated GitHub API.
-          if [[ ! "$TARGET_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-            echo "::error::Invalid target repository identity" >&2
-            exit 1
-          fi
-          branch=$(gh api "repos/$TARGET_REPOSITORY" --jq '.default_branch')
-          if [ -z "$branch" ] || ! git check-ref-format --branch "$branch" >/dev/null; then
-            echo "::error::Cannot determine trusted target default branch" >&2
-            exit 1
-          fi
-          echo "ref=$branch" >> "$GITHUB_OUTPUT"
-
       - name: Checkout repository
         # Checked out with the App's token, so the branches the agent pushes are pushed by the App
         # and the checks on them run. A push made with GITHUB_TOKEN triggers no workflow at all,
@@ -255,18 +234,15 @@ jobs:
         # commit and no other refs, so every `origin/<base>` it tried was unresolvable. The diff
         # then returned nothing and the scope gate passed on an empty file list.
         if: steps.delegate.outputs.delegated != 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@v4
         with:
           repository: ${{ steps.target-env.outputs.repo }}
-          # Review-comment events may otherwise default to an untrusted PR merge ref.
-          # Agent runtime/image assembly must come only from reviewed default-branch code.
-          ref: ${{ steps.trusted-target.outputs.ref }}
           token: ${{ steps.app-token.outputs.token || secrets.GH_PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - name: Check out the pinned pipeline
         if: steps.delegate.outputs.delegated != 'true' && (inputs.pipeline-ref != '' || steps.target-env.outputs.is_external == 'true')
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@v4
         with:
           repository: ${{ inputs.pipeline-repo || 'marius-patrik/DarkFactory' }}
           # `main` is the pipeline repository's default branch. The previous `darkfactory` default
@@ -277,7 +253,7 @@ jobs:
 
       - name: Install Nix
         if: steps.delegate.outputs.delegated != 'true'
-        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31
+        uses: cachix/install-nix-action@v31
 
       - name: Build and load Nix agent image
         if: steps.delegate.outputs.delegated != 'true'

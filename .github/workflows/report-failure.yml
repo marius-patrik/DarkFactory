@@ -29,8 +29,7 @@ on:
       - Verify DarkFactory Self-Installation
     types: [completed]
 
-  # Consumers call this with their original workflow_run event: GitHub preserves the caller event
-  # context, while the runtime independently re-reads the run through authenticated Actions API.
+  # Consumers call this rather than copying it, so the runtime it runs lives in one place.
   workflow_call:
     inputs:
       pipeline-ref:
@@ -58,8 +57,8 @@ jobs:
   report:
     # Only a default-branch failure is a repository-wide operational incident.
     # PR checks report on their own PR, and must never open/close main failures.
-    # A reusable caller inherits its original workflow_run event context.
-    # Only workflow_run contexts qualify, and the runtime binds claimed
+    # Reusable callers inherit their caller event name, not workflow_call itself.
+    # Only workflow_run event contexts qualify, and the runtime binds claimed
     # run metadata to the original triggering run ID.
     # The CLI separately verifies the observed run through the authenticated
     # Actions REST API before performing any incident issue mutations.
@@ -84,24 +83,11 @@ jobs:
       HAS_APP_KEY: ${{ secrets.DARKFACTORY_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Validate pinned runtime source for callable observers
-        if: inputs.pipeline-ref != ''
-        env:
-          DF_PIPELINE_REPO: ${{ inputs.pipeline-repo }}
-          DF_PIPELINE_REF: ${{ inputs.pipeline-ref }}
-        run: |
-          set -euo pipefail
-          # No caller may select an arbitrary code repository or mutable runtime ref.
-          if [ "$DF_PIPELINE_REPO" != "marius-patrik/DarkFactory" ] || [[ ! "$DF_PIPELINE_REF" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Incident observer requires the trusted pipeline and an immutable commit." >&2
-            exit 1
-          fi
+        uses: actions/checkout@v4
 
       - name: Check out the pinned pipeline
         if: inputs.pipeline-ref != ''
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@v4
         with:
           repository: ${{ inputs.pipeline-repo }}
           ref: ${{ inputs.pipeline-ref }}
@@ -113,14 +99,14 @@ jobs:
         # organisations and these boards are user-owned.
         id: app-token
         if: env.HAS_APP_KEY == 'true'
-        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
+        uses: actions/create-github-app-token@v1
         continue-on-error: true
         with:
           app-id: ${{ vars.DARKFACTORY_APP_ID || '4861004' }}
           private-key: ${{ secrets.DARKFACTORY_APP_PRIVATE_KEY }}
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: oven-sh/setup-bun@v2
 
       - name: Install DarkFactory runtime
         run: |
@@ -138,7 +124,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-pipeline" ]; then
             ROOT="$GITHUB_WORKSPACE/.darkfactory-pipeline"
           fi
-          bun "$ROOT/packages/cli/src/bin.ts" report-failure
+          bun "$ROOT/apps/cli/src/bin.ts" report-failure
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}

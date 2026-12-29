@@ -158,7 +158,7 @@ jobs:
         env:
           TARGET_ROOT: ${{ github.workspace }}/target
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: bun .darkfactory-pipeline/packages/cli/src/bin.ts license
+        run: bun .darkfactory-pipeline/apps/cli/src/bin.ts license
 
       - name: File the issue the installation pull request binds
         id: install-issue
@@ -349,4 +349,4 @@ jobs:
           DARKFACTORY_REPO_ROOT: ${{ github.workspace }}/target
         run: |
           cd .darkfactory-pipeline
-          bun packages/github/src/ci/repo-settings.ts --apply --skip-protection
+          bun packages/harness/src/ci/repo-settings.ts --apply --skip-protection

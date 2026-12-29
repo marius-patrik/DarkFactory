@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { GitHubClient } from "../../../github/src/client.ts";
-import { GitHubRepository } from "../../../github/src/repository.ts";
+import { GitHubClient } from "../github/client.ts";
+import { GitHubRepository } from "../github/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
@@ -137,7 +137,7 @@ export async function dispatch(
 	const subject = extractSubject(translated);
 
 	// Load or create RunState
-	const runsDir = opts.runsPath ?? ".darkfactory/runs";
+	const runsDir = opts.runsPath ?? ".agents/runs";
 	const runState = await loadRunState(runsDir, subject, workflowGraph);
 
 	// Plan the action

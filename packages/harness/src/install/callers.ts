@@ -11,7 +11,7 @@
  */
 
 import { QUALITY_REQUIRED_CHECK, REQUEST_BINDING_REQUIRED_CHECK } from "../../../capability/src/actions.ts";
-import { getWorkflowTemplateContent } from "../../../github/src/ci/templates.ts";
+import { getWorkflowTemplateContent } from "../ci/templates.ts";
 
 /**
  * One GitHub Actions expression, built from its body.
@@ -128,7 +128,6 @@ export const WORKFLOWS: Readonly<Record<string, WorkflowSpec>> = Object.freeze({
 		on:
 			"pull_request_review:\n    types: [submitted]\n" +
 			"  issue_comment:\n    types: [created]\n" +
-			"  pull_request_target:\n    types: [closed]\n" +
 			"  workflow_dispatch:",
 		permissions: "pull-requests: write\n  contents: write\n  issues: write\n" + "  repository-projects: write",
 	},

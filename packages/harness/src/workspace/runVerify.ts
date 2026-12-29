@@ -5,7 +5,7 @@ import {
 	type ResolvedRepositoryAction,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
-import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
+import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
 
 /** Result of a verification command run via {@link runVerify}. */
 export interface VerifyResult {
@@ -25,8 +25,6 @@ interface RunVerifyOptions {
 	command: string;
 	/** Milliseconds before the whole process tree is killed. */
 	timeoutMs: number;
-	/** Optional command environment for workspace tools. */
-	env?: NodeJS.ProcessEnv;
 	/** Characters of output to keep; default 4096. */
 	tailBytes?: number;
 }
@@ -60,13 +58,7 @@ function killTree(child: ChildProcess): void {
  * @returns Exit code, timeout flag and the tail of the combined output.
  * @throws Error when `worktree` is empty.
  */
-export function runVerify({
-	worktree,
-	command,
-	timeoutMs,
-	tailBytes = 4096,
-	env,
-}: RunVerifyOptions): Promise<VerifyResult> {
+export function runVerify({ worktree, command, timeoutMs, tailBytes = 4096 }: RunVerifyOptions): Promise<VerifyResult> {
 	if (!worktree) throw new Error("runVerify requires an explicit worktree directory");
 	return new Promise((resolve) => {
 		let output = "";
@@ -85,7 +77,6 @@ export function runVerify({
 			cwd: worktree,
 			shell: true,
 			windowsHide: true,
-			...(env ? { env } : {}),
 			// Its own process group on POSIX, so the timeout can kill the whole tree.
 			detached: process.platform !== "win32",
 		});
@@ -129,7 +120,7 @@ export async function runDetectedVerification(
 	const evidence = await detectRepositoryEvidence(repoDir);
 	const resolution = await resolveDetectedRepositoryActions(
 		evidence,
-		options.capabilitiesRoot ?? resolve(import.meta.dir, "..", "..", "..", "..", ".darkfactory", "plugins"),
+		options.capabilitiesRoot ?? resolve(import.meta.dir, "..", "..", "..", "..", ".agents", "plugins"),
 	);
 	const actions = actionsForTouchedFiles(resolution, options.changedFiles);
 	const results: DetectedVerificationResult[] = [];

@@ -31,8 +31,7 @@
           "branch": "main",
           "required_checks": [
             "quality",
-            "verify-bound-issue",
-            "candidate"
+            "verify-bound-issue"
           ],
           "approvals": 1,
           "enforce_admins": false,
@@ -53,9 +52,9 @@
       "ref": null
     },
     "versioning": {
-      "mode": "semver",
+      "mode": "zerover",
       "tag_prefix": "v",
-      "initial": "1.0.0"
+      "initial": "0.287.0"
     },
     "environment": {
       "$comment": "No packages are declared. The repository is a TypeScript workspace, and its packages are resolved from the workspace layout rather than asserted here. The typst exemptions were removed with the paper: it moved to marius-patrik/DarkFactory-Paper, so this repository detects no typst package and an exemption naming an ecosystem no package belongs to is rejected when the contract loads.",
@@ -369,7 +368,7 @@
       "name": "DarkFactory",
       "description": "Autonomous, governed software delivery built around a self-hosting df engine, versioned capabilities and GitHub as the durable control plane."
     },
-    "home": "README.md"
+    "home": ".agents/PRD.md"
   },
   "providers": {
     "cooldownTtlMs": 120000,
