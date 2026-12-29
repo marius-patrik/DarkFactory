@@ -58,7 +58,7 @@ describe("third-party action references", () => {
 		expect(deno.length).toBeGreaterThan(0);
 		for (const reference of deno) {
 			expect(reference.ref, `${reference.file} pins a floating tag this action does not publish`).toMatch(
-				/^v\d+\.\d+\.\d+$/u,
+				/^(?:v\d+\.\d+\.\d+|[0-9a-f]{40})$/u,
 			);
 		}
 	});

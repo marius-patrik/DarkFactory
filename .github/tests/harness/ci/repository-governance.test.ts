@@ -691,7 +691,9 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
-		const tagIndex = steps(release, "publish").findIndex((step) => step.name === "Create the tag and the release");
+		const tagIndex = steps(release, "publish").findIndex((step) =>
+			step.name?.startsWith("Create a complete DRAFT release"),
+		);
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
@@ -757,7 +759,7 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find((step) => step.name?.startsWith("Create a complete DRAFT release"));
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
