@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-	RELEASE_TARGETS,
-	releaseAssetName,
-	releaseBuildMatrix,
-	requireReleaseTarget,
-} from "../../../../packages/harness/scripts/release-targets.ts";
+import { RELEASE_TARGETS, releaseAssetName, releaseBuildMatrix, requireReleaseTarget } from "./release-targets.ts";
 
 /**
  * The release workflow is the only thing that decides what a `df` user can download, so its shape
@@ -213,11 +208,10 @@ describe("release workflow", () => {
 		expect(list?.run ?? "").toContain("! -name '*.sha256'");
 	});
 
-	test("resolves release notes and assets without recording a version file", () => {
+	test("still resolves the notes, the project assets and the version record through the pipeline", () => {
 		expect(source).toContain("--notes-out");
 		expect(source).toContain("collectAssets");
-		expect(source).not.toContain("--record-version");
-		expect(source).not.toContain("Record the released version");
+		expect(source).toContain("--record-version");
 		// All three run through the one release entry point, invoked from the tree rather than from a
 		// script directory that no longer exists.
 		expect(source).toContain("packages/harness/src/release/cli.ts");

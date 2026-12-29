@@ -1,14 +1,16 @@
-# DarkFactory — Product Requirements Document
+# DarkFactory
 
-**Status: NORMATIVE.**
+**Status: NORMATIVE PRODUCT CONTRACT — NOT A CLAIM THAT EVERY FEATURE IS SHIPPED.**
 
-DarkFactory is a self-hosting autonomous software-delivery system built around a declarable workflow graph, versioned capabilities and GitHub as its durable control plane. This document defines stable product outcomes and architectural constraints. The active Request/Planning record carries the concrete implementation checklist, approvals and validation evidence in GitHub.
+The first complete production release target is **`v1.0.0`**; earlier `v0.*` releases are not proof of complete production acceptance. The single living finish/master Request and release plan is [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070). Its linked, non-overlapping child issues own precise implementation and acceptance work. The project is production-complete only when its exact-head reviewed release, real operator surfaces and approved consumer fleet pass the release gate; earlier published version tags are not evidence of that final acceptance. Source history and closed predecessor PRs are provenance, not competing active specifications.
 
-## 1. Authority
+The product requirements document is [`.agents/PRD.md`](.agents/PRD.md). Architecture decisions live in [`.agents/ADRs.md`](.agents/ADRs.md), and agent capabilities and rules live under [`.agents/plugins/`](.agents/plugins/).
 
-1. `.agents/PRD.md` defines product requirements and architecture.
+## Layout
+
+1. `README.md` defines product requirements and architecture.
 2. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope.
-3. Accepted ADRs in `.agents/ADRs.md`, authored once at `.agents/ADRs.md` and symlinked at the root, record durable decisions and rationale.
+3. Accepted ADRs in `ADRs.md`, authored once at `.agents/ADRs.md` and symlinked at the root, record durable decisions and rationale.
 4. The combined `repo.dfconfig` document (or accepted root `config.dfconfig` or `.dfconfig` alias) and the workflow graph are executable declarations.
 5. `.agents/plugins/df-rules/skills/` define mandatory contribution/governance behavior, one skill per rule.
 6. Generated docs/web views are projections, not independent sources of truth.
@@ -136,7 +138,7 @@ The combined configuration rules are:
 - root `repo.dfconfig` is canonical, with root `config.dfconfig` and root `.dfconfig` accepted as aliases for the same logical document;
 - the JSON document owns `repo`, `docs`, and `providers` blocks, and every consumer selects its declared block;
 - `repo` owns repository identity and policy, `providers` owns runtime/provider settings, and `docs` owns documentation settings;
-- when root candidates exist they are selected, otherwise candidates under `DF_CONFIG_DIR` (default `.agents`) are selected;
+- when root candidates exist they are selected, otherwise candidates under `DF_CONFIG_DIR` (default `.darkfactory`) are selected;
 - two aliases in the selected scope, or candidates in both root and the configured folder, fail closed as ambiguous;
 - separate candidate files are never silently merged;
 
@@ -149,6 +151,17 @@ Generated documentation sites and JSON content graphs are CI outputs and must no
 ### 7.3 State
 
 DarkFactory-owned state, result, review and audit artifacts use established structured formats such as JSON or Markdown with explicit schemas where needed. The schema for each persisted artifact must be explicit and machine-verifiable.
+
+### 7.4 Native tool configuration projections
+
+When a Python or documentation tool requires a native configuration file, a repository can opt into a **single authored configuration** under `repo.dfconfig`:
+
+- `repo.environment.native_pyproject` is a JSON object of TOML tables. For example, `{ "build-system": { "requires": ["setuptools>=69"], "build-backend": "setuptools.build_meta" }, "project": { "name": "example", "dynamic": ["version"] }, "tool": { "setuptools_scm": {} } }` renders native `pyproject.toml`. TOML table nesting, primitive scalars, lists and inline objects are supported. Unknown tool metadata is preserved declaratively.
+- Exactly one of `docs.native_properdocs` or `docs.native_mkdocs` is the authored native documentation tool projection. Both accept declarative theme, plugin, hook and Markdown-extension settings. `site_name` and `site_description` derive exclusively from `docs.site.name` and `docs.site.description`; manually duplicating them is rejected. They respectively generate `properdocs.yml` or `mkdocs.yml` as strict JSON-subset YAML, with no duplicated ownership.
+- `df ci native-config` checks for exact rendered content. `df ci native-config --write` and the workflow installer/update may write **only absent files or unchanged, previously sealed outputs**. User-owned files, modified generated files and symlinks are never overwritten, including by `--force`. When projections are declared, `df ci matrix` fails on native-config drift.
+- The projection is deterministic and carries a SHA-256 of its generated body. It does not execute custom configuration code, infer undocumented tool options, provision docs hooks/themes, or replace language-specific build and strict-docs tests. Those files and dependencies must exist and remain covered by executable CI actions.
+
+Without a native projection declaration, native tool files remain entirely consumer-owned and the installer does not touch them. Converting an existing `pyproject.toml` or either documentation tool YAML file requires a reviewed semantic-equivalence check before adopting generated ownership; there is no implicit migration.
 
 ## 8. Governed Request lifecycle
 
@@ -286,7 +299,7 @@ TypeDoc may be used internally as the TypeScript/TSDoc extractor.
 
 Documentation builds are deterministic, strict and zero-warning for required API surfaces.
 
-`.agents/PRD.md` **is** the canonical product-documentation homepage: a regular file at the repository root, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`, symlinked here as `.agents/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
+`README.md` **is** the canonical product-documentation homepage: a regular file at the repository root, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`, symlinked here as `ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
 
 ## 14. DarkFactory Web
 
@@ -346,9 +359,9 @@ The CLI/TUI/web surfaces consume the same protocol/state/provider/capability mod
 
 ## 16. Installation, release and versioning
 
-First-party packages and official capabilities are published under the planned `darkfactory` GitHub organization.
+The initial production `v1.0.0` release is published from the current canonical repository, `marius-patrik/DarkFactory`. Any future organization transfer requires its own reviewed identity and installer migration contract; it is not a prerequisite for this release.
 
-Initial first-party versioning is lockstep: one DarkFactory SemVer across first-party packages/capabilities, with a separate capability ABI version.
+The production versioning contract is lockstep SemVer across shipped first-party packages and artifacts, with a separately versioned capability ABI. The migration from existing ZeroVer `v0.*` tags to the first stable `v1.0.0`, release gating and source-free candidate verification are tracked in #2708, #2709 and #2707. **No public `v1.0.0` tag, automatic push-triggered promotion or installed `1.0.0` version claim is permitted before those gates pass.**
 
 The final release contains, as required:
 
@@ -386,8 +399,8 @@ governance workflows remain independently pinned to immutable release SHAs.
 
 Install/update proposes an atomic, reviewable PR with `repo.dfconfig`,
 `.github/workflows/darkfactory-control.yml` and `.github/workflows/darkfactory.yml`,
-plus a sealed installation receipt. Its path is `.agents/installation.json`
-unless `.agents` is owned by a submodule or symlink, in which case it
+plus a sealed installation receipt. Its path is `.darkfactory/installation.json`
+unless `.darkfactory` is owned by a submodule or symlink, in which case it
 lives at `.github/darkfactory-installation.json`. The receipt fingerprints
 the config and reusable control workflow. Consumer-owned CI, settings and
 custom configuration are preserved.
@@ -418,7 +431,7 @@ DarkFactory is final only when the exact pre-merge candidate has passed the decl
 - official capabilities and representative generated adapters are proven;
 - keychain/auth security boundaries are proven;
 - real TypeScript API docs are published;
-- the rules are skills under `.agents/plugins/df-rules/skills/`, each declaring its own `name` and `description`; root `.agents/PRD.md` is the canonical product document itself, not a projection;
+- the rules are skills under `.agents/plugins/df-rules/skills/`, each declaring its own `name` and `description`; root `README.md` is the canonical product document itself, not a projection;
 - shared web UI is deployed across the fleet without consumer frontend rebuild;
 - the source-free pre-merge candidate installs/updates cleanly, and the canonical publication reproduces that behavior;
 - all eligible consumers pass governance, detection, capability, docs/web, release-candidate and drift checks before the integration merge;

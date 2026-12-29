@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, resolveRelease } from "../../../packages/harness/src/release/versioning.ts";
+import { nextVersion, resolveRelease } from "../../src/release/versioning.ts";
 
 const roots: string[] = [];
 function git(root: string, ...args: string[]): void {

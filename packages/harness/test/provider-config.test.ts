@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { type Context, fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
-import { createConfiguredOAuth } from "../../../packages/keychain/src/oauth.ts";
 import { resolveGeneratedHeaders } from "../../../packages/harness/src/harness/runtime.ts";
 import {
 	ProviderRegistry,
@@ -13,6 +12,7 @@ import {
 	type ProviderConfig,
 	parseProviderConfigFile,
 } from "../../../packages/harness/src/providers/schema.ts";
+import { createConfiguredOAuth } from "../../../packages/keychain/src/oauth.ts";
 
 function openAICompatible(id = "fixture-cloud"): ProviderConfig {
 	return {

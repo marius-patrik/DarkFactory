@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
 	isProjectsQuotaExceeded,
 	managedRepositories,
@@ -7,7 +7,7 @@ import {
 	readOwnerProjects,
 	registerProjectTitle,
 	selectedManagedProject,
-} from "../../../scripts/fleet-projects.mjs";
+} from "./fleet-projects.mjs";
 
 test("distinguishes exhausted owner GraphQL budget from normal failures", () => {
 	assert.equal(

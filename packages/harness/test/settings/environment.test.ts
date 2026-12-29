@@ -104,7 +104,7 @@ describe("detection", () => {
 		await inRepository(buildPolyglot, (root) => {
 			const environment = configure(root);
 			expect(environment.isMonorepo).toBe(true);
-			expect(distinctPathsOf(environment)).toEqual([".", "apps/cli", "apps/web", "crates/core"]);
+			expect(distinctPathsOf(environment)).toEqual([".", "crates/core", "packages/cli", "packages/web"]);
 		});
 	});
 
@@ -240,12 +240,12 @@ describe("declared configuration", () => {
 		await inRepository(
 			async (root) => {
 				await buildPolyglot(root);
-				await declare(root, { ignore: ["apps/cli"] });
+				await declare(root, { ignore: ["packages/cli"] });
 			},
 			(root) => {
 				const paths = distinctPathsOf(configure(root));
-				expect(paths).not.toContain("apps/cli");
-				expect(paths).toContain("apps/web");
+				expect(paths).not.toContain("packages/cli");
+				expect(paths).toContain("packages/web");
 			},
 		);
 	});
@@ -372,7 +372,7 @@ describe("plans", () => {
 		expect(document.docs.version).toBe(1);
 		// The root README is the product document itself, a regular file rather than a projection,
 		// so the docs block points at it rather than at a retired PRD alias.
-		expect(document.docs.home).toBe(".agents/PRD.md");
+		expect(document.docs.home).toBe("README.md");
 		expect(document.docs).not.toHaveProperty("api");
 		// The repository config no longer pins a provider chain. The chain is a ceiling the router
 		// receives as an argument, and `df ask` routes against the live catalogue, so a chain written

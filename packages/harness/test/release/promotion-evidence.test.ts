@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { RELEASE_TARGETS, releaseAssetNames } from "../../../packages/harness/scripts/release-targets.ts";
+import { RELEASE_TARGETS, releaseAssetNames } from "../../scripts/release-targets.ts";
+import { assertRemoteDraft } from "../../src/release/promotion-assets.ts";
 import {
 	assertArtifactBytes,
 	assertPromotionEvidence,
 	assertTechnicalCandidate,
 	type PromotionEvidence,
-} from "../../../packages/harness/src/release/promotion-evidence.ts";
-import { assertRemoteDraft } from "../../../packages/harness/src/release/promotion-assets.ts";
+} from "../../src/release/promotion-evidence.ts";
 
 export const sha = (c: string) => c.repeat(40);
 export const digest = (s: string | Uint8Array) => createHash("sha256").update(s).digest("hex");
