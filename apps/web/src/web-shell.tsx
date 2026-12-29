@@ -22,8 +22,8 @@ import {
 } from "./operator-auth.ts";
 import {
 	createGitHubOperatorSource,
-	type OperatorReadSource,
 	type OperatorItem,
+	type OperatorReadSource,
 	type OperatorResourceData,
 	type ResourceState,
 } from "./operator-data.ts";
@@ -170,7 +170,7 @@ const Body: FC<Omit<DarkFactoryShellProps, "hook">> = ({
 			);
 		}
 		return () => controller.abort();
-	}, [reader, page?.resource, currentPage, detailId, refresh]);
+	}, [reader, page, currentPage, detailId, refresh]); // biome-ignore lint/correctness/useExhaustiveDependencies: refresh counter deliberately reruns the GitHub request
 	useEffect(() => {
 		void refresh; // Explicit reload signal for the same detail route.
 		if (!page || detailId === undefined) return;

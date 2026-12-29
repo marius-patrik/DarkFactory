@@ -1,9 +1,9 @@
 /** Executable read-only Chromium acceptance of a locally served, immutable Web/Docs artifact. */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { join, resolve, sep } from "node:path";
 
 const root = resolve(process.argv[2] ?? "site");
 const home = process.env.DF_PLAYWRIGHT_HOME;

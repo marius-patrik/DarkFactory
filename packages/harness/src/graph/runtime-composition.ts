@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { contextFingerprint } from "./review-loop.ts";
 import { join } from "node:path";
 import type { GitHubRepository } from "../../../github/src/repository.ts";
 import type { ConflictResolver } from "../workspace/conflict-repair.ts";
@@ -8,11 +7,12 @@ import { FileProductionEffectJournal, runObservedProductionEffect } from "./dura
 import {
 	createGitHubProductionEffects,
 	createRepositoryProductionEffects,
-	productionWorkspaceOperations,
 	type GitHubMergeBoundary,
+	productionWorkspaceOperations,
 } from "./production-composition.ts";
 import { createProductionGraphHandlers, type ProductionGraphHandlerOptions } from "./production-handlers.ts";
-import type { RunState, PlanAction } from "./types.ts";
+import { contextFingerprint } from "./review-loop.ts";
+import type { PlanAction, RunState } from "./types.ts";
 
 type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
 

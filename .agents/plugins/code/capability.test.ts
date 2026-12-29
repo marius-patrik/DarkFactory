@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import capability from "../../../../../.darkfactory/plugins/code/capability.ts";
 import type {
 	CapabilityActionDefinition,
 	CapabilityActionKind,
 	CapabilityPackageContext,
-} from "../../../packages/capability/src/index.ts";
-import capability from "./capability.ts";
+} from "../../../../../packages/capability/src/index.ts";
 
 /** Minimal detected package evidence; every field the action functions read is overridable. */
 function node(overrides: Partial<CapabilityPackageContext> = {}): CapabilityPackageContext {

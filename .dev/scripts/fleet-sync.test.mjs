@@ -1,28 +1,28 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	CONTROL_CONFIG,
+	CONTROL_RECEIPT,
+	CONTROL_WORKFLOW,
+	controlFiles,
+	DEFAULT_BRIDGE,
+	renderDefaultBridge,
+	renderLegacyDefaultBridge,
+	SUBMODULE_CONTROL_RECEIPT,
+} from "../../../scripts/fleet-control.mjs";
 import {
 	api as githubApi,
 	inspectConfig,
 	inspectWorkflow,
+	isFleetExcluded,
 	mergeConfigSources,
 	planMainInstallation,
-	retireMergedProposalRef,
 	refreshPendingInstallation,
-	isFleetExcluded,
 	renderConfig,
 	renderLegacyWorkflow,
 	renderWorkflow,
-} from "./fleet-sync.mjs";
-import {
-	CONTROL_CONFIG,
-	CONTROL_RECEIPT,
-	SUBMODULE_CONTROL_RECEIPT,
-	CONTROL_WORKFLOW,
-	DEFAULT_BRIDGE,
-	controlFiles,
-	renderDefaultBridge,
-	renderLegacyDefaultBridge,
-} from "./fleet-control.mjs";
+	retireMergedProposalRef,
+} from "../../../scripts/fleet-sync.mjs";
 
 const old = {
 	tag: "v0.3.2",
@@ -335,11 +335,7 @@ test("repin the only verified installer review from latest default branch withou
 	async function api(method, path, _token, data) {
 		calls.push({ method, path, data });
 		if (method === "GET" && path.endsWith("/pulls/42/files?per_page=100"))
-			return [
-				{ filename: ".agents/installation.json" },
-				{ filename: CONTROL_CONFIG },
-				{ filename: CONTROL_WORKFLOW },
-			];
+			return [{ filename: ".agents/installation.json" }, { filename: CONTROL_CONFIG }, { filename: CONTROL_WORKFLOW }];
 		if (method === "GET" && path.endsWith("/git/ref/heads/" + branch)) return { object: { sha: oldSHA } };
 		if (method === "GET" && path.endsWith("/contents/repo.dfconfig?ref=" + encodeURIComponent(branch)))
 			return { type: "file", encoding: "base64", content: Buffer.from("old").toString("base64") };

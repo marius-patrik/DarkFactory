@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { captureCodeResult } from "../../../core/src/result-capture.ts";
 import { assertMergeAuthorization } from "./approval-evidence.ts";
+import type { ObservedEffect } from "./durable-effects.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import type { AgentNode } from "./types.ts";
-import type { ObservedEffect } from "./durable-effects.ts";
 
 /** The same exact-ID observer must be used on a fresh attempt and on recovery. */
 export interface ExternalMutation<T> {
