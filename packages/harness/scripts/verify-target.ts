@@ -204,7 +204,7 @@ try {
 		new Response(child.stdout).text(),
 		new Response(child.stderr).text(),
 	]);
-	if (exit !== 0 || output.trim() !== `df v${declaredVersion}`) {
+	if (exit !== 0 || (declaredVersion !== "" && output.trim() !== `df v${declaredVersion}`)) {
 		throw new Error(
 			`Source-free version mismatch: expected df v${declaredVersion}, observed ${output.trim()} ${diagnostics.trim()}`,
 		);

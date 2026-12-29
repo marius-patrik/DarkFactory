@@ -325,10 +325,10 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 	// again despite that tag already existing. ZeroVer must never inherit legacy tags.
 	const tags = gitTags(repoRoot);
 	const eligibleTags =
-		config.mode === "zerover"
+		config.mode === "zerover" || config.mode === "semver"
 			? tags.filter((tag) => {
 					const parsed = tag.startsWith(prefix) ? parseVersion(tag.slice(prefix.length)) : null;
-					return parsed !== null && parsed.scheme === "" && parsed.numbers[0] === 0;
+					return parsed !== null && parsed.scheme === "" && (config.mode !== "zerover" || parsed.numbers[0] === 0);
 				})
 			: tags;
 	const currentTag = latestTag(eligibleTags, prefer);
@@ -360,6 +360,15 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 		}
 	}
 
+	if (requested && !(BUMPS as readonly string[]).includes(requested)) {
+		const exact = requested.replace(/^v/, "");
+		if (
+			!parseVersion(requested) ||
+			((config.mode === "semver" || config.mode === "zerover") && !/^\d+\.\d+\.\d+$/u.test(exact))
+		) {
+			throw new VersioningError(`Release ${requested} is not an exact ${config.mode} version`);
+		}
+	}
 	if (requested && parseVersion(requested)) {
 		const upcoming = requested.replace(/^v/, "");
 		if (current !== null && !isAhead(upcoming, current)) {

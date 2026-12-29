@@ -220,7 +220,7 @@ describe("production GitHub approval event reconciliation", () => {
 
 	test("privileged approval checkout remains trusted, unbounded bodies remain file-based", () => {
 		const workflow = readFileSync(
-			new URL("../../../github/workflows/pr-approval-automerge.yml", import.meta.url),
+			new URL("../../../.github/workflows/pr-approval-automerge.yml", import.meta.url),
 			"utf8",
 		);
 		expect(workflow).toContain("Checkout trusted default branch");
