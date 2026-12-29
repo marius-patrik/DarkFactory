@@ -6,8 +6,8 @@ import {
 	persistSession,
 	projectAuthority,
 	restoreSessionWithRefresh,
-} from "../../auth/src/index.ts";
-import { type BrowserSession, parseBrowserSession } from "../../auth/src/types.ts";
+} from "../../../packages/auth/src/index.ts";
+import { type BrowserSession, parseBrowserSession } from "../../../packages/auth/src/types.ts";
 import type { OperatorReadSource } from "./operator-data.ts";
 
 export interface EffectiveAuthority {

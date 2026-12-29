@@ -5,7 +5,7 @@ import {
 	nextProjectsUrl,
 	parseProjectsPage,
 	readProjectsRest,
-} from "../../../scripts/self-projects-rest.mjs";
+} from "./self-projects-rest.mjs";
 
 test("Projects REST pages cannot silently resolve to empty on unexpected response", () => {
 	assert.deepEqual(
