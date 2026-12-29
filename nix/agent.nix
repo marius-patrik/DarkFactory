@@ -13,7 +13,7 @@ let
       if pkgs.stdenv.hostPlatform.system == "x86_64-linux"
       then "sha256-/cja4OFnb8Op/x+xgh5Hm+2NUBij4kePL/9HC6bNaEM="
       else if pkgs.stdenv.hostPlatform.system == "aarch64-linux"
-      then "sha256-aaouyVlhUyWNsuGNl6vfUfBwULriQZcQk/hRCrlH/hU="
+      then "sha256-UNLawMnnFT1ucWA+vKv+15AcCKs8NtZNaXX2ep1rH/Y="
       else throw "Unsupported DarkFactory agent platform";
 
     installPhase = ''
