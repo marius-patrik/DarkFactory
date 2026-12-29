@@ -23,7 +23,7 @@ describe("real Python version quality verification", () => {
 		expect(smoke?.env?.DF_PYTHON_RUNTIME_SMOKE).toBe("true");
 		expect(smoke?.run).toContain(filename);
 		expect(smoke?.run).toContain("bun test");
-		expect(smoke?.run).not.toContain("packages/harness/test/");
+		expect(smoke?.run).not.toContain(".github/tests/");
 	});
 
 	it("installs tooling only after source checkout and Bun setup", () => {
