@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { NodeHandlers } from "../../../../packages/harness/src/graph/index.ts";
+import type { NodeHandlers } from "../../../../packages/harness/src/graph/executor.ts";
 
 describe("dispatch", () => {
 	let tmpDir!: string;
