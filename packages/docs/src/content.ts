@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 import type { DocsConfig } from "./config.ts";
 import { loadDocsConfig } from "./config.ts";
-import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 
 /** Semantic kind assigned to a documentation page. */
 type DocsPageKind = "home" | "product" | "plan" | "rules" | "rule" | "note" | "adr" | "capability";

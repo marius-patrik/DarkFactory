@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { z } from "zod";
+import { type CodeWorkspaceOperations, captureCodeResult } from "../../../core/src/result-capture.ts";
 import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import { alignmentResultSchema, reviewResultSchema } from "../../../protocol/src/result-capture.ts";
 import type { AgentNode, AutomationNode, PlanAction, RunState } from "../../../protocol/src/workflow.ts";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
-import { z } from "zod";
-import { captureCodeResult, type CodeWorkspaceOperations } from "../../../core/src/result-capture.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import { contextFingerprint } from "./review-loop.ts";
 

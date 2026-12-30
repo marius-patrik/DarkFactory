@@ -5,8 +5,8 @@ import { GitHubRepository } from "../../../github/src/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
+import { type NodeHandlers, runGraph } from "./executor.ts";
 import { plan } from "./planner.ts";
-import { runGraph, type NodeHandlers } from "./executor.ts";
 import { loadRunState, saveRunState } from "./run-state.ts";
 import { validateGraph } from "./validator.ts";
 

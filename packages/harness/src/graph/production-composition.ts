@@ -1,12 +1,5 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type {
-	NodeContext,
-	ObservedProductionEffect,
-	ProductionGitHubEffects,
-	ProductionGraphEffects,
-	ProductionRepositoryEffects,
-} from "./index.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { GitHubRepository } from "../../../github/src/repository.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
@@ -18,6 +11,13 @@ import { pushBranch } from "../workspace/pushBranch.ts";
 import { runDetectedVerification } from "../workspace/runVerify.ts";
 import { scopeCheck } from "../workspace/scopeCheck.ts";
 import { updateBranch } from "../workspace/updateBranch.ts";
+import type {
+	NodeContext,
+	ObservedProductionEffect,
+	ProductionGitHubEffects,
+	ProductionGraphEffects,
+	ProductionRepositoryEffects,
+} from "./index.ts";
 
 const DEFAULT_IDENTITY: CommitIdentity = {
 	name: "darkfactory-pipeline[bot]",
