@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { CAPABILITY_ABI_VERSION } from "../../../../../packages/capability/src/abi.ts";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { RELEASE_TARGETS } from "./release-targets.ts";
 
 const root = resolve(import.meta.dir, "../../../../..");
@@ -49,8 +50,7 @@ async function base() {
 		throw new Error("Checkout source SHA differs from the workflow identity");
 	const sourceTree = git("rev-parse", "HEAD^{tree}");
 	const lock = await readFile(join(root, "bun.lock"));
-	const version = (await readFile(join(root, "VERSION"), "utf8")).trim();
-	if (version !== "1.0.0") throw new Error(`DF-17 candidate must remain 1.0.0, not ${version}`);
+	const version = countedVersion(root);
 	return {
 		schemaVersion: 1,
 		kind: "unpublished-technical-candidate",

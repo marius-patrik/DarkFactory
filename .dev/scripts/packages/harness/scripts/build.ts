@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { packageAssets } from "./package-assets.ts";
 import { releaseAssetName, requireReleaseTarget, resolveHostTarget } from "./release-targets.ts";
 
@@ -31,8 +32,8 @@ const asset = releaseAssetName(target.name);
 // One root, one dist: `packageAssets` below derives the same directory from the root it is given,
 // and this script used `process.cwd()` twice for two different purposes, which is how they drifted.
 const root = resolve(import.meta.dir, "../../../../..");
-const version = readFileSync(join(root, "VERSION"), "utf8").trim();
-if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid native release VERSION: ${version}`);
+const version = countedVersion(root);
+if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid counted release version: ${version}`);
 const versionDefine = `DF_BUILD_VERSION=${JSON.stringify(version)}`;
 const dist = join(root, "packages", "harness", "dist");
 // Bun appends `.exe` for a Windows target, so the requested and produced names have to be compared

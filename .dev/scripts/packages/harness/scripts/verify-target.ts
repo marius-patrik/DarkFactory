@@ -10,6 +10,7 @@
 import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { RECORD_SUFFIX, writeReleaseChecksums } from "./release-checksums.ts";
 import { releaseAssetName, requireReleaseTarget } from "./release-targets.ts";
 
@@ -42,7 +43,7 @@ async function run(command: string[], label: string, quiet = false, cwd = harnes
 }
 
 // `--help` is a multi-page usage dump, so only its exit status is interesting here.
-const declaredVersion = (await Bun.file(join(repositoryRoot, "VERSION")).text()).trim();
+const declaredVersion = countedVersion(repositoryRoot);
 await run([binary, "--version"], "release version", false);
 await run([binary, "--help"], "help", true);
 await run([binary, "__packaging-smoke"], "packaging smoke");

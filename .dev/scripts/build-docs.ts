@@ -1,6 +1,7 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { renderDocsSite } from "../../apps/web/src/docs.ts";
+import { countedVersion } from "../../packages/harness/src/release/versioning.ts";
 import {
 	assertCurrentDocumentation,
 	assertStrictDocumentation,
@@ -114,9 +115,7 @@ try {
 		// creates its own marker, which would violate the strict site manifest.
 		await rm(join(stage, "docs", ".nojekyll"), { force: true });
 		await writeFile(join(stage, "docs", "search.json"), `${JSON.stringify(docsSearchIndex(graph), null, 2)}\n`);
-		const packageJson = JSON.parse(await readFile(join(repoRoot, "package.json"), "utf8")) as { version?: unknown };
-		if (typeof packageJson.version !== "string") throw new Error("Product version missing from package.json");
-		await finalizeUnifiedSite(stage, web, graph.pages.length, packageJson.version);
+		await finalizeUnifiedSite(stage, web, graph.pages.length, countedVersion(repoRoot));
 		await verifyUnifiedSite(stage, { sourceSha: web.sourceSha, basePath });
 	}
 	await rm(outputDir, { recursive: true, force: true });

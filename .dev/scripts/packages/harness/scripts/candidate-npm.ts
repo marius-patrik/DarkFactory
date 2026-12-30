@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { collectReleaseChecksums } from "./release-checksums.ts";
 import { RELEASE_TARGETS, releaseAssetName } from "./release-targets.ts";
 
@@ -13,8 +14,7 @@ function option(name: string): string | undefined {
 const source = resolve(option("--native") ?? "candidate/native");
 const destination = resolve(option("--out") ?? "candidate/npm");
 const root = resolve(import.meta.dir, "../../../../..");
-const version = (await Bun.file(join(root, "VERSION")).text()).trim();
-if (version !== "1.0.0") throw new Error("Only the frozen v1.0.0 candidate can be packed");
+const version = countedVersion(root);
 const declared = RELEASE_TARGETS.flatMap((t) => [releaseAssetName(t.name), `${releaseAssetName(t.name)}.tar.gz`]);
 const verified = await collectReleaseChecksums(source);
 for (const name of declared)

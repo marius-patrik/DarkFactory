@@ -448,3 +448,15 @@ if (import.meta.main) {
 		process.exit(1);
 	}
 }
+
+/**
+ * The version this checkout carries: counted from release tags and the commits since the
+ * latest one. There is no VERSION file and no package.json version field to read instead.
+ *
+ * @param repoRoot Repository root.
+ * @returns Next counted version, else current released, else the declared initial.
+ */
+export function countedVersion(repoRoot: string): string {
+	const decision = resolveRelease(repoRoot);
+	return decision.next ?? decision.current ?? loadConfig(repoRoot).initial;
+}

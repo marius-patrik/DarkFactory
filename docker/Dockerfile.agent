@@ -50,7 +50,7 @@ RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s -- "bun-v
 # `capabilities/` moved to `.agents/plugins/` in #1297 and `packages/harness/package.json`
 # was deleted with the per-package manifests, so there is no directory and no sub-manifest left to
 # copy or install into. `bun.lock` is copied because the root workspace is the install target now.
-COPY package.json bun.lock VERSION repo.dfconfig /opt/darkfactory/
+COPY package.json bun.lock repo.dfconfig /opt/darkfactory/
 COPY packages/ /opt/darkfactory/packages/
 COPY apps/ /opt/darkfactory/apps/
 COPY .agents/ /opt/darkfactory/.agents/
