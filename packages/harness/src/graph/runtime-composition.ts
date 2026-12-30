@@ -19,7 +19,6 @@ import type { Candidate } from "../failover.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
-import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
 import { runGraph } from "./executor.ts";
 import { createProductionGraphEffects } from "./production-composition.ts";
 import { createProductionActionHandler, createProductionHandlers } from "./production-handlers.ts";
@@ -295,7 +294,7 @@ export function createCanonicalProductionRuntimeFactory(options: CanonicalProduc
 		const effects = createProductionGraphEffects({
 			repoDir: options.repoDir,
 			repository: options.repository,
-			journal: new CanonicalFileProductionEffectJournal(join(input.runDir, "effects")),
+			journal: new FileProductionEffectJournal(join(input.runDir, "effects")),
 			loadPlanningContext: async () => {
 				const issueNumber = Number(input.subject);
 				if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
