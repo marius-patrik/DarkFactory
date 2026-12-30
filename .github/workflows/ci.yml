@@ -243,5 +243,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - name: Build and exercise the production agent image
-        run: bash .github/scripts/verify-nix-agent.sh
+        run: bash .dev/scripts/.github/scripts/verify-nix-agent.sh
 

@@ -25,7 +25,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Verify frontend source integrity and tests
         run: |
-          bun test ./apps/web/test/*.test.ts ./apps/web/test/*.test.tsx
+          bun test ./.dev/tests/apps/web/test/*.test.ts ./.dev/tests/apps/web/test/*.test.tsx
           bun run typecheck
           bun run format:check
           bun run lint
@@ -33,7 +33,7 @@ jobs:
         env:
           DF_WEB_BASE_PATH: ${{ vars.DF_PAGES_BASE_PATH || '/DarkFactory/' }}
           DF_WEB_REPOSITORY: ${{ github.repository }}
-        run: bun apps/web/scripts/build.ts apps/web/dist
+        run: bun .dev/scripts/apps/web/scripts/build.ts apps/web/dist
       - name: Verify manifest against checked out source
         shell: bash
         run: |

@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
 import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
+import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
 import { amendmentProposalFingerprint, mergeProposalFingerprint } from "./approval-evidence.ts";
 import {
 	type FileProductionEffectJournal,
