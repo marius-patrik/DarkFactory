@@ -1,8 +1,8 @@
 import { BoardGraphqlClient } from "../../../harness/src/board/graphql.ts";
 import { BoardRun } from "../../../harness/src/board/run.ts";
 import { loadRepositoryManifest, type RepositoryManifest } from "../../../harness/src/install/manifest.ts";
-import { GitHubClient } from "../github/client.ts";
-import { GitHubRepository } from "../github/repository.ts";
+import { GitHubClient } from "../../../github/src/client.ts";
+import { GitHubRepository } from "../../../github/src/repository.ts";
 import { type ApplyProtectionResult, applyBranchProtection } from "./protection.ts";
 
 /**

@@ -1,4 +1,4 @@
-import type { GitHubClient } from "../github/client.ts";
+import type { GitHubClient } from "../../../github/src/client.ts";
 import type { GitHubRepository } from "../github/repository";
 
 /**
