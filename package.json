@@ -1,10 +1,10 @@
 {
   "name": "@darkfactory/darkfactory",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test --timeout=30000",
+    "test": "bun .dev/scripts/run-tests.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "bun packages/harness/scripts/build.ts",
     "install:df": "bun packages/harness/scripts/install.ts",

@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+// Aliased deliberately: this module exports a `resolve` of its own, which would otherwise shadow
+// the path helper for the whole file and make every internal `resolve(root, "VERSION")` recursive.
+import { resolve as resolvePath } from "node:path";
 import { configBlock, parseConfigDocument, resolveConfigDocumentPath } from "../../../protocol/src/config-document.ts";
 import { runGit } from "../workspace/git.ts";
 
@@ -266,6 +269,22 @@ export function nextVersion(mode: VersioningMode, current: string | null, bump: 
 	return `${major}.${minor}.${patch + 1}`;
 }
 
+/**
+ * Reads the version the `VERSION` file declares.
+ *
+ * This is one of the stable-release authorities: the first stable release is
+ * only reachable when it declares the exact target.
+ *
+ * @param repoRoot Repository root.
+ * @returns The declared version, or `null` when the file is absent or empty.
+ */
+export function readManualVersion(repoRoot: string): string | null {
+	const path = resolvePath(repoRoot, "VERSION");
+	if (!existsSync(path)) return null;
+	const content = readFileSync(path, "utf8").trim();
+	return content.length > 0 ? content : null;
+}
+
 /** Lists the repository's tags, or an empty list when git cannot answer. */
 function gitTags(repoRoot: string): string[] {
 	try {
@@ -318,17 +337,19 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 	const config = loadConfig(repoRoot);
 	const prefix = config.tagPrefix;
 
-	const declared = config.next;
+	const declared = config.next ?? readManualVersion(repoRoot);
 	const prefer = declared === null ? null : (parseVersion(declared)?.scheme ?? null);
-	// ZeroVer is a distinct release line. Historical 3a.* tags carry a different numbering
-	// scheme, and treating one as the latest ZeroVer release caused v0.4.0 to be chosen
-	// again despite that tag already existing. ZeroVer must never inherit legacy tags.
+	// Numeric SemVer and ZeroVer are distinct from historical scheme-suffixed releases.
+	// Only tags with this repository's prefix and three numeric components belong
+	// to those lines. Otherwise an older 3a.* release could hide the current 0.* tag.
 	const tags = gitTags(repoRoot);
 	const eligibleTags =
-		config.mode === "zerover"
+		config.mode === "zerover" || config.mode === "semver"
 			? tags.filter((tag) => {
-					const parsed = tag.startsWith(prefix) ? parseVersion(tag.slice(prefix.length)) : null;
-					return parsed !== null && parsed.scheme === "" && parsed.numbers[0] === 0;
+					if (!tag.startsWith(prefix)) return false;
+					const version = tag.slice(prefix.length);
+					if (!/^\d+\.\d+\.\d+$/u.test(version)) return false;
+					return config.mode === "semver" || version.startsWith("0.");
 				})
 			: tags;
 	const currentTag = latestTag(eligibleTags, prefer);
@@ -353,8 +374,33 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 		};
 	}
 
+	if (config.mode === "semver" && config.initial === "1.0.0") {
+		const stablePublished = eligibleTags.some((tag) => /^v[1-9]\d*\.\d+\.\d+$/u.test(tag));
+		if (
+			!stablePublished &&
+			requested !== null &&
+			requested !== undefined &&
+			requested !== "1.0.0" &&
+			declared === "1.0.0"
+		) {
+			throw new VersioningError("The first stable release requires an explicit 1.0.0 intent");
+		}
+		if (requested && !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.test(requested)) {
+			throw new VersioningError("Stable SemVer intent must be exact three-component numeric SemVer");
+		}
+	}
+
 	if (requested && parseVersion(requested)) {
 		const upcoming = requested.replace(/^v/, "");
+		if (config.mode === "semver" && !/^\d+\.\d+\.\d+$/u.test(upcoming)) {
+			throw new VersioningError("SemVer releases require three numeric components");
+		}
+		if (config.mode === "zerover" && !upcoming.startsWith("0.")) {
+			throw new VersioningError("ZeroVer cannot publish a stable major version");
+		}
+		if (!isAhead(upcoming, current)) {
+			throw new VersioningError(`Requested version ${upcoming} is not newer than ${current ?? "the initial release"}`);
+		}
 		return {
 			mode: config.mode,
 			current,
@@ -365,6 +411,9 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 		};
 	}
 
+	if (requested && !(BUMPS as readonly string[]).includes(requested)) {
+		throw new VersioningError(`Unknown release request: ${requested}`);
+	}
 	const bump: Bump = requested ? (requested as Bump) : classifyCommits(commitsSince(repoRoot, currentTag));
 	const upcoming = current === null && bump !== null ? config.initial : nextVersion(config.mode, current, bump);
 	return {

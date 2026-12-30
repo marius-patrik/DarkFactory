@@ -1,8 +1,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
+  # Release publication is an explicitly authorized operation, never a default-branch push side effect.
   workflow_call:
     inputs:
       bump:
@@ -22,8 +21,16 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Explicit bump: patch, minor, major, proud (pridever only), or an exact version"
-        required: false
+        description: "Exact authorized version; the first stable release is 1.0.0"
+        required: true
+        type: string
+      candidate_run_id:
+        description: "Successful DF-17 Stage A technical candidate producing run"
+        required: true
+        type: string
+      evidence_sha256:
+        description: "Independent SHA-256 of immutable technical-candidate.json"
+        required: true
         type: string
 
 # The version comes from `packages/harness/src/release/versioning.ts` and the `df` build matrix comes from
@@ -33,8 +40,13 @@ on:
 # Every action is pinned to a full commit id. A floating `@v4` is a tag whoever controls the action
 # can repoint at new code, which in a job holding `contents: write` is a supply-chain hole rather
 # than a convenience. The version each pin names is in the trailing comment.
+# Parsing release metadata and compiling user packages must never carry a write token.
+# Only the final explicitly authorized publish job receives repository mutation rights.
 permissions:
-  contents: write
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: release
@@ -57,6 +69,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Require trusted producer source before executing release code
+        env:
+          DF_REPOSITORY: ${{ github.repository }}
+          DF_REF: ${{ github.ref }}
+          DF_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DF_COMMIT: ${{ github.sha }}
+          DF_EVENT: ${{ github.event_name }}
+          DF_REQUESTED_VERSION: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ "$DF_REPOSITORY" = "marius-patrik/DarkFactory" ]; then
+            if [ "$DF_EVENT" != "workflow_dispatch" ] || [ "$DF_REF" != "refs/heads/$DF_DEFAULT_BRANCH" ]; then
+              echo "::error::DarkFactory release evaluation requires explicit dispatch from the protected default branch." >&2
+              exit 1
+            fi
+            if [ "$(git rev-parse HEAD)" != "$DF_COMMIT" ] || [ -z "$DF_REQUESTED_VERSION" ]; then
+              echo "::error::Missing exact source identity or explicit release version." >&2
+              exit 1
+            fi
+          fi
+
       - name: Check out the pinned pipeline
         if: inputs.pipeline-ref != ''
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -67,6 +100,45 @@ jobs:
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Retrieve immutable DF-17 promotion evidence (read-only)
+        if: github.repository == 'marius-patrik/DarkFactory'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DF_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+          DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$DF_CANDIDATE_RUN" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Candidate run ID required"; exit 1; }
+          [[ "$DF_EVIDENCE_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Evidence SHA-256 required"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/df-promotion"
+          gh run download "$DF_CANDIDATE_RUN" -R "$GITHUB_REPOSITORY" \
+            -n technical-candidate -D "$RUNNER_TEMP/df-promotion"
+          test -s "$RUNNER_TEMP/df-promotion/technical-candidate.json"
+          echo "$DF_EVIDENCE_SHA256  $RUNNER_TEMP/df-promotion/technical-candidate.json" | sha256sum -c -
+
+      - name: Verify Stage A against live GitHub source, PR and checks
+        if: github.repository == 'marius-patrik/DarkFactory'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.bump }}
+          EXPECTED_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+          DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
+        run: |
+          set -euo pipefail
+          bun packages/harness/src/release/promotion-preflight.ts \
+            --phase=resolve \
+            --technical="$RUNNER_TEMP/df-promotion/technical-candidate.json" \
+            --digest="$DF_EVIDENCE_SHA256"
+
+      - name: Retain immutable technical candidate for guarded publication
+        if: github.repository == 'marius-patrik/DarkFactory'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verified-technical-candidate
+          path: ${{ runner.temp }}/df-promotion/technical-candidate.json
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Resolve the next release version
         id: version
@@ -113,6 +185,15 @@ jobs:
             --repo-root . \
             --notes-out "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/release.json"
           cat "$RUNNER_TEMP/release.json"
+
+      - name: Assert one exact resolution for manifest, notes, build and publication
+        if: github.repository == 'marius-patrik/DarkFactory' && steps.version.outputs.warranted == 'true'
+        env:
+          DF_REQUESTED_VERSION: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          jq -e --arg v "$DF_REQUESTED_VERSION"             '.next == $v and .tag == ("v" + $v) and .mode == "semver"'             "$RUNNER_TEMP/version.json"
+          jq -e --arg v "$DF_REQUESTED_VERSION"             '.version == $v and .tag == ("v" + $v) and .mode == "semver"'             "$RUNNER_TEMP/release.json"
 
       - name: Verify package metadata agrees with the release
         if: steps.version.outputs.warranted == 'true'
@@ -194,7 +275,7 @@ jobs:
           bun --version
 
       - name: Build release assets
-        if: steps.version.outputs.warranted == 'true'
+        if: steps.version.outputs.warranted == 'true' && github.repository != 'marius-patrik/DarkFactory'
         run: |
           # `@sh` is the quoting the generated script depends on: a cwd with a space in it would
           # otherwise split the line into two commands. Both `steps` and each step's `cwd` are
@@ -225,7 +306,7 @@ jobs:
           fi
 
       - name: Collect release assets
-        if: steps.version.outputs.warranted == 'true'
+        if: steps.version.outputs.warranted == 'true' && github.repository != 'marius-patrik/DarkFactory'
         id: assets
         # `collectAssets` is the port of `release.collect_assets`; it resolves the artifact globs the
         # build steps declare. The list is written twice because the publish job needs it as a file
@@ -243,7 +324,7 @@ jobs:
           ' >> "$GITHUB_OUTPUT"
 
       - name: Stage the collected release assets
-        if: steps.version.outputs.warranted == 'true' && steps.assets.outputs.has == 'true'
+        if: steps.version.outputs.warranted == 'true' && steps.assets.outputs.has == 'true' && github.repository != 'marius-patrik/DarkFactory'
         run: |
           mkdir -p "$RUNNER_TEMP/release-assets"
           while IFS= read -r asset; do
@@ -254,7 +335,7 @@ jobs:
           find "$RUNNER_TEMP/release-assets" -type f
 
       - name: Upload the collected release assets
-        if: steps.version.outputs.warranted == 'true' && steps.assets.outputs.has == 'true'
+        if: steps.version.outputs.warranted == 'true' && steps.assets.outputs.has == 'true' && github.repository != 'marius-patrik/DarkFactory'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-assets
@@ -281,7 +362,7 @@ jobs:
   build:
     name: build ${{ matrix.target }}
     needs: resolve
-    if: needs.resolve.outputs.warranted == 'true'
+    if: needs.resolve.outputs.warranted == 'true' && github.repository != 'marius-patrik/DarkFactory'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
@@ -319,29 +400,26 @@ jobs:
   publish:
     name: publish
     needs: [resolve, build]
-    if: needs.resolve.outputs.warranted == 'true'
+    if: always() && needs.resolve.result == 'success' && needs.resolve.outputs.warranted == 'true' && (github.repository == 'marius-patrik/DarkFactory' || needs.build.result == 'success')
     runs-on: ubuntu-latest
+    # No environment configuration is assumed: preflight reads back protection
+    # settings, and the producer requires an external reviewer for this exact run.
+    environment: ${{ github.repository == 'marius-patrik/DarkFactory' && 'production-release' || 'consumer-release' }}
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      pull-requests: read
     env:
       # The secrets context cannot be read from a step-level `if`, so the test is hoisted to the job.
       HAS_APP_KEY: ${{ secrets.DARKFACTORY_APP_PRIVATE_KEY != '' }}
     steps:
-      - name: Mint an installation token for the App
-        # Prefer the App installation credential for publishing tags and releases.
-        # The repository GITHUB_TOKEN remains a fallback if the App key is unavailable.
-        id: app-token
-        if: env.HAS_APP_KEY == 'true'
-        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
-        continue-on-error: true
-        with:
-          app-id: ${{ vars.DARKFACTORY_APP_ID || '4861004' }}
-          private-key: ${{ secrets.DARKFACTORY_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
       - name: Checkout repository
         # Tags decide whether this release already exists, so the history has to be here.
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check out the pinned pipeline
         if: inputs.pipeline-ref != ''
@@ -354,6 +432,79 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
+      - name: Download immutable technical candidate
+        if: github.repository == 'marius-patrik/DarkFactory'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: verified-technical-candidate
+          path: approved
+
+      - name: Seal Stage B from protected environment and reverify authoritative GitHub evidence
+        if: github.repository == 'marius-patrik/DarkFactory'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.bump }}
+          EXPECTED_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+          DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
+        run: |
+          set -euo pipefail
+          bun packages/harness/src/release/promotion-preflight.ts \
+            --phase=seal --technical=approved/technical-candidate.json \
+            --digest="$DF_EVIDENCE_SHA256" --out=approved/promotion-evidence.json
+          bun packages/harness/src/release/promotion-preflight.ts \
+            --phase=publish --technical=approved/technical-candidate.json \
+            --digest="$DF_EVIDENCE_SHA256" --sealed=approved/promotion-evidence.json
+
+      - name: Archive the verified postmerge Stage B authorization attestation
+        if: github.repository == 'marius-patrik/DarkFactory'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-promotion-evidence
+          path: approved/promotion-evidence.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Mint an installation token for the App
+        # Prefer the App installation credential for publishing tags and releases.
+        # The repository GITHUB_TOKEN remains a fallback if the App key is unavailable.
+        id: app-token
+        if: env.HAS_APP_KEY == 'true'
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.11.0
+        continue-on-error: true
+        with:
+          app-id: ${{ vars.DARKFACTORY_APP_ID || '4861004' }}
+          private-key: ${{ secrets.DARKFACTORY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: Require explicit producer release promotion
+        env:
+          DF_REPOSITORY: ${{ github.repository }}
+          DF_EVENT: ${{ github.event_name }}
+          DF_REF: ${{ github.ref }}
+          DF_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DF_COMMIT: ${{ github.sha }}
+          DF_REQUESTED_VERSION: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ "$DF_REPOSITORY" = "marius-patrik/DarkFactory" ]; then
+            if [ "$DF_REF" != "refs/heads/$DF_DEFAULT_BRANCH" ] || [ "$(git rev-parse HEAD)" != "$DF_COMMIT" ]; then
+              echo "::error::Producer release must build the exact protected default-branch commit." >&2
+              exit 1
+            fi
+            if [ "$DF_EVENT" != "workflow_dispatch" ]; then
+              echo "::error::DarkFactory releases require explicit operator dispatch." >&2
+              exit 1
+            fi
+            if [ -z "$DF_REQUESTED_VERSION" ]; then
+              echo "::error::An explicit release version is required." >&2
+              exit 1
+            fi
+            if [ -z "$(git tag --list 'v1.*')" ] && [ "$DF_REQUESTED_VERSION" != "1.0.0" ]; then
+              echo "::error::The first stable DarkFactory release must be exactly v1.0.0." >&2
+              exit 1
+            fi
+          fi
+
       - name: Download the release notes
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -361,6 +512,7 @@ jobs:
           path: notes
 
       - name: Download every built df artifact
+        if: github.repository != 'marius-patrik/DarkFactory'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: df-*
@@ -368,7 +520,7 @@ jobs:
           merge-multiple: true
 
       - name: Download the collected release assets
-        if: needs.resolve.outputs.has-assets == 'true'
+        if: github.repository != 'marius-patrik/DarkFactory' && needs.resolve.outputs.has-assets == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-assets
@@ -378,7 +530,31 @@ jobs:
       # it. This is the only place the published bytes and the built bytes are compared, so a
       # corrupted upload fails the release instead of being checksummed as if it were correct.
       - name: Re-verify every df artifact and write the release checksums
+        if: github.repository != 'marius-patrik/DarkFactory'
         run: bun packages/harness/scripts/release-checksums.ts dist
+
+      - name: Download exact native bytes from the original premerge candidate run
+        if: github.repository == 'marius-patrik/DarkFactory'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DF_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          mapfile -t BUNDLES < <(jq -r '[.artifacts[].bundle] | unique | .[]' approved/technical-candidate.json)
+          for bundle in "${BUNDLES[@]}"; do
+            [[ "$bundle" =~ ^candidate-[a-z0-9-]+$ ]] || exit 1
+            gh run download "$DF_CANDIDATE_RUN" -R "$GITHUB_REPOSITORY" -n "$bundle" -D dist
+          done
+          test "${#BUNDLES[@]}" -ge 5
+
+      - name: Re-hash the complete candidate-bound inventory before any publication
+        if: github.repository == 'marius-patrik/DarkFactory'
+        env:
+          DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
+        run: |
+          bun packages/harness/src/release/promotion-assets.ts \
+            approved/technical-candidate.json "$DF_EVIDENCE_SHA256" dist
 
       - name: List the assets to attach
         id: assets
@@ -387,7 +563,7 @@ jobs:
           # assets. `checksums.txt` supersedes them, so attaching them would publish two answers
           # to the same question.
           mapfile -t ASSETS < <(find dist -type f ! -name '*.sha256' | sort)
-          if [ "${{ needs.resolve.outputs.has-assets }}" = "true" ]; then
+          if [ "$GITHUB_REPOSITORY" != "marius-patrik/DarkFactory" ] && [ "${{ needs.resolve.outputs.has-assets }}" = "true" ]; then
             mapfile -t PROJECT < <(find release-assets -type f | sort)
             ASSETS+=("${PROJECT[@]}")
           fi
@@ -398,32 +574,81 @@ jobs:
           printf '%s\n' "${ASSETS[@]}" | tee "$RUNNER_TEMP/asset-list.txt"
           echo "Assets: ${#ASSETS[@]}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Create the tag and the release
+      - name: Create a complete DRAFT release, verify remote asset digests, then explicitly promote
         env:
           # Prefer an App installation credential for publishing the release.
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve.outputs.tag }}
+          DF_COMMIT: ${{ github.sha }}
+          DF_EVIDENCE_SHA256: ${{ inputs.evidence_sha256 }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.bump }}
+          EXPECTED_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
         run: |
-          # A colliding immutable release tag is a *hard* failure. Previously the job
-          # exited green here after five successful native builds but published no assets.
-          # Never move an existing tag and never claim success for a skipped release.
+          set -euo pipefail
+          git fetch --tags --force
           if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "::error title=Existing release tag::$TAG already exists. Fix the version resolver instead of reusing or rewriting a tag." >&2
+            echo "::error title=Existing release tag::$TAG already exists. Fix the version resolver; immutable tags cannot be reused." >&2
             exit 1
           fi
-          git tag "$TAG"
-          git push origin "$TAG"
-
-          # Every asset is attached by one `gh release create`, so a reader never sees a release
-          # that is missing a platform the matrix claims to publish.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Existing release or interrupted draft; manual reconciliation required." >&2
+            exit 1
+          fi
+          # The draft is not public. If upload fails, leave the failed draft for
+          # investigation; never claim public success or overwrite its assets.
           mapfile -t ASSETS < "$RUNNER_TEMP/asset-list.txt"
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --notes-file notes/notes.md \
-            "${ASSETS[@]}"
-
+          if ! gh release create "$TAG" --draft --target "$DF_COMMIT" \
+            --title "$TAG" --notes-file notes/notes.md "${ASSETS[@]}"; then
+            # The create request may have succeeded remotely despite a failed client response.
+            # Read back both effects, never retry an ambiguous or partially created release.
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/uncertain-draft.json" 2>/dev/null; then
+              echo "::error::Draft exists after uncertain create; manual reconciliation required." >&2
+            else
+              echo "::error::Release state cannot be established after create failure." >&2
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > "$RUNNER_TEMP/uncertain-tag.json" 2>/dev/null; then
+              echo "::error::Tag exists after uncertain create; manual reconciliation required." >&2
+            fi
+            exit 1
+          fi
+          if [ "$GITHUB_REPOSITORY" = "marius-patrik/DarkFactory" ]; then
+            # GitHub hashes the uploaded bytes independently. Require exact name
+            # inventory, digest inventory, draft state and bound target commit.
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/draft.json"
+            DRAFT_ID=$(jq -r '.id' "$RUNNER_TEMP/draft.json")
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets?per_page=100" --jq '.[]' | jq -s '.' > "$RUNNER_TEMP/draft-assets.json"
+            bun packages/harness/src/release/promotion-assets.ts \
+              approved/technical-candidate.json "$DF_EVIDENCE_SHA256" \
+              --remote="$RUNNER_TEMP/draft.json" \
+              --assets="$RUNNER_TEMP/draft-assets.json" \
+              --sealed=approved/promotion-evidence.json
+            bun packages/harness/src/release/promotion-preflight.ts \
+              --phase=finalize --technical=approved/technical-candidate.json \
+              --digest="$DF_EVIDENCE_SHA256" --sealed=approved/promotion-evidence.json
+          fi
+          if ! gh release edit "$TAG" --draft=false; then
+            # Never label an ambiguous publication as a successful release.
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/uncertain-promotion.json" 2>/dev/null; then
+              echo "::error::Publication response uncertain; remote state read back for investigation." >&2
+            else
+              echo "::error::Publication state not observable after failed promotion." >&2
+            fi
+            exit 1
+          fi
+          if [ "$GITHUB_REPOSITORY" = "marius-patrik/DarkFactory" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/published.json"
+            jq -e --arg sha "$DF_COMMIT" --arg tag "$TAG" '.draft == false and .tag_name == $tag and .target_commitish == $sha' "$RUNNER_TEMP/published.json"
+            PUBLISHED_ID=$(jq -r '.id' "$RUNNER_TEMP/published.json")
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$PUBLISHED_ID/assets?per_page=100" --jq '.[]' | jq -s '.' > "$RUNNER_TEMP/published-assets.json"
+            bun packages/harness/src/release/promotion-assets.ts \
+              approved/technical-candidate.json "$DF_EVIDENCE_SHA256" \
+              --remote="$RUNNER_TEMP/published.json" \
+              --assets="$RUNNER_TEMP/published-assets.json" \
+              --sealed=approved/promotion-evidence.json --published
+          fi
           {
             echo "## Released \`$TAG\`"
-            echo
-            sed 's/^/- /' "$RUNNER_TEMP/asset-list.txt"
+            printf '%s\n' "${ASSETS[@]}"
           } >> "$GITHUB_STEP_SUMMARY"
+
