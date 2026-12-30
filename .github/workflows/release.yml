@@ -26,7 +26,7 @@ on:
         type: string
 
 # The version comes from `packages/harness/src/release/versioning.ts` and the `df` build matrix comes from
-# `packages/harness/scripts/release-targets.ts`. Adding a published platform is therefore a change to
+# `.dev/scripts/packages/harness/scripts/release-targets.ts`. Adding a published platform is therefore a change to
 # table, not to this file, and there is one place where the two agree on what is being released.
 #
 # Every action is pinned to a full commit id. A floating `@v4` is a tag whoever controls the action
@@ -105,7 +105,7 @@ jobs:
       - name: Derive the df build matrix
         id: targets
         run: |
-          bun packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/matrix.json"
+          bun .dev/scripts/packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/matrix.json"
           cat "$RUNNER_TEMP/matrix.json"
           echo "matrix=$(jq -c . "$RUNNER_TEMP/matrix.json")" >> "$GITHUB_OUTPUT"
 
@@ -299,7 +299,7 @@ jobs:
   # because the build is verified by running the artifact. A cross-compiled binary cannot be run by
   # the runner that produced it, so a target without a native runner would ship bytes nothing ever
   # executed. The matrix is not written here: it is derived from
-  # packages/harness/scripts/release-targets.ts.
+  # .dev/scripts/packages/harness/scripts/release-targets.ts.
   build:
     name: build ${{ matrix.target }}
     needs: resolve

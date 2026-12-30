@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { lstat, readFile, writeFile, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import { runGit } from "./git.ts";
 import { type CommitIdentity, commitChunk } from "./commitChunk.ts";
 import { createWorktree } from "./createWorktree.ts";
+import { runGit } from "./git.ts";
 import { hasConflicts, pushWithLease, resolveDefaultBranch } from "./gitWorkspace.ts";
 import type { DetectedVerificationResult } from "./runVerify.ts";
-import { updateBranch } from "./updateBranch.ts";
 import { runDetectedVerification } from "./runVerify.ts";
+import { updateBranch } from "./updateBranch.ts";
 
 /** Each resolution is an explicitly observed conflicted path, never an arbitrary model-selected file. */
 export type ConflictResolver = (input: { file: string; content: string; baseBranch: string }) => Promise<string>;
