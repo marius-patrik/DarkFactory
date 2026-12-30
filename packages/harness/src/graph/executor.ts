@@ -468,7 +468,10 @@ async function runGraphUnlocked(
 			await options.reconcileAction(state.pending_action, state, async () => {
 				await options.verifyLeaseOwnership?.();
 			});
-		else if (options.onAction) await options.onAction(state.pending_action, state);
+		else if (options.onAction)
+			await options.onAction(state.pending_action, state, async () => {
+				await options.verifyLeaseOwnership?.();
+			});
 		else throw new Error("Interrupted external graph action requires explicit reconciliation");
 		delete state.pending_action;
 		delete state.recovery_event;

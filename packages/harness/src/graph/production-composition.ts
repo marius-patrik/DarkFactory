@@ -381,15 +381,15 @@ export function createGitHubProductionEffects(
 			return {
 				observe: async () => observe(),
 				execute: async () => {
-					if (!input.approvedBy || !input.baseBranch) {
-					throw new Error("Merge lacks independent reviewer or trusted target branch");
-				}
-				if ((await getPR(input.number, input.expectedHeadSha, input.baseBranch)).headSha !== input.expectedHeadSha)
+						if (!input.approvedBy || !input.baseBranch) {
+						throw new Error("Merge lacks independent reviewer or trusted target branch");
+					}
+					if ((await getPR(input.number, input.expectedHeadSha, input.baseBranch)).headSha !== input.expectedHeadSha)
 						throw new Error("PR head changed before conditional merge");
 					const merged = await options.mergeBoundary.mergeIfHead(input.number, input.expectedHeadSha, {
-					approvedBy: input.approvedBy,
-					baseBranch: input.baseBranch,
-				});
+						approvedBy: input.approvedBy,
+						baseBranch: input.baseBranch,
+					});
 					if (!merged.merged || !merged.mergeSha) throw new Error("Conditional GitHub merge not confirmed");
 					const confirmed = await observe();
 					if (!confirmed || confirmed.value.mergeSha !== merged.mergeSha)
