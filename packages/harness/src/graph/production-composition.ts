@@ -8,7 +8,7 @@ import type {
 	ProductionRepositoryEffects,
 } from "./index.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
-import type { GitHubRepository } from "../../../github/src/repository.ts";
+import type { GitHubRepository } from "../github/repository.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
 import { type CommitIdentity, commitChunk } from "../workspace/commitChunk.ts";
 import { createWorktree } from "../workspace/createWorktree.ts";
