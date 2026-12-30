@@ -20,18 +20,18 @@ import {
 	ProductionQuotaExhaustedError,
 	runObservedProductionEffect,
 	type ProductionEffectJournal,
-	type ProductionEffectRecord,
 	type ProductionGraphEffects,
 } from "../../../../packages/harness/src/graph/production-handlers.ts";
+import type { EffectRecord } from "../../../../packages/harness/src/graph/durable-effects.ts";
 import { runGraph, type NodeContext, type NodeHandlers } from "../../../../packages/harness/src/graph/executor.ts";
 
 class MemoryJournal implements ProductionEffectJournal {
-	readonly records = new Map<string, ProductionEffectRecord<unknown>>();
-	async read<T>(id: string): Promise<ProductionEffectRecord<T> | undefined> {
-		return this.records.get(id) as ProductionEffectRecord<T> | undefined;
+	readonly records = new Map<string, EffectRecord<unknown>>();
+	async read<T>(id: string): Promise<EffectRecord<T> | undefined> {
+		return this.records.get(id) as EffectRecord<T> | undefined;
 	}
-	async write<T>(record: ProductionEffectRecord<T>): Promise<void> {
-		this.records.set(record.id, record as ProductionEffectRecord<unknown>);
+	async write<T>(record: EffectRecord<T>): Promise<void> {
+		this.records.set(record.id, record as EffectRecord<unknown>);
 	}
 }
 

@@ -5,8 +5,8 @@
  */
 
 import { GovernedPullRequests } from "../../../github/src/governance.ts";
-import { GitHubClient } from "../github/client.ts";
-import { GitHubRepository } from "../github/repository.ts";
+import { GitHubClient } from "../../../github/src/client.ts";
+import { GitHubRepository } from "../../../github/src/repository.ts";
 import { isAllowedApprover } from "./commands.ts";
 import {
 	detectApproval,

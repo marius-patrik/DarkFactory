@@ -6,7 +6,6 @@ import type { ConflictResolver } from "../workspace/conflict-repair.ts";
 import type { RunGraphOptions } from "./executor.ts";
 import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
 import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
-import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
 import {
 	createGitHubProductionEffects,
 	createRepositoryProductionEffects,
@@ -41,6 +40,14 @@ export interface ProductionRuntimeFactoryOptions {
 	resolveConflict?: ConflictResolver;
 	/** DF-10 must provide a GitHub-backed, renewable and fenced lease for multi-runner execution. */
 	distributedLease?: RunGraphOptions["distributedLease"];
+	/**
+	 * Serialized external-effect fence for multi-runner operation. Lease
+	 * ownership alone cannot fence a GitHub mutation already in flight, so
+	 * distributed operation requires this fence and a shared effect journal.
+	 */
+	externalEffectFence?: { assertOwned(): Promise<void> };
+	/** Effect journal shared by every runner; required with distributedLease. */
+	sharedEffectJournal?: FileProductionEffectJournal;
 	/** Explicitly permit one-host-only operation while GitHub transport is not connected. */
 	localOnly?: boolean;
 }
@@ -74,13 +81,18 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 		...(options.resolveConflict ? { resolveConflict: options.resolveConflict } : {}),
 	});
 	return async ({ subject, runDir, graph }: DispatchRuntimeInput): Promise<DispatchRuntime> => {
+		if (options.distributedLease && (!options.externalEffectFence || !options.sharedEffectJournal))
+			throw new Error(
+				"PostgreSQL lease ownership alone cannot fence in-flight GitHub mutations; " +
+					"distributed operation requires an external effect fence and a shared effect journal",
+			);
 		if (!options.distributedLease && !options.localOnly)
 			throw new Error("Production Request execution requires a fenced distributed lease or explicit localOnly mode");
 		const github = createGitHubProductionEffects(options.repository, {
 			requiredChecks: graph.checks.filter((check) => check.required).map((check) => check.name),
 			mergeBoundary: options.mergeBoundary,
 		});
-		const effects = new CanonicalFileProductionEffectJournal(join(runDir, "effects"));
+		const effects = options.sharedEffectJournal ?? new FileProductionEffectJournal(join(runDir, "effects"));
 		const handlers = createProductionGraphHandlers({
 			model: options.model,
 			repository,
@@ -100,6 +112,7 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 				issueNumber,
 				body: actionMessage(action),
 			});
+			await options.externalEffectFence?.assertOwned();
 			await runObservedProductionEffect(effects, id, "github.comment", {
 				observe: () => mutation.observe(id),
 				execute: () => mutation.execute(id),
@@ -111,6 +124,7 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 			const mutation = github.createComment({ issueNumber, body: actionMessage(action) });
 			// An interruption MAY have succeeded remotely, so replay only
 			// observed evidence. It cannot publish another copy.
+			await options.externalEffectFence?.assertOwned();
 			await runObservedProductionEffect(effects, id, "github.comment", {
 				observe: () => mutation.observe(id),
 				execute: async () => {
@@ -118,10 +132,28 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 				},
 			});
 		};
+		const lease = options.distributedLease;
+		const fence = options.externalEffectFence;
+		const distributedLease = lease
+			? {
+					withLease: <T>(
+						leaseRunDir: string,
+						work: (claim: { assertOwned(): Promise<void> }) => Promise<T>,
+					): Promise<T> =>
+						lease.withLease(leaseRunDir, (claim) =>
+							work({
+								assertOwned: async () => {
+									await claim.assertOwned();
+									await fence?.assertOwned();
+								},
+							}),
+						),
+				}
+			: undefined;
 		return {
 			handlers,
 			effects,
-			...(options.distributedLease ? { distributedLease: options.distributedLease } : {}),
+			...(distributedLease ? { distributedLease } : {}),
 			onAction: performAction,
 			reconcileAction,
 			recoverableAutomations: ["request-intake", "pr-merge", "board-sync", "quota-resume"],
@@ -295,7 +327,7 @@ export function createCanonicalProductionRuntimeFactory(options: CanonicalProduc
 		const effects = createProductionGraphEffects({
 			repoDir: options.repoDir,
 			repository: options.repository,
-			journal: new CanonicalFileProductionEffectJournal(join(input.runDir, "effects")),
+			journal: new FileProductionEffectJournal(join(input.runDir, "effects")),
 			loadPlanningContext: async () => {
 				const issueNumber = Number(input.subject);
 				if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {

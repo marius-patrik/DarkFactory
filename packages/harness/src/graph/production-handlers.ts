@@ -6,7 +6,7 @@ import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/
 import { alignmentResultSchema, reviewResultSchema } from "../../../protocol/src/result-capture.ts";
 import type { AutomationNode, PlanAction, RunState } from "../../../protocol/src/workflow.ts";
 import { assertMergeAuthorization } from "./approval-evidence.ts";
-import type { ObservedEffect } from "./durable-effects.ts";
+import { IndeterminateEffectError, type EffectRecord, type ObservedEffect } from "./durable-effects.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import { ProductionQuotaExhaustedError, type ProductionModelEffects } from "./production-model.ts";
 import { contextFingerprint } from "./review-loop.ts";
@@ -379,14 +379,8 @@ const planningDraftSchema = z.object({
 		.optional(),
 });
 
-/** Persisted evidence for one deterministic external effect. */
-export interface ProductionEffectRecord<T = unknown> {
-	id: string;
-	kind: string;
-	evidence: string;
-	value: T;
-	observedAt: string;
-}
+/** Persisted evidence for one completed deterministic external effect. */
+export type ProductionEffectRecord<T = unknown> = Extract<EffectRecord<T>, { status: "completed" }>;
 
 /**
  * Durable effect journal.
@@ -396,8 +390,8 @@ export interface ProductionEffectRecord<T = unknown> {
  * persistence cannot duplicate the effect on retry.
  */
 export interface ProductionEffectJournal {
-	read<T>(id: string): Promise<ProductionEffectRecord<T> | undefined>;
-	write<T>(record: ProductionEffectRecord<T>): Promise<void>;
+	read<T>(id: string): Promise<EffectRecord<T> | undefined>;
+	write<T>(record: EffectRecord<T>): Promise<void>;
 }
 
 /** Result returned by an effect adapter after applying or observing the requested mutation. */
@@ -516,6 +510,9 @@ export async function runObservedProductionEffect<T>(
 	const previous = await journal.read<T>(id);
 	if (previous) {
 		if (previous.kind !== kind) throw new Error(`Effect ${id} was recorded as ${previous.kind}, not ${kind}`);
+		// A pending intent may already have mutated the external system; only
+		// reconciliation against observed evidence may resolve it, never a replay.
+		if (previous.status === "pending") throw new IndeterminateEffectError(id);
 		if (!previous.evidence.trim()) throw new Error(`Effect ${id} has no durable evidence`);
 		return previous;
 	}
@@ -524,6 +521,7 @@ export async function runObservedProductionEffect<T>(
 	const record: ProductionEffectRecord<T> = {
 		id,
 		kind,
+		status: "completed",
 		evidence: observed.evidence,
 		value: observed.value,
 		observedAt: new Date().toISOString(),

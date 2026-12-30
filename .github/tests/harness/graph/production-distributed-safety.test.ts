@@ -10,6 +10,14 @@ describe("DF-21 production multi-runner safety gate", () => {
 			repository: {} as GitHubRepository,
 			model: { agent: async () => ({ outcome: "failure", outputs: {} }) },
 			loadPlanningContext: async () => ({}),
+			mergeBoundary: {
+				read: async () => {
+					throw new Error("merge boundary must not be reached before the distributed safety gate");
+				},
+				mergeIfHead: async () => {
+					throw new Error("merge boundary must not be reached before the distributed safety gate");
+				},
+			},
 			distributedLease: {
 				withLease: async (_runDir, work) => work({ assertOwned: async () => undefined }),
 			},
@@ -26,6 +34,14 @@ describe("DF-21 production multi-runner safety gate", () => {
 			repository: {} as GitHubRepository,
 			model: { agent: async () => ({ outcome: "failure", outputs: {} }) },
 			loadPlanningContext: async () => ({}),
+			mergeBoundary: {
+				read: async () => {
+					throw new Error("merge boundary must not be reached before the distributed safety gate");
+				},
+				mergeIfHead: async () => {
+					throw new Error("merge boundary must not be reached before the distributed safety gate");
+				},
+			},
 		});
 		const graph: WorkflowGraph = { version: 1, checks: [], nodes: [], edges: [] };
 		await expect(runtime({ subject: "2699", runDir: "/nonshared-run", graph })).rejects.toThrow(
