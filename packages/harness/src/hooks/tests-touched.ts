@@ -31,7 +31,9 @@ function getSourceFiles(changedFiles: string[]): string[] {
 }
 
 function getTestFiles(changedFiles: string[]): string[] {
-	const testDirs = [".github/tests/harness/"];
+	// Canonical tests mirror the source tree under .dev/tests; a file directly under
+	// .dev/tests/ mirrors nothing and cannot satisfy the gate.
+	const testDirs = [".dev/tests/packages/", ".dev/tests/apps/", ".dev/tests/.agents/", ".dev/tests/scripts/"];
 	return changedFiles.filter((path) => {
 		return testDirs.some((dir) => path.startsWith(dir));
 	});

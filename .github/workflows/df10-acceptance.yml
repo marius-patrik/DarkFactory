@@ -27,7 +27,7 @@ jobs:
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile
       - name: Scoped GitHub transport and governance tests
-        run: bun test ./.github/tests/github ./.github/tests/harness/github ./.github/tests/harness/release/pr-approval.test.ts
+        run: bun test ./.dev/tests/packages/github/test ./.dev/tests/packages/harness/test/github ./.dev/tests/packages/harness/test/release/pr-approval.test.ts
       - name: Whole-repository TypeScript check
         run: bun run typecheck
       - name: Whole-repository format check
@@ -41,8 +41,8 @@ jobs:
       - name: Render exact Biome formatting proposals
         if: always()
         run: |
-          bunx biome format --write packages/github/src/governance.ts .github/tests/github/governance.test.ts packages/github/src/approvals/production-approval.ts .github/tests/github/production-approval.test.ts
-          for file in packages/github/src/governance.ts .github/tests/github/governance.test.ts packages/github/src/approvals/production-approval.ts .github/tests/github/production-approval.test.ts; do
+          bunx biome format --write packages/github/src/governance.ts .dev/tests/packages/github/test/governance.test.ts packages/github/src/approvals/production-approval.ts .dev/tests/packages/github/test/production-approval.test.ts
+          for file in packages/github/src/governance.ts .dev/tests/packages/github/test/governance.test.ts packages/github/src/approvals/production-approval.ts .dev/tests/packages/github/test/production-approval.test.ts; do
             echo "DF10_FORMAT_BEGIN:${file}"
             base64 -w 76 "$file"
             echo "DF10_FORMAT_END:${file}"

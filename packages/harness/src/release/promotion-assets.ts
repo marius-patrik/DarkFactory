@@ -1,14 +1,14 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
 	assertArtifactBytes,
+	assertPromotionEvidence,
 	assertTechnicalCandidate,
 	fileDigest,
-	requireCondition,
 	type PromotionEvidence,
+	requireCondition,
 	type TechnicalCandidate,
 } from "./promotion-evidence.ts";
-import { assertPromotionEvidence } from "./promotion-evidence.ts";
 
 export function scanCandidateAssets(roots: readonly string[]): { name: string; bytes: Uint8Array }[] {
 	const files: { name: string; bytes: Uint8Array }[] = [];
