@@ -11,7 +11,7 @@ import type { GraphEvent, RunState, WorkflowGraph } from "./types.ts";
 import type { NodeHandlers } from "./executor.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { Candidate } from "../failover.ts";
-import type { GitHubRepository } from "../github/repository.ts";
+import type { GitHubRepository } from "../../../github/src/repository.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
