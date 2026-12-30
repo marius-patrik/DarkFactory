@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { NodeHandlers } from "../../../../packages/harness/src/graph/index.ts";
 
 describe("dispatch", () => {
 	let tmpDir!: string;
@@ -39,6 +40,11 @@ describe("dispatch", () => {
 		delete process.env.GITHUB_REPOSITORY;
 	});
 
+	const handlers: NodeHandlers = {
+		agent: async (node) => ({ outcome: "success", outputs: { [node.id + "_done"]: true } }),
+		automation: async (node) => ({ outcome: "success", outputs: { [node.id + "_done"]: true } }),
+	};
+
 	async function runDispatch(
 		args: string[],
 		checkStateSource?: {
@@ -46,7 +52,10 @@ describe("dispatch", () => {
 		},
 	) {
 		const { dispatch } = await import("../../../../packages/harness/src/graph/dispatch.ts");
-		await dispatch(args, checkStateSource ? { checkStateSource } : undefined);
+		await dispatch(args, {
+			createRuntime: async () => ({ handlers }),
+			...(checkStateSource ? { checkStateSource } : {}),
+		});
 	}
 
 	async function mkdtemp(): Promise<string> {

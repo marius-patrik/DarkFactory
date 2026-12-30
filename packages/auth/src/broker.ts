@@ -36,11 +36,17 @@ export interface AuthTokenStore {
 	delete(sessionId: string): Promise<void>;
 	/** Optional cross-process lock for stores shared by multiple broker instances. */
 	withLock?<T>(sessionId: string, run: () => Promise<T>): Promise<T>;
+	/**
+	 * Serializes a complete read/remote-operation/write transaction for one session.
+	 * Persistent implementations must provide equivalent cross-process/distributed serialization.
+	 */
+	withSessionLock?<T>(sessionId: string, task: () => Promise<T>): Promise<T>;
 }
 
 /** In-memory broker token store for tests and single-process deployments. */
 export class MemoryAuthTokenStore implements AuthTokenStore {
 	readonly #records = new Map<string, BrokerTokenRecord>();
+	readonly #queues = new Map<string, Promise<unknown>>();
 
 	async get(sessionId: string): Promise<BrokerTokenRecord | undefined> {
 		const record = this.#records.get(sessionId);
@@ -53,6 +59,20 @@ export class MemoryAuthTokenStore implements AuthTokenStore {
 
 	async delete(sessionId: string): Promise<void> {
 		this.#records.delete(sessionId);
+	}
+
+	async withSessionLock<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+		const previous = this.#queues.get(sessionId) ?? Promise.resolve();
+		const current = (async () => {
+			await previous.catch(() => undefined);
+			return task();
+		})();
+		const settled = current.catch(() => undefined);
+		this.#queues.set(sessionId, settled);
+		void settled.finally(() => {
+			if (this.#queues.get(sessionId) === settled) this.#queues.delete(sessionId);
+		});
+		return current;
 	}
 }
 
@@ -73,7 +93,9 @@ async function withSessionLock<T>(store: AuthTokenStore, sessionId: string, run:
 	queues.set(sessionId, completion);
 	await predecessor;
 	try {
-		return store.withLock ? await store.withLock(sessionId, run) : await run();
+		if (store.withLock) return await store.withLock(sessionId, run);
+		if (store.withSessionLock) return await store.withSessionLock(sessionId, run);
+		return await run();
 	} finally {
 		release();
 		if (queues.get(sessionId) === completion) queues.delete(sessionId);
