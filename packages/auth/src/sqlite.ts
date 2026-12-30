@@ -42,7 +42,24 @@ function openPrivateDatabase(path: string): { db: Database; filename: string } {
 	mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
 	const db = new Database(filename, { create: true });
 	chmodSync(filename, 0o600);
-	db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 10000;");
+	// busy_timeout must be set before journal_mode: switching a fresh database to WAL needs
+	// an exclusive lock, and concurrent first-openers otherwise fail immediately with
+	// SQLITE_BUSY_RECOVERY instead of waiting for the opener that wins the race.
+	db.exec("PRAGMA busy_timeout = 10000;");
+	const deadline = Date.now() + 10_000;
+	for (;;) {
+		try {
+			db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;");
+			break;
+		} catch (error) {
+			const code = (error as { code?: string }).code ?? "";
+			if (!code.startsWith("SQLITE_BUSY") || Date.now() >= deadline) {
+				db.close();
+				throw error;
+			}
+			Bun.sleepSync(25);
+		}
+	}
 	return { db, filename };
 }
 
