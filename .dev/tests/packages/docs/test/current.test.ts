@@ -44,12 +44,13 @@ function withRepo(run: (repoRoot: string) => void): void {
 
 function writeCurrentAliases(repoRoot: string): void {
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-	// The root README is the canonical product document itself, so the fixture lays down a real file
-	// there rather than a projection.
+	// The canonical documents live under .agents; the root README.md and CONTRIBUTING.md are
+	// symlinks to them, exactly as the repository does.
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
-	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
-	// and then the alias, exactly as the repository does.
+	writeFileSync(join(repoRoot, ".agents", "AGENTS.md"), "# rules\n");
 	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
+	symlinkSync(".agents/PRD.md", join(repoRoot, "README.md"));
+	symlinkSync(".agents/AGENTS.md", join(repoRoot, "CONTRIBUTING.md"));
 }
 
 describe("current documentation truth", () => {

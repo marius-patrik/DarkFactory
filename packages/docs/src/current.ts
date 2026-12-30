@@ -9,7 +9,10 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-const CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
+const CURRENT_ALIASES: readonly { path: string; target: string }[] = [
+	{ path: "CONTRIBUTING.md", target: ".agents/AGENTS.md" },
+	{ path: "README.md", target: ".agents/PRD.md" },
+];
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",

@@ -154,5 +154,5 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 ] as const;
 
 export function guidePath(section: string, slug: string): string {
-	return `.agents/docs/guides/${section}/${slug}.md`;
+	return `docs/guides/${section}/${slug}.md`;
 }

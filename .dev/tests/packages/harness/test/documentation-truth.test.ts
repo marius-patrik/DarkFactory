@@ -10,8 +10,9 @@ const repoDir = join(harnessDir, "..", "..");
 /** Directories whose markdown is a canonical source or ships to consumers. */
 // `.agents` is the canonical directory;
 // directories are named on the real path.
-const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins")];
-// CONTRIBUTING.md is a symlink to the product document, which is the root README itself.
+const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins"), join("docs")];
+// Root README.md and CONTRIBUTING.md are symlinks to .agents/PRD.md and .agents/AGENTS.md,
+// which the .agents scan already covers; the guides under docs/ are canonical too.
 const CANONICAL_FILES = [".agents/PRD.md"];
 
 /** Code spans that are a claim about the tree rather than a name, pattern or placeholder. */
