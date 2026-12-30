@@ -381,7 +381,7 @@ export function createGitHubProductionEffects(
 			return {
 				observe: async () => observe(),
 				execute: async () => {
-						if (!input.approvedBy || !input.baseBranch) {
+					if (!input.approvedBy || !input.baseBranch) {
 						throw new Error("Merge lacks independent reviewer or trusted target branch");
 					}
 					if ((await getPR(input.number, input.expectedHeadSha, input.baseBranch)).headSha !== input.expectedHeadSha)
