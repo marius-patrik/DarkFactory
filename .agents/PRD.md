@@ -70,6 +70,7 @@ Core owns mechanisms. Agentic/product behavior belongs in versioned capabilities
 The first-party plugins that exist today are:
 
 - code;
+- docs;
 - paper;
 - math;
 - hooks;

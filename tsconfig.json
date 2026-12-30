@@ -5,7 +5,6 @@
     "packages/*/test",
     "packages/*/scripts",
     ".agents/plugins/*",
-    "paper",
     ".dev/scripts",
     ".dev/tests",
     "apps/*/src",

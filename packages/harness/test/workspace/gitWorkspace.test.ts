@@ -60,7 +60,7 @@ test("resolveDefaultBranch throws if default_branch is missing or empty", async 
 	const repoDfPath = join(repo(), "repo.dfconfig");
 
 	writeFileSync(repoDfPath, JSON.stringify({ repo: {} }));
-	expect(resolveDefaultBranch(repo())).rejects.toThrow("missing a non-empty identity.default_branch");
+	await expect(resolveDefaultBranch(repo())).rejects.toThrow("missing a non-empty identity.default_branch");
 
 	writeFileSync(
 		repoDfPath,
@@ -72,7 +72,7 @@ test("resolveDefaultBranch throws if default_branch is missing or empty", async 
 			},
 		}),
 	);
-	expect(resolveDefaultBranch(repo())).rejects.toThrow("missing a non-empty identity.default_branch");
+	await expect(resolveDefaultBranch(repo())).rejects.toThrow("missing a non-empty identity.default_branch");
 });
 
 test("status, log, and diff read operations work on clean repo", () => {
