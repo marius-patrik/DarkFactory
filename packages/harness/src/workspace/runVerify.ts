@@ -113,7 +113,7 @@ interface RunDetectedVerificationOptions {
 }
 
 /** Result for one touched-package verification action, including explicit unsupported gaps. */
-interface DetectedVerificationResult {
+export interface DetectedVerificationResult {
 	action: ResolvedRepositoryAction;
 	result?: VerifyResult;
 }

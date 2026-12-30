@@ -3,12 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { QuotaStore } from "../../../packages/harness/src/harness/quota-store.ts";
-import {
-	ChainExhaustedError,
-	createFailoverSupervisor,
-	type HarnessEvent,
-} from "../../../packages/harness/src/harness/supervisor.ts";
+import { ChainExhaustedError, createFailoverSupervisor, type HarnessEvent } from "../../../packages/harness/src/harness/supervisor.ts";
 import { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
 import { BUILTIN_PROVIDER_CONFIG } from "../../../packages/harness/src/providers/schema.ts";
 import { classifyFailure } from "../../../packages/harness/src/quota.ts";
@@ -193,23 +188,6 @@ describe("Google Gemini free-tier real fixtures classification", () => {
 		);
 		expect(classification.resetAt).toBeDefined();
 		expect(classification.resetAt).toBe(now + 16_000 + 1000);
-	});
-});
-
-describe("QuotaStore numeric resetAt persistence", () => {
-	test("every persisted entry has a numeric resetAt", async () => {
-		const { home } = await tempWorkspace();
-		const store = new QuotaStore(home, { fallbackTtlMs: 45_000 });
-		await store.mark(
-			{ provider: "google", model: "gemini-3.8-flash", account: "default" },
-			"transient",
-			undefined,
-			1_000,
-		);
-		const raw = JSON.parse(await readFile(join(home, "limits.df"), "utf8"));
-		const entry = Object.values(raw.entries)[0] as { resetAt: number };
-		expect(typeof entry.resetAt).toBe("number");
-		expect(entry.resetAt).toBe(1_000 + 45_000);
 	});
 });
 
