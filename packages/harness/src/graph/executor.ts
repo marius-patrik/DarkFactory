@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
-import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
 import {
 	FileProductionEffectJournal,
 	IndeterminateEffectError,
@@ -14,6 +13,7 @@ import {
 	type ObservedEffect,
 } from "./durable-effects.ts";
 import { amendmentProposalFingerprint, mergeProposalFingerprint } from "./approval-evidence.ts";
+import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
 import { plan } from "./planner.ts";
 import { planningReviewAdapter } from "./planning.ts";
 import {
@@ -44,8 +44,6 @@ export interface NodeContext {
 	runDir: string;
 	/** Stable identity shared by retries of a durable graph run. */
 	runId: string;
-	/** Originating event identity for durable effect ids, when known. */
-	eventId?: string;
 	/** Cooperative cancellation checked before and between durable graph stages. */
 	signal?: AbortSignal;
 	/** A mutation boundary that journals intent before the external effect. */
@@ -57,6 +55,8 @@ export interface NodeContext {
 		},
 		suffix?: string,
 	): Promise<ObservedEffect<T>>;
+	/** Originating event identity for durable effect ids, when known. */
+	eventId?: string;
 	/** The run's outputs so far; for a fan-out child it also holds the item under `foreach.as`. */
 	outputs: Record<string, unknown>;
 	/** The fan-out item, for a child of a `foreach` node. */
@@ -99,10 +99,6 @@ export interface RunGraphOptions {
 	maxSteps?: number;
 	/** Subject-specific deterministic validation layered onto model findings. */
 	reviewAdapters?: Partial<Record<ReviewSubject, ReviewSubjectAdapter>>;
-	/** Capability-owned graph handlers, routed before core handlers by node kind. */
-	capabilityGraph?: CapabilityGraphRegistry;
-	/** Scoped runtime context required when capabilityGraph is supplied. */
-	capabilityRuntime?: CapabilityRuntimeContext;
 	/** Explicit, durable effect substrate injected into graph node handlers. */
 	effects?: FileProductionEffectJournal;
 	/** Stable ingress delivery identity; duplicate deliveries are suppressed. */
@@ -115,6 +111,10 @@ export interface RunGraphOptions {
 	reconcileAction?(action: Exclude<PlanAction, { type: "run" } | { type: "none" }>, state: RunState): Promise<void>;
 	/** Only trusted, journal-only production automations can replay a pending node. */
 	recoverableAutomations?: readonly string[];
+	/** Capability-owned graph handlers, routed before core handlers by node kind. */
+	capabilityGraph?: CapabilityGraphRegistry;
+	/** Scoped runtime context required when capabilityGraph is supplied. */
+	capabilityRuntime?: CapabilityRuntimeContext;
 }
 
 type InternalRunGraphOptions = RunGraphOptions & { verifyLeaseOwnership?: () => Promise<void> };
@@ -280,17 +280,23 @@ async function runForeach(
 				results[index] = { ...previous, index };
 				continue;
 			}
-			const result = await invoke(handlers, node, {
-				runDir: childDir,
-				runId: childRunId,
-				outputs: { ...state.outputs, [as]: item },
-				item,
-				iteration,
-				...(signal ? { signal } : {}),
-				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir: childDir,
+					runId: childRunId,
+					outputs: { ...state.outputs, [as]: item },
+					item,
+					iteration,
+					...(signal ? { signal } : {}),
+					...(options.eventId ? { eventId: options.eventId } : {}),
+					...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			await writeJson(resultPath, { ...result, input_fingerprint: fingerprint });
 			await appendFile(
 				join(childDir, "events.df"),
@@ -353,9 +359,9 @@ async function runGraphUnlocked(
 	event: GraphEvent,
 	options: InternalRunGraphOptions = {},
 ): Promise<RunState> {
+	await options.verifyLeaseOwnership?.();
 	if (options.capabilityGraph && !options.capabilityRuntime)
 		throw new Error("capability graph routing requires a scoped capability runtime context");
-	await options.verifyLeaseOwnership?.();
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
 	const eventsPath = join(runDir, "events.df");
@@ -395,7 +401,13 @@ async function runGraphUnlocked(
 	state.processed_events ??= [];
 	const ingressId =
 		options.eventId ?? ("event_id" in event && typeof event.event_id === "string" ? event.event_id : undefined);
-	if (ingressId && (state.processed_event_ids.includes(ingressId) || state.processed_events.includes(ingressId)))
+	if (
+		ingressId &&
+		(state.processed_event_ids.includes(ingressId) || state.processed_events.includes(ingressId)) &&
+		state.active_event_id !== ingressId &&
+		!state.pending_node &&
+		!state.pending_action
+	)
 		return state;
 	if (state.active_event_id && ingressId !== state.active_event_id) {
 		throw new Error(
@@ -438,15 +450,12 @@ async function runGraphUnlocked(
 	}
 	if (state.pending_action) {
 		await options.verifyLeaseOwnership?.();
-		if (options.reconcileAction) {
-			await options.reconcileAction(state.pending_action, state);
-		} else if (options.onAction) {
-			await options.onAction(state.pending_action, state);
-		} else {
-			throw new Error("Interrupted external graph action requires explicit reconciliation");
-		}
+		if (options.reconcileAction) await options.reconcileAction(state.pending_action, state);
+		else if (options.onAction) await options.onAction(state.pending_action, state);
+		else throw new Error("Interrupted external graph action requires explicit reconciliation");
 		delete state.pending_action;
 		delete state.recovery_event;
+		delete state.resume_event;
 		delete state.active_event_id;
 		if (ingressId && !state.processed_event_ids.includes(ingressId)) state.processed_event_ids.push(ingressId);
 		if (ingressId && !state.processed_events.includes(ingressId)) state.processed_events.push(ingressId);
@@ -465,10 +474,10 @@ async function runGraphUnlocked(
 		(ingressId && state.resume_event?.event_id === ingressId ? state.resume_event : event);
 	const finishIngress = async () => {
 		delete state.recovery_event;
-		delete state.active_event_id;
 		delete state.resume_event;
-		if (ingressId && !state.processed_events.includes(ingressId)) state.processed_events.push(ingressId);
-		if (ingressId && !state.processed_event_ids!.includes(ingressId)) state.processed_event_ids!.push(ingressId);
+		delete state.active_event_id;
+		if (ingressId && !state.processed_event_ids?.includes(ingressId)) state.processed_event_ids?.push(ingressId);
+		if (ingressId && !state.processed_events?.includes(ingressId)) state.processed_events?.push(ingressId);
 		await save();
 		return state;
 	};
@@ -632,19 +641,25 @@ async function runGraphUnlocked(
 				throw new Error(`Node ${node.id} requires review context ${reviewConfig.context}`);
 			if (reviewConfig?.phase === "fix" && existingReview?.findings.length === 0 && !action.feedback)
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
-			const result = await invoke(handlers, node, {
-				runDir,
-				runId: state.run_id,
-				outputs: state.outputs,
-				iteration,
-				...(options.effects
-					? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
-					: {}),
-				...(options.signal ? { signal: options.signal } : {}),
-				...(existingReview ? { review: existingReview } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir,
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration,
+					...(options.effects
+						? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
+						: {}),
+					...(options.signal ? { signal: options.signal } : {}),
+					...(options.eventId ? { eventId: options.eventId } : {}),
+					...(existingReview ? { review: existingReview } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -692,6 +707,17 @@ async function runGraphUnlocked(
 				state.checkpoints = [];
 			}
 			refreshReviewContexts(graph, state);
+			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
+				state.checkpoints ??= [];
+				const existing = state.checkpoints.find(
+					(checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id,
+				);
+				if (existing) existing.eligible = false;
+				else state.checkpoints.push({ run_id: state.run_id, node: node.id, eligible: false });
+			}
+			if (node.kind === "automation" && node.side_effects?.clear_checkpoints && result.outcome === "success") {
+				state.checkpoints = [];
+			}
 			current = {
 				type: "node.completed",
 				node: node.id,
@@ -712,7 +738,7 @@ async function runGraphUnlocked(
 		delete state.pending_node;
 		replayPending = undefined;
 		state.recovery_event = current;
-		state.resume_event = current;
+		state.resume_event = (ingressId ? { ...current, event_id: ingressId } : current) as GraphEvent;
 		await save();
 		await record({ type: "event", event: current });
 	}

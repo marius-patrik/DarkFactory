@@ -1,33 +1,30 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { contextFingerprint } from "./review-loop.ts";
+import { join } from "node:path";
 import type { GitHubRepository } from "../../../github/src/repository.ts";
 import type { ConflictResolver } from "../workspace/conflict-repair.ts";
-import { runGraph, type NodeHandlers, type RunGraphOptions } from "./executor.ts";
+import type { RunGraphOptions } from "./executor.ts";
 import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
 import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
-import { FileProductionEffectJournal as FinishFileProductionEffectJournal } from "./effect-journal.ts";
 import {
 	createGitHubProductionEffects,
-	createProductionGraphEffects,
 	createRepositoryProductionEffects,
 	productionWorkspaceOperations,
 	type GitHubMergeBoundary,
 } from "./production-composition.ts";
-import {
-	createProductionActionHandler,
-	createProductionGraphHandlers,
-	createProductionHandlers,
-	type ProductionGraphHandlerOptions,
-	type ProductionModelEffects,
-} from "./production-handlers.ts";
-import type { GraphEvent, PlanAction, RunState, WorkflowGraph } from "./types.ts";
+import { createProductionGraphHandlers, type ProductionGraphHandlerOptions } from "./production-handlers.ts";
+import { readdir, readFile } from "node:fs/promises";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { Candidate } from "../failover.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
+import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
+import { runGraph } from "./executor.ts";
+import { createProductionGraphEffects } from "./production-composition.ts";
+import { createProductionActionHandler, createProductionHandlers } from "./production-handlers.ts";
+import type { ProductionModelEffects } from "./production-model.ts";
+import type { GraphEvent, RunState, PlanAction } from "./types.ts";
 
 type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
 
@@ -154,21 +151,6 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 	};
 }
 
-/** Input used to build a subject-scoped dispatch runtime. */
-export interface FinishFinishDispatchRuntimeInput {
-	subject: string;
-	runDir: string;
-	graph: WorkflowGraph;
-}
-/** Handlers and action hook for one dispatch runtime. */
-export interface FinishDispatchRuntime {
-	handlers: NodeHandlers;
-	onAction?: (
-		action: Exclude<import("./types.ts").PlanAction, { type: "run" } | { type: "none" }>,
-		state: RunState,
-	) => Promise<void> | void;
-}
-
 function requestAcceptanceCriteria(body: string): string[] {
 	return body
 		.split(/\r?\n/u)
@@ -293,7 +275,7 @@ async function observeBoardWorkflow(
 	throw new Error("Board sync workflow dispatch " + effectId + " was not observed");
 }
 
-export interface FinishProductionRuntimeFactoryOptions {
+export interface CanonicalProductionRuntimeFactoryOptions {
 	repoDir: string;
 	runsRoot: string;
 	repository: GitHubRepository;
@@ -306,14 +288,14 @@ export interface FinishProductionRuntimeFactoryOptions {
  *
  * This module is composition only: graph planning/execution/effect semantics stay in @darkfactory/core.
  */
-export function createFinishProductionRuntimeFactory(options: FinishProductionRuntimeFactoryOptions) {
+export function createCanonicalProductionRuntimeFactory(options: CanonicalProductionRuntimeFactoryOptions) {
 	const buildRuntime = async (
-		input: Pick<FinishFinishDispatchRuntimeInput, "subject" | "runDir" | "graph">,
-	): Promise<FinishDispatchRuntime> => {
+		input: Pick<DispatchRuntimeInput, "subject" | "runDir" | "graph">,
+	): Promise<DispatchRuntime> => {
 		const effects = createProductionGraphEffects({
 			repoDir: options.repoDir,
 			repository: options.repository,
-			journal: new FinishFileProductionEffectJournal(join(input.runDir, "effects")),
+			journal: new CanonicalFileProductionEffectJournal(join(input.runDir, "effects")),
 			loadPlanningContext: async () => {
 				const issueNumber = Number(input.subject);
 				if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
