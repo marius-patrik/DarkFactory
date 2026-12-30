@@ -12,7 +12,8 @@ function option(name: string): string | undefined {
 }
 const source = resolve(option("--native") ?? "candidate/native");
 const destination = resolve(option("--out") ?? "candidate/npm");
-const version = (await Bun.file("VERSION").text()).trim();
+const root = resolve(import.meta.dir, "../../../../..");
+const version = (await Bun.file(join(root, "VERSION")).text()).trim();
 if (version !== "1.0.0") throw new Error("Only the frozen v1.0.0 candidate can be packed");
 const declared = RELEASE_TARGETS.flatMap((t) => [releaseAssetName(t.name), `${releaseAssetName(t.name)}.tar.gz`]);
 const verified = await collectReleaseChecksums(source);
@@ -22,7 +23,7 @@ const stage = await mkdtemp(join(tmpdir(), "df-npm-candidate-"));
 try {
 	const bin = join(stage, "bin");
 	await mkdir(bin, { recursive: true });
-	await copyFile(resolve("LICENSE"), join(stage, "LICENSE"));
+	await copyFile(join(root, "LICENSE"), join(stage, "LICENSE"));
 	const runtime = join(stage, "runtime");
 	for (const target of RELEASE_TARGETS) {
 		const asset = releaseAssetName(target.name);

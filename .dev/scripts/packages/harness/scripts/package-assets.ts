@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 export interface NativeAssetCandidate {
 	platform: string;
@@ -39,7 +39,7 @@ export function dependencyAssetPath(root: string, ...segments: string[]): string
 }
 
 export async function packageAssets(
-	root = process.cwd(),
+	root = resolve(import.meta.dir, "../../../../.."),
 	platform: string = process.platform,
 	arch: string = process.arch,
 ): Promise<void> {
