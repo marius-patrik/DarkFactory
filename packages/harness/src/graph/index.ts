@@ -14,3 +14,10 @@ export * from "./planning.ts";
 export * from "./review-loop.ts";
 export * from "./types.ts";
 export * from "./validator.ts";
+export { FileProductionEffectJournal as FinishFileProductionEffectJournal } from "./effect-journal.ts";
+export { FileProductionEffectJournal, productionEffectId, runObservedProductionEffect } from "./durable-effects.ts";
+export {
+	productionEffectId as finishProductionEffectId,
+	runObservedProductionEffect as runFinishObservedProductionEffect,
+} from "./production-handlers.ts";
+export { ProductionModelEffects, ProductionQuotaExhaustedError } from "./production-model.ts";

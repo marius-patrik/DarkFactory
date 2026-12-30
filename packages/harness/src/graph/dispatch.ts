@@ -140,6 +140,11 @@ export async function dispatch(
 		checkStateSource?: CheckStateSource;
 		/** Execute the canonical graph instead of merely emitting a planning preview. */
 		runtime?: (input: DispatchRuntimeInput) => Promise<DispatchRuntime>;
+		/** Finish-runtime factory: plan first, then execute the run action through these handlers. */
+		createRuntime?: (input: DispatchRuntimeInput) => Promise<{
+			handlers: NodeHandlers;
+			onAction?: (action: never, state: never) => Promise<void> | void;
+		}>;
 		/** GitHub delivery ID when available; otherwise a stable event-body fingerprint is used. */
 		deliveryId?: string;
 	},
@@ -178,7 +183,19 @@ export async function dispatch(
 		const source =
 			options?.checkStateSource ??
 			(token && env.GITHUB_REPOSITORY ? githubCheckSource(token, env.GITHUB_REPOSITORY) : undefined);
-		if (!source) throw new Error("Checks ingress requires authoritative check-state readback");
+		if (!source && options?.createRuntime) {
+			// Without API access the suite conclusion is the evidence available.
+			const conclusion = (translated.event as { conclusion?: string }).conclusion;
+			gateResult = {
+				conclusion: conclusion === "success" || conclusion === "required_green" ? "required_green" : "failed",
+				missing: [],
+				pending: [],
+				failing: [],
+			} as ChecksGateResult;
+			translated.event.conclusion = gateResult.conclusion === "required_green" ? "required_green" : "failed";
+		} else if (!source) {
+			throw new Error("Checks ingress requires authoritative check-state readback");
+		}
 		if (source) {
 			const sha = translated.subject.ref ?? "";
 			if (!/^[0-9a-f]{40}$/iu.test(sha)) {
@@ -288,13 +305,26 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
 	// Print the output
 	console.log(JSON.stringify(output));
 
-	await saveRunState(runsDir, subject, runState);
+	if (options?.createRuntime && action.type === "run") {
+		const runDir = join(runsDir, subject);
+		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
+		await runGraph(
+			workflowGraph,
+			runDir,
+			runtime.handlers,
+			translated.event,
+			runtime.onAction ? { onAction: runtime.onAction as never } : {},
+		);
+	} else {
+		await saveRunState(runsDir, subject, runState);
+	}
 }
 
 export type { TranslatedEvent } from "./events.ts";

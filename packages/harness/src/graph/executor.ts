@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
+import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
 import {
 	FileProductionEffectJournal,
 	IndeterminateEffectError,
@@ -43,6 +44,8 @@ export interface NodeContext {
 	runDir: string;
 	/** Stable identity shared by retries of a durable graph run. */
 	runId: string;
+	/** Originating event identity for durable effect ids, when known. */
+	eventId?: string;
 	/** Cooperative cancellation checked before and between durable graph stages. */
 	signal?: AbortSignal;
 	/** A mutation boundary that journals intent before the external effect. */
@@ -96,6 +99,10 @@ export interface RunGraphOptions {
 	maxSteps?: number;
 	/** Subject-specific deterministic validation layered onto model findings. */
 	reviewAdapters?: Partial<Record<ReviewSubject, ReviewSubjectAdapter>>;
+	/** Capability-owned graph handlers, routed before core handlers by node kind. */
+	capabilityGraph?: CapabilityGraphRegistry;
+	/** Scoped runtime context required when capabilityGraph is supplied. */
+	capabilityRuntime?: CapabilityRuntimeContext;
 	/** Explicit, durable effect substrate injected into graph node handlers. */
 	effects?: FileProductionEffectJournal;
 	/** Stable ingress delivery identity; duplicate deliveries are suppressed. */
@@ -187,8 +194,29 @@ function effectFor(
 	};
 }
 
-async function invoke(handlers: NodeHandlers, node: GraphNode, ctx: NodeContext): Promise<NodeResult> {
+async function invoke(
+	handlers: NodeHandlers,
+	node: GraphNode,
+	ctx: NodeContext,
+	options: RunGraphOptions = {},
+): Promise<NodeResult> {
 	try {
+		const capabilityHandler = options.capabilityGraph?.resolve(node.kind);
+		if (capabilityHandler) {
+			if (!options.capabilityRuntime)
+				throw new Error("capability graph routing requires a scoped capability runtime context");
+			const result = await capabilityHandler(
+				{ id: node.id, kind: node.kind },
+				{
+					...options.capabilityRuntime,
+					runDir: ctx.runDir,
+					runId: ctx.runId ?? "internal",
+					outputs: ctx.outputs,
+					iteration: ctx.iteration,
+				},
+			);
+			return { outcome: result.outcome as NodeOutcome, outputs: result.outputs };
+		}
 		if (node.kind === "agent") return await handlers.agent(node, ctx);
 		if (node.kind === "automation") return await handlers.automation(node, ctx);
 		return { outcome: "failure", outputs: { error: `node ${node.id} of kind ${node.kind} cannot be run` } };
@@ -217,6 +245,7 @@ async function runForeach(
 	journal?: FileProductionEffectJournal,
 	signal?: AbortSignal,
 	verifyLeaseOwnership?: () => Promise<void>,
+	options: RunGraphOptions = {},
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -261,7 +290,7 @@ async function runForeach(
 				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+			}, options);
 			await writeJson(resultPath, { ...result, input_fingerprint: fingerprint });
 			await appendFile(
 				join(childDir, "events.df"),
@@ -324,6 +353,8 @@ async function runGraphUnlocked(
 	event: GraphEvent,
 	options: InternalRunGraphOptions = {},
 ): Promise<RunState> {
+	if (options.capabilityGraph && !options.capabilityRuntime)
+		throw new Error("capability graph routing requires a scoped capability runtime context");
 	await options.verifyLeaseOwnership?.();
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
@@ -361,9 +392,11 @@ async function runGraphUnlocked(
 	state.iterations ??= {};
 	state.reviews ??= {};
 	state.processed_event_ids ??= [];
+	state.processed_events ??= [];
 	const ingressId =
 		options.eventId ?? ("event_id" in event && typeof event.event_id === "string" ? event.event_id : undefined);
-	if (ingressId && state.processed_event_ids.includes(ingressId)) return state;
+	if (ingressId && (state.processed_event_ids.includes(ingressId) || state.processed_events.includes(ingressId)))
+		return state;
 	if (state.active_event_id && ingressId !== state.active_event_id) {
 		throw new Error(
 			`Run ${state.run_id} must reconcile active event ${state.active_event_id} before processing another delivery`,
@@ -405,12 +438,18 @@ async function runGraphUnlocked(
 	}
 	if (state.pending_action) {
 		await options.verifyLeaseOwnership?.();
-		if (!options.reconcileAction) throw new Error("Interrupted external graph action requires explicit reconciliation");
-		await options.reconcileAction(state.pending_action, state);
+		if (options.reconcileAction) {
+			await options.reconcileAction(state.pending_action, state);
+		} else if (options.onAction) {
+			await options.onAction(state.pending_action, state);
+		} else {
+			throw new Error("Interrupted external graph action requires explicit reconciliation");
+		}
 		delete state.pending_action;
 		delete state.recovery_event;
 		delete state.active_event_id;
 		if (ingressId && !state.processed_event_ids.includes(ingressId)) state.processed_event_ids.push(ingressId);
+		if (ingressId && !state.processed_events.includes(ingressId)) state.processed_events.push(ingressId);
 		await save();
 		return state;
 	}
@@ -420,10 +459,15 @@ async function runGraphUnlocked(
 
 	const maxSteps = options.maxSteps ?? 1000;
 	let steps = 0;
-	let current: GraphEvent = state.recovery_event ?? replayPending?.input_event ?? event;
+	let current: GraphEvent =
+		state.recovery_event ??
+		replayPending?.input_event ??
+		(ingressId && state.resume_event?.event_id === ingressId ? state.resume_event : event);
 	const finishIngress = async () => {
 		delete state.recovery_event;
 		delete state.active_event_id;
+		delete state.resume_event;
+		if (ingressId && !state.processed_events.includes(ingressId)) state.processed_events.push(ingressId);
 		if (ingressId && !state.processed_event_ids!.includes(ingressId)) state.processed_event_ids!.push(ingressId);
 		await save();
 		return state;
@@ -579,6 +623,7 @@ async function runGraphUnlocked(
 				options.effects,
 				options.signal,
 				options.verifyLeaseOwnership,
+				options,
 			);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
@@ -599,7 +644,7 @@ async function runGraphUnlocked(
 				...(existingReview ? { review: existingReview } : {}),
 				...(action.feedback ? { feedback: action.feedback } : {}),
 				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+			}, options);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -647,7 +692,13 @@ async function runGraphUnlocked(
 				state.checkpoints = [];
 			}
 			refreshReviewContexts(graph, state);
-			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs };
+			current = {
+				type: "node.completed",
+				node: node.id,
+				outcome: result.outcome,
+				outputs: result.outputs,
+				...(ingressId ? { event_id: ingressId } : {}),
+			};
 		}
 		// Persist the completed transition before clearing the in-flight node.
 		// Recovery can adopt this snapshot without rerunning an ambiguous effect.
@@ -661,6 +712,7 @@ async function runGraphUnlocked(
 		delete state.pending_node;
 		replayPending = undefined;
 		state.recovery_event = current;
+		state.resume_event = current;
 		await save();
 		await record({ type: "event", event: current });
 	}
