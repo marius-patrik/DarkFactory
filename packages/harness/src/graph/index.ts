@@ -1,5 +1,7 @@
+export { FileProductionEffectJournal, productionEffectId, runObservedProductionEffect } from "./durable-effects.ts";
 export * from "./approval-evidence.ts";
 export * from "./durable-effects.ts";
+export * from "./effect-journal.ts";
 export * from "./checks-gate.ts";
 export { dispatch } from "./dispatch.ts";
 export * from "./events.ts";

@@ -61,6 +61,11 @@ jobs:
           bun "$ROOT/apps/cli/src/bin.ts" ci matrix --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" > "$RUNNER_TEMP/df-quality.json"
           echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
           echo "managers=$(jq -c '[.packages[].packageManager] | unique' "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
+          if [ "$(jq '.gaps | length' "$RUNNER_TEMP/df-quality.json")" -gt 0 ]; then
+            echo "::error::DarkFactory detected unsupported or missing required deterministic actions:"
+            jq -r '.gaps[] | "  \(.packageId) \(.kind): \(.reason // .description)"' "$RUNNER_TEMP/df-quality.json"
+            exit 1
+          fi
       - name: Set up Node
         if: contains(fromJSON(steps.inventory.outputs.ecosystems), 'node')
         uses: actions/setup-node@v4
