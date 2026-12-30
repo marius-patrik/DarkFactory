@@ -2,12 +2,6 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	type NodeContext,
-	type NodeHandlers,
-	type NodeResult,
-	runGraph,
-} from "../../../../packages/harness/src/graph/executor.ts";
 import type {
 	Actor,
 	AgentNode,
@@ -17,7 +11,8 @@ import type {
 	GraphNode,
 	RunState,
 	WorkflowGraph,
-} from "../../../../packages/harness/src/graph/types.ts";
+} from "../../../../packages/harness/src/graph/index.ts";
+import { type NodeContext, type NodeHandlers, type NodeResult, runGraph } from "../../../../packages/harness/src/graph/index.ts";
 
 const roots: string[] = [];
 afterEach(() => {
