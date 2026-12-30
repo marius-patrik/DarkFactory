@@ -1,6 +1,6 @@
 ---
 name: product-requirements-adrs-and-work-tracking
-description: Use when changing product requirements, executable declarations or durable architecture decisions, and when deciding what to file or how to decompose work: keep .agents/PRD.md the single normative product document, record durable decisions as accepted numbered ADRs in .agents/ADRs.md, keep specification sequencing one-directional, file issues for settled intent rather than open architecture debates, and keep the active Request and Planning record the single live work ledger.
+description: Use when changing product requirements, executable declarations or durable architecture decisions, and when deciding what to file or how to decompose work: keep .agents/PRD.md the single normative product document, record durable decisions as accepted numbered ADRs in .agents/notes/ADRs.md, keep specification sequencing one-directional, file issues for settled intent rather than open architecture debates, and keep the active Request and Planning record the single live work ledger.
 title: Product requirements, ADRs and work tracking
 status: normative
 applies_to: [agents, automation, contributors]
@@ -13,7 +13,7 @@ license: MIT
 
 ## Requirement
 
-`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored at `.agents/ADRs.md` and symlinked at the repository root, one `## ADR-NNNN — Title` record per decision.
+`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/notes/ADRs.md`, authored once alongside the guides in `.agents/notes/guides/`, one `## ADR-NNNN — Title` record per decision.
 
 A material deviation from `.agents/PRD.md` MUST be owner-approved and recorded as an accepted numbered ADR before implementation.
 

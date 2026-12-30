@@ -24,7 +24,7 @@ function graph(): DocsContentGraph {
 				id: "darkfactory-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
-				source: ".agents/ADRs.md",
+				source: ".agents/notes/ADRs.md",
 				markdown:
 					"# ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n## Decision\n\nTest.\n\n## Consequences\n\nTest.\n",
 			},
@@ -47,9 +47,10 @@ function writeCurrentAliases(repoRoot: string): void {
 	// The root README is the canonical product document itself, so the fixture lays down a real file
 	// there rather than a projection.
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
-	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
-	// and then the alias, exactly as the repository does.
-	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
+	// The ADRs are authored once at .agents/notes/ADRs.md, alongside the guides under
+	// .agents/notes/guides/, exactly as the repository does.
+	mkdirSync(join(repoRoot, ".agents", "notes"), { recursive: true });
+	writeFileSync(join(repoRoot, ".agents", "notes", "ADRs.md"), "# Architecture decision records\n");
 }
 
 describe("current documentation truth", () => {
@@ -91,7 +92,7 @@ describe("current documentation truth", () => {
 				".claude",
 				join(".agents", "README.md"),
 				join(".agents", "CLAUDE.md"),
-				join(".agents", "notes"),
+				join(".agents", "ADRs.md"),
 				join(".agents", "adr"),
 			]) {
 				const absolute = join(repoRoot, path);
@@ -111,7 +112,7 @@ describe("current documentation truth", () => {
 				".claude",
 				".agents/README.md",
 				".agents/CLAUDE.md",
-				".agents/notes",
+				".agents/ADRs.md",
 				".agents/adr",
 			]) {
 				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });

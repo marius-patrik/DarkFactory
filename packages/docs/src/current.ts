@@ -30,6 +30,7 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	join(".agents", "docs.df"),
 	"tsconfig.docs.json",
 	".claude",
+	join(".agents", "ADRs.md"),
 	join(".agents", "README.md"),
 	join(".agents", "CLAUDE.md"),
 	"properdocs.yml",
@@ -46,7 +47,8 @@ function statOrUndefined(path: string): ReturnType<typeof lstatSync> | undefined
 	try {
 		return lstatSync(path);
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ENOTDIR") return undefined;
 		throw error;
 	}
 }
