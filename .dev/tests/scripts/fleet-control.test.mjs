@@ -57,7 +57,7 @@ test("control workflow executes the released single-runner quality plan with imm
 	const bridge = Bun.YAML.parse(renderDefaultBridge(slug));
 	assert.ok(Object.hasOwn(workflow.on, "workflow_call"));
 	assert.deepEqual(Object.keys(workflow.jobs).sort(), ["agent", "approvals", "issue-binding", "quality"]);
-	assert.equal(bridge.jobs.governed.uses, ".github/workflows/darkfactory-control.yml");
+	assert.equal(bridge.jobs.governed.uses, "./.github/workflows/darkfactory-control.yml");
 	assert.ok(workflow.jobs.quality.steps.every((step) => step.with?.ref !== "darkfactory"));
 	assert.equal(workflow.jobs["detect"], undefined);
 	assert.equal(workflow.jobs["execute-quality"], undefined);

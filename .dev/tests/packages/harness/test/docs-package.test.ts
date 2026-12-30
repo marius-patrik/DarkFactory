@@ -17,7 +17,6 @@ async function fixture(withApi = false): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), "darkfactory-docs-"));
 	roots.push(root);
 	await mkdir(join(root, ".agents", "plugins", "df-rules", "skills", "001-test"), { recursive: true });
-	await mkdir(join(root, ".agents", "notes"), { recursive: true });
 	await mkdir(join(root, ".github", "workflows"), { recursive: true });
 	const config: any = { version: 1, site: { name: "Fixture", description: "Fixture docs" }, home: ".agents/PRD.md" };
 	if (withApi) {
@@ -44,7 +43,7 @@ async function fixture(withApi = false): Promise<string> {
 	);
 	// One document of decisions, split into records by heading, at .agents/ADRs.md.
 	await writeFile(
-		join(root, ".agents", "notes", "ADRs.md"),
+		join(root, ".agents", "ADRs.md"),
 		"# Architecture decision records\n\n## ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n### Decision\n\nFixture decision.\n\n### Consequences\n\nFixture consequence.\n",
 	);
 	await writeFile(
@@ -90,7 +89,7 @@ describe("@darkfactory/docs", () => {
 		expect(graph.pages.map((page) => page.id)).toEqual([
 			"home",
 			"agents-plugins-df-rules-skills-001-test",
-			"darkfactory-adrs-md-adr-0001-test",
+			"agents-adrs-md-adr-0001-test",
 			"architecture-decisions",
 		]);
 		expect(graph.pages.find((page) => page.id === "architecture-decisions")?.markdown).toContain("ADR-0001");
@@ -101,7 +100,7 @@ describe("@darkfactory/docs", () => {
 	test("rejects non-current ADRs", async () => {
 		const root = await fixture();
 		await writeFile(
-			join(root, ".agents", "notes", "ADRs.md"),
+			join(root, ".agents", "ADRs.md"),
 			"# Architecture decision records\n\n## ADR-0002 — Not current\n\n**Status**: Proposed\n",
 		);
 		expect(() => compileDocsContentGraph(root)).toThrow("ADR must have Status: Accepted");
@@ -143,7 +142,7 @@ describe("@darkfactory/docs", () => {
 		expect(await readFile(join(site, "index.html"), "utf8")).toContain("See");
 		const apiPage = await readFile(join(site, "api", "index.html"), "utf8");
 		expect(apiPage).toContain("FixtureApi");
-		expect(apiPage).toContain('href="../../../agents-plugins-df-rules-skills-001-test/"');
+		expect(apiPage).toContain('href="../agents-plugins-df-rules-skills-001-test/"');
 		expect(JSON.parse(await readFile(join(site, "content.json"), "utf8")).api.name).toBe("Fixture API");
 	});
 });

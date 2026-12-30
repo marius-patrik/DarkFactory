@@ -565,7 +565,7 @@ describe("issue templates", () => {
 
 describe("ignored runtime state", () => {
 	it("test_gitignore_excludes_generated_documentation_data: generated JSON is a CI output", () => {
-		const lines = readFileSync(join(repoRoot, ".gitignore"), "utf8").split("\n");
+		const lines = readFileSync(join(repoRoot, ".gitignore"), "utf8").split(/\r?\n/u);
 		expect(lines).toContain(".agents/generated/");
 	});
 });
@@ -690,7 +690,9 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
-		const tagIndex = steps(release, "publish").findIndex((step) => step.name === "Create the tag and the release");
+		const tagIndex = steps(release, "publish").findIndex(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
@@ -756,7 +758,9 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
@@ -811,7 +815,7 @@ describe("branch roles", () => {
 
 describe("shared workflow contracts", () => {
 	it("test_agent_job_has_a_single_if_condition: duplicate YAML job keys invalidate workflow_call", () => {
-		const job = workflowSource("agent.yml").split("\n  run-agent:\n")[1] ?? "";
+		const job = workflowSource("agent.yml").replaceAll("\r\n", "\n").split("\n  run-agent:\n")[1] ?? "";
 		expect(job).not.toBe("");
 		expect([...job.matchAll(/^ {4}if:/gm)]).toHaveLength(1);
 	});

@@ -148,9 +148,12 @@ describe("the declared hooks are reachable by the runner", () => {
 				// Evidence every hook in this capability can evaluate: a source file, its test, a
 				// conforming commit message and a conforming branch name.
 				context({
-					changedFiles: ["packages/harness/src/ci/detected.ts", ".github/tests/harness/ci/detected.test.ts"],
+					changedFiles: [
+						"packages/harness/src/ci/detected.ts",
+						".dev/tests/packages/harness/test/ci/workflow-python.test.ts",
+					],
 					sourceFiles: ["packages/harness/src/ci/detected.ts"],
-					testFiles: [".github/tests/harness/ci/detected.test.ts"],
+					testFiles: [".dev/tests/packages/harness/test/ci/workflow-python.test.ts"],
 					commitMessage: "fix(ci): a conforming subject",
 					branch: "v1/hookenforce",
 				}),
