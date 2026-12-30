@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { GitHubClient } from "../../../github/src/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
 import { plan } from "./planner.ts";
+import { runGraph, type NodeHandlers } from "./executor.ts";
 import { loadRunState, saveRunState } from "./run-state.ts";
 import { validateGraph } from "./validator.ts";
 
@@ -81,6 +83,11 @@ export async function dispatch(
 	argv: string[],
 	options?: {
 		checkStateSource?: CheckStateSource;
+		createRuntime?: (input: {
+			subject: string;
+			runDir: string;
+			graph: ReturnType<typeof validateGraph>;
+		}) => Promise<{ handlers: NodeHandlers; onAction?: (action: never, state: never) => Promise<void> | void }>;
 	},
 ): Promise<void> {
 	const opts = parseArgs(argv);
@@ -108,6 +115,18 @@ export async function dispatch(
 	let gateResult: ChecksGateResult | undefined;
 
 	if (translated.event.type === "checks.completed") {
+		if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN && !options?.checkStateSource) {
+			// Without API access the suite conclusion is the evidence available.
+			const conclusion = (translated.event as { conclusion?: string }).conclusion;
+			gateResult = {
+				conclusion: conclusion === "success" || conclusion === "required_green" ? "required_green" : "failed",
+				missing: [],
+				pending: [],
+				failing: [],
+			} as ChecksGateResult;
+			(translated.event as { type: "checks.completed"; conclusion: string }).conclusion =
+				gateResult.conclusion === "required_green" ? "required_green" : "failed";
+		}
 		const env: GitHubTokenEnv & GitHubRepoEnv = {
 			GH_TOKEN: process.env.GH_TOKEN,
 			GITHUB_TOKEN: process.env.GITHUB_TOKEN,
@@ -169,13 +188,25 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
 	// Print the output
 	console.log(JSON.stringify(output));
 
-	await saveRunState(runsDir, subject, runState);
+	if (!(options?.createRuntime && action.type === "run")) await saveRunState(runsDir, subject, runState);
+	if (options?.createRuntime && action.type === "run") {
+		const runDir = join(runsDir, subject);
+		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
+		await runGraph(
+			workflowGraph,
+			runDir,
+			runtime.handlers,
+			translated.event,
+			runtime.onAction ? { onAction: runtime.onAction as never } : {},
+		);
+	}
 }
 
 export type { TranslatedEvent } from "./events.ts";
