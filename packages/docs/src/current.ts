@@ -21,11 +21,12 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	join("docs", "home.md"),
 	"tsconfig.docs.json",
 	".claude",
+	join(".agents", "README.md"),
 	join(".agents", "CLAUDE.md"),
 	"properdocs.yml",
 	"mkdocs.yml",
 	"harness/README.md",
-	// The notes tree is retired. It held a symlink to the README, which is what .agents/README.md already is,
+	// The notes tree is retired. It held a symlink to the README, which is what the root already is,
 	// so a file reintroduced there is content nothing reads.
 	join(".agents", "notes"),
 	// The records live in one document now, so the per-decision directory is a retired surface too.

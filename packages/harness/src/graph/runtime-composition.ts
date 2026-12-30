@@ -1,36 +1,191 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { GitHubRepository } from "../../../github/src/repository.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { Candidate } from "../failover.ts";
-import type { GitHubRepository } from "../github/repository.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
+import type { ConflictResolver } from "../workspace/conflict-repair.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
-import { FileProductionEffectJournal } from "./effect-journal.ts";
-import type { NodeHandlers } from "./executor.ts";
+import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
+import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
+import type { RunGraphOptions } from "./executor.ts";
 import { runGraph } from "./executor.ts";
 import {
+	createGitHubProductionEffects,
+	createProductionGraphEffects,
+	createRepositoryProductionEffects,
+	type GitHubMergeBoundary,
+	productionWorkspaceOperations,
+} from "./production-composition.ts";
+import {
 	createProductionActionHandler,
+	createProductionGraphHandlers,
 	createProductionHandlers,
-	type ProductionModelEffects,
+	type ProductionGraphHandlerOptions,
 } from "./production-handlers.ts";
-import type { GraphEvent, RunState, WorkflowGraph } from "./types.ts";
-/** Input used to build a subject-scoped dispatch runtime. */
-export interface DispatchRuntimeInput {
-	subject: string;
-	runDir: string;
-	graph: WorkflowGraph;
-}
-/** Handlers and action hook for one dispatch runtime. */
-export interface DispatchRuntime {
-	handlers: NodeHandlers;
-	onAction?: (
-		action: Exclude<import("./types.ts").PlanAction, { type: "run" } | { type: "none" }>,
-		state: RunState,
-	) => Promise<void> | void;
+import type { ProductionModelEffects } from "./production-model.ts";
+import { contextFingerprint } from "./review-loop.ts";
+import type { GraphEvent, PlanAction, RunState } from "./types.ts";
+
+type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
+
+/** Dependencies are supplied by the CLI/operator; no credentials or model routing live here. */
+export interface ProductionRuntimeFactoryOptions {
+	repoDir: string;
+	repository: GitHubRepository;
+	/** Conditional PR merger provided by packages/github; graph never issues REST directly. */
+	mergeBoundary: GitHubMergeBoundary;
+	model: ProductionGraphHandlerOptions["model"];
+	loadPlanningContext: ProductionGraphHandlerOptions["loadPlanningContext"];
+	automation?: ProductionGraphHandlerOptions["automation"];
+	workRoot?: string;
+	resolveConflict?: ConflictResolver;
+	/** DF-10 must provide a GitHub-backed, renewable and fenced lease for multi-runner execution. */
+	distributedLease?: RunGraphOptions["distributedLease"];
+	/**
+	 * Serialized external-effect fence for multi-runner operation. Lease
+	 * ownership alone cannot fence a GitHub mutation already in flight, so
+	 * distributed operation requires this fence and a shared effect journal.
+	 */
+	externalEffectFence?: { assertOwned(): Promise<void> };
+	/** Effect journal shared by every runner; required with distributedLease. */
+	sharedEffectJournal?: FileProductionEffectJournal;
+	/** Explicitly permit one-host-only operation while GitHub transport is not connected. */
+	localOnly?: boolean;
 }
 
-import { createProductionGraphEffects } from "./production-composition.ts";
+/** Stable comment identity also differentiates repeated reminders by ingress delivery. */
+function actionIdentity(state: RunState, action: ExternalAction): string {
+	const eventId = (state as RunState & { active_event_id?: string }).active_event_id;
+	if (!eventId) throw new Error("Production gate/comment action has no stable ingress identity");
+	return createHash("sha256")
+		.update(JSON.stringify([state.run_id, eventId, action.node, action.type, action]))
+		.digest("hex");
+}
+
+function actionMessage(action: ExternalAction): string {
+	if (action.type === "gate") {
+		return `Gate \`${action.node}\` awaits authorized approval. Reply \`/df approve\` or \`/df reject\`.`;
+	}
+	return action.type === "comment" ? action.message : `Hint: ${action.message}`;
+}
+
+/**
+ * Compose one subject-scoped graph runtime from real workspace/GitHub adapters.
+ *
+ * This is a factory for the existing executor, not another stage scheduler.
+ * CI and model routing enter exclusively through explicit dependencies.
+ */
+export function createProductionRuntimeFactory(options: ProductionRuntimeFactoryOptions) {
+	const repository = createRepositoryProductionEffects({
+		repoDir: options.repoDir,
+		...(options.workRoot ? { workRoot: options.workRoot } : {}),
+		...(options.resolveConflict ? { resolveConflict: options.resolveConflict } : {}),
+	});
+	return async ({ subject, runDir, graph }: DispatchRuntimeInput): Promise<DispatchRuntime> => {
+		if (options.distributedLease && (!options.externalEffectFence || !options.sharedEffectJournal))
+			throw new Error(
+				"PostgreSQL lease ownership alone cannot fence in-flight GitHub mutations; " +
+					"distributed operation requires an external effect fence and a shared effect journal",
+			);
+		if (!options.distributedLease && !options.localOnly)
+			throw new Error("Production Request execution requires a fenced distributed lease or explicit localOnly mode");
+		const github = createGitHubProductionEffects(options.repository, {
+			requiredChecks: graph.checks.filter((check) => check.required).map((check) => check.name),
+			mergeBoundary: options.mergeBoundary,
+		});
+		const effects = options.sharedEffectJournal ?? new FileProductionEffectJournal(join(runDir, "effects"));
+		const handlers = createProductionGraphHandlers({
+			model: options.model,
+			repository,
+			github,
+			workspace: productionWorkspaceOperations,
+			loadPlanningContext: options.loadPlanningContext,
+			...(options.automation ? { automation: options.automation } : {}),
+		});
+		const target = Number(subject);
+		const issueNumber = Number.isSafeInteger(target) && target > 0 ? target : undefined;
+		const performAction = async (action: ExternalAction, state: RunState) => {
+			if (!issueNumber) {
+				throw new Error("Production graph action requires an attributable positive GitHub subject");
+			}
+			const id = actionIdentity(state, action);
+			const mutation = github.createComment({
+				issueNumber,
+				body: actionMessage(action),
+			});
+			await options.externalEffectFence?.assertOwned();
+			await runObservedProductionEffect(effects, id, "github.comment", {
+				observe: () => mutation.observe(id),
+				execute: () => mutation.execute(id),
+			});
+		};
+		const reconcileAction = async (action: ExternalAction, state: RunState) => {
+			if (!issueNumber) throw new Error("Cannot reconcile action without GitHub subject");
+			const id = actionIdentity(state, action);
+			const mutation = github.createComment({ issueNumber, body: actionMessage(action) });
+			// An interruption MAY have succeeded remotely, so replay only
+			// observed evidence. It cannot publish another copy.
+			await options.externalEffectFence?.assertOwned();
+			await runObservedProductionEffect(effects, id, "github.comment", {
+				observe: () => mutation.observe(id),
+				execute: async () => {
+					throw new Error("Interrupted action has no observed external evidence");
+				},
+			});
+		};
+		const lease = options.distributedLease;
+		const fence = options.externalEffectFence;
+		const distributedLease = lease
+			? {
+					withLease: <T>(
+						leaseRunDir: string,
+						work: (claim: { assertOwned(): Promise<void> }) => Promise<T>,
+					): Promise<T> =>
+						lease.withLease(leaseRunDir, (claim) =>
+							work({
+								assertOwned: async () => {
+									await claim.assertOwned();
+									await fence?.assertOwned();
+								},
+							}),
+						),
+				}
+			: undefined;
+		return {
+			handlers,
+			effects,
+			...(distributedLease ? { distributedLease } : {}),
+			onAction: performAction,
+			reconcileAction,
+			recoverableAutomations: ["request-intake", "pr-merge", "board-sync", "quota-resume"],
+			verifyPlanningContext: async (state: RunState) => {
+				const captured = state.outputs.planning_context;
+				if (!captured || typeof captured !== "object") return false;
+				const current = await options.loadPlanningContext({
+					runDir,
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration: state.iterations?.["request-intake"] ?? 1,
+				});
+				const base = await repository.observeBase();
+				return contextFingerprint(captured) === contextFingerprint({ ...current, base });
+			},
+			verifyChecks: async (headSha: string) => {
+				const required = graph.checks.filter((item) => item.required).map((item) => item.name);
+				if (required.length === 0) throw new Error("Graph has no explicit required external checks");
+				const observed = await options.repository.requiredCheckStatus(headSha, required);
+				return observed.state === "success" && !observed.missing.length && !observed.failing.length
+					? ("required_green" as const)
+					: observed.state === "failure"
+						? ("failed" as const)
+						: ("pending" as const);
+			},
+		};
+	};
+}
 
 function requestAcceptanceCriteria(body: string): string[] {
 	return body
@@ -156,7 +311,7 @@ async function observeBoardWorkflow(
 	throw new Error("Board sync workflow dispatch " + effectId + " was not observed");
 }
 
-export interface ProductionRuntimeFactoryOptions {
+export interface CanonicalProductionRuntimeFactoryOptions {
 	repoDir: string;
 	runsRoot: string;
 	repository: GitHubRepository;
@@ -169,7 +324,7 @@ export interface ProductionRuntimeFactoryOptions {
  *
  * This module is composition only: graph planning/execution/effect semantics stay in @darkfactory/core.
  */
-export function createProductionRuntimeFactory(options: ProductionRuntimeFactoryOptions) {
+export function createCanonicalProductionRuntimeFactory(options: CanonicalProductionRuntimeFactoryOptions) {
 	const buildRuntime = async (
 		input: Pick<DispatchRuntimeInput, "subject" | "runDir" | "graph">,
 	): Promise<DispatchRuntime> => {
