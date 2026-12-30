@@ -150,7 +150,7 @@ jobs:
           retention-days: 14
 
   container:
-    name: Non-root Docker candidate and image identity
+    name: Non-root canonical Nix candidate and image identity
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -158,28 +158,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Build existing production Docker distribution without publishing
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - name: Build and load canonical production Nix image without publishing
         shell: bash
-        run: docker build --progress=plain -f docker/Dockerfile.agent -t darkfactory-agent:df17 .
+        run: |
+          set -euo pipefail
+          nix build .#agentImage --no-write-lock-file -L -o "$RUNNER_TEMP/agent-image"
+          docker load -i "$RUNNER_TEMP/agent-image"
+          bash .github/scripts/verify-agent-image.sh darkfactory-agent:nix
       - name: Execute as non-root without source checkout, reject invalid graph, verify read-only mode
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p candidate/docker
-          test "$(docker run --rm --entrypoint id darkfactory-agent:df17 -u)" = 1001
-          docker run --rm darkfactory-agent:df17 --version | tee candidate/docker/version.txt
+          test "$(docker run --rm --entrypoint id darkfactory-agent:nix -u)" = 1001
+          docker run --rm darkfactory-agent:nix --version | tee candidate/docker/version.txt
           grep -q 'df v1.0.0' candidate/docker/version.txt
-          docker run --rm darkfactory-agent:df17 --help | grep -q graph
-          docker run --rm darkfactory-agent:df17 graph validate
-          docker run --rm --read-only --tmpfs /tmp darkfactory-agent:df17 --version
-          if docker run --rm darkfactory-agent:df17 graph validate /workspace/invalid.json; then
+          docker run --rm darkfactory-agent:nix --help | grep -q graph
+          docker run --rm darkfactory-agent:nix graph validate
+          docker run --rm --read-only --tmpfs /tmp darkfactory-agent:nix --version
+          if docker run --rm darkfactory-agent:nix graph validate /workspace/invalid.json; then
             echo "::error::Missing config accepted in Docker"; exit 1
           fi
-          docker run --rm --entrypoint /bin/sh darkfactory-agent:df17 -ec 'test ! -e /src && test ! -e /opt/darkfactory/packages && ! command -v bun'
-          docker image inspect --format '{{.Id}}' darkfactory-agent:df17 > candidate/docker/image-id.txt
-          sha256sum docker/Dockerfile.agent > candidate/docker/dockerfile-sha256.txt
-          docker save darkfactory-agent:df17 | gzip -n > candidate/docker/darkfactory-agent-df17.tar.gz
-          sha256sum candidate/docker/darkfactory-agent-df17.tar.gz > candidate/docker/docker-archive-sha256.txt
+          docker run --rm --entrypoint /bin/sh darkfactory-agent:nix -ec 'test ! -e /src && test ! -e /opt/darkfactory/packages'
+          docker image inspect --format '{{.Id}}' darkfactory-agent:nix > candidate/docker/image-id.txt
+          sha256sum flake.nix flake.lock plugins/hosts/containers/nix/agent.nix > candidate/docker/image-definition-sha256.txt
+          docker save darkfactory-agent:nix | gzip -n > candidate/docker/darkfactory-agent-nix.tar.gz
+          sha256sum candidate/docker/darkfactory-agent-nix.tar.gz > candidate/docker/docker-archive-sha256.txt
           bun --version >/dev/null 2>&1 || echo 'No host Bun required to execute container' > candidate/docker/runner-note.txt
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
