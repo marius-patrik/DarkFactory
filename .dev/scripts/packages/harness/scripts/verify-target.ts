@@ -13,9 +13,10 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { RECORD_SUFFIX, writeReleaseChecksums } from "./release-checksums.ts";
 import { releaseAssetName, requireReleaseTarget } from "./release-targets.ts";
 
-const harnessRoot = dirname(import.meta.dir);
-// The wrapper is a repository-level script, two directories above plugins/harness.
-const repositoryRoot = resolve(harnessRoot, "..", "..");
+// This script lives at .dev/scripts/packages/harness/scripts/, mirroring packages/harness:
+// the repository root is five directories up, and build.ts emits into packages/harness/dist.
+const repositoryRoot = resolve(import.meta.dir, "..", "..", "..", "..", "..");
+const harnessRoot = join(repositoryRoot, "packages", "harness");
 const dist = join(harnessRoot, "dist");
 const args = process.argv.slice(2);
 const targetName = args[args.indexOf("--target") + 1] ?? `${process.platform}-${process.arch}`;
