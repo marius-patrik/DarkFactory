@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { GitHubRepository } from "../../../github/src/repository.ts";
 import { slugify } from "../../../keychain/src/import/slugify.ts";
-import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
 import { repairObservedMergeConflicts, type ConflictResolver } from "../workspace/conflict-repair.ts";
 import { commitChunk, type CommitIdentity } from "../workspace/commitChunk.ts";
@@ -14,10 +13,11 @@ import { pushBranch } from "../workspace/pushBranch.ts";
 import { runDetectedVerification } from "../workspace/runVerify.ts";
 import { scopeCheck } from "../workspace/scopeCheck.ts";
 import { updateBranch } from "../workspace/updateBranch.ts";
+import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { NodeContext } from "./executor.ts";
 import type {
-	FinishProductionGitHubEffects,
-	FinishProductionRepositoryEffects,
+	CanonicalProductionGitHubEffects,
+	CanonicalProductionRepositoryEffects,
 	ObservedProductionEffect,
 	ProductionGitHubEffects,
 	ProductionGraphEffects,
@@ -445,11 +445,11 @@ function headSha(worktree: string): string {
 }
 
 /** Temporary composition adapter from existing deterministic workspace primitives into core graph effects. */
-export function createFinishRepositoryProductionEffects(options: {
+export function createCanonicalRepositoryProductionEffects(options: {
 	repoDir: string;
 	workRoot?: string;
 	identity?: CommitIdentity;
-}): FinishProductionRepositoryEffects {
+}): CanonicalProductionRepositoryEffects {
 	const repoDir = resolve(options.repoDir);
 	const workRoot = resolve(options.workRoot ?? join(repoDir, ".darkfactory", "worktrees"));
 	const identity = options.identity ?? DEFAULT_IDENTITY;
@@ -508,15 +508,15 @@ export function createFinishRepositoryProductionEffects(options: {
 	};
 }
 
-function finishEffectMarker(effectId: string): string {
+function canonicalEffectMarker(effectId: string): string {
 	return `<!-- darkfactory-effect:${effectId} -->`;
 }
 
 /** Temporary composition adapter from the current GitHub transport into core graph effects. */
-export function createFinishGitHubProductionEffects(repository: GitHubRepository): FinishProductionGitHubEffects {
+export function createCanonicalGitHubProductionEffects(repository: GitHubRepository): CanonicalProductionGitHubEffects {
 	return {
 		async ensurePullRequest(input) {
-			const marker = finishEffectMarker(input.effectId);
+			const marker = canonicalEffectMarker(input.effectId);
 			const existing = (await repository.listPullRequests({ head: input.head, base: input.base, state: "all" })).find(
 				(pr) => pr.body?.includes(marker),
 			);
@@ -552,7 +552,7 @@ export function createFinishGitHubProductionEffects(repository: GitHubRepository
 			return { value: { number }, evidence: `issue-closed:${number}` };
 		},
 		async createComment({ effectId, number, body }) {
-			const marker = finishEffectMarker(effectId);
+			const marker = canonicalEffectMarker(effectId);
 			const existing = (await repository.listComments(number)).find((comment) => comment.body?.includes(marker));
 			if (existing) return { value: { commentId: existing.id }, evidence: `comment:${existing.id}` };
 			const comment = await repository.createComment(number, `${body}\n\n${marker}`);
@@ -579,8 +579,8 @@ export function createProductionGraphEffects(options: {
 }): ProductionGraphEffects {
 	return {
 		journal: options.journal,
-		repository: createFinishRepositoryProductionEffects({ repoDir: options.repoDir }),
-		...(options.repository ? { github: createFinishGitHubProductionEffects(options.repository) } : {}),
+		repository: createCanonicalRepositoryProductionEffects({ repoDir: options.repoDir }),
+		...(options.repository ? { github: createCanonicalGitHubProductionEffects(options.repository) } : {}),
 		workspace: {
 			changedFiles,
 			scopeCheck,

@@ -1,14 +1,18 @@
 import { createHash } from "node:crypto";
-import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/src/planning.ts";
-import { alignmentResultSchema, reviewResultSchema } from "../../../protocol/src/result-capture.ts";
-import type { AgentNode, AutomationNode, PlanAction, RunState } from "../../../protocol/src/workflow.ts";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { z } from "zod";
 import { captureCodeResult, type CodeWorkspaceOperations } from "../../../core/src/result-capture.ts";
+import type { PlanningArtifact, PlanningContextPacket } from "../../../protocol/src/planning.ts";
+import { alignmentResultSchema, reviewResultSchema } from "../../../protocol/src/result-capture.ts";
+import type { AutomationNode, PlanAction, RunState } from "../../../protocol/src/workflow.ts";
 import { assertMergeAuthorization } from "./approval-evidence.ts";
-import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import type { ObservedEffect } from "./durable-effects.ts";
+import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
+import { ProductionQuotaExhaustedError, type ProductionModelEffects } from "./production-model.ts";
 import { contextFingerprint } from "./review-loop.ts";
+import type { AgentNode } from "./types.ts";
+
+export { ProductionQuotaExhaustedError, type ProductionModelEffects } from "./production-model.ts";
 
 /** The same exact-ID observer must be used on a fresh attempt and on recovery. */
 export interface ExternalMutation<T> {
@@ -404,7 +408,7 @@ export interface ObservedProductionEffect<T> {
 }
 
 /** Repository and workspace mutations used by production graph handlers. */
-export interface FinishProductionRepositoryEffects {
+export interface CanonicalProductionRepositoryEffects {
 	observeBase(): Promise<{ defaultBranch: string; sha: string }>;
 	ensureWorktree(input: {
 		effectId: string;
@@ -437,7 +441,7 @@ export interface FinishProductionRepositoryEffects {
 }
 
 /** GitHub mutations used by production graph handlers. */
-export interface FinishProductionGitHubEffects {
+export interface CanonicalProductionGitHubEffects {
 	ensurePullRequest(input: {
 		effectId: string;
 		head: string;
@@ -470,40 +474,13 @@ export interface ProductionAutomationEffects {
 /** Final effect boundary consumed by the core production graph handlers. */
 export interface ProductionGraphEffects {
 	journal: ProductionEffectJournal;
-	repository: FinishProductionRepositoryEffects;
-	github?: FinishProductionGitHubEffects;
+	repository: CanonicalProductionRepositoryEffects;
+	github?: CanonicalProductionGitHubEffects;
 	automation: ProductionAutomationEffects;
 	/** Read-only workspace observations/verification used by #329 code-node truth capture. */
 	workspace: CodeWorkspaceOperations;
 	/** Loads the authoritative non-base Planning context; repository base is observed separately. */
 	loadPlanningContext(ctx: NodeContext): Promise<Omit<PlanningContextPacket, "base">>;
-}
-
-/** Model-backed operations injected by the CLI/runtime composition layer. */
-export interface ProductionModelEffects {
-	runPrompt(
-		prompt: string,
-		options: {
-			workdir?: string;
-			reasoning?: "standard" | "hard";
-			chain?: string[];
-			timeout?: string;
-			feedback?: string;
-			nodeId: string;
-		},
-	): Promise<AssistantMessage>;
-	extractJudgement<T>(input: { answer: string; schema: z.ZodType<T>; nodeId: string; ctx: NodeContext }): Promise<T>;
-}
-
-/** Routed model failure that records the exact candidate blocked by quota/capacity state. */
-export class ProductionQuotaExhaustedError extends Error {
-	constructor(
-		message: string,
-		readonly candidate: { provider: string; account: string; model: string },
-	) {
-		super(message);
-		this.name = "ProductionQuotaExhaustedError";
-	}
 }
 
 /** Configuration for final core-owned production graph handlers. */
@@ -887,7 +864,7 @@ export function createProductionHandlers(options: ProductionHandlerOptions): Nod
 /** Final core-owned side-effect handler for graph gate/comment/hint actions. */
 export function createProductionActionHandler(options: {
 	journal: ProductionEffectJournal;
-	github?: FinishProductionGitHubEffects;
+	github?: CanonicalProductionGitHubEffects;
 	targetNumber?: number;
 	onGate?(nodeId: string, state: RunState): void | Promise<void>;
 	onComment?(message: string, state: RunState): void | Promise<void>;
