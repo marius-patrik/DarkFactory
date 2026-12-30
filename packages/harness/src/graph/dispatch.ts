@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { GitHubClient } from "../../../github/src/client.ts";
 import { GitHubRepository } from "../../../github/src/repository.ts";
 import { bundledGraphPath } from "./assets.ts";
 import { type CheckStateSource, type ChecksGateResult, evaluateChecksGate } from "./checks-gate.ts";
 import { type TranslatedEvent, translateGitHubEvent } from "./events.ts";
-import { runGraph, type NodeHandlers, type RunGraphOptions } from "./executor.ts";
-import type { WorkflowGraph } from "./types.ts";
+import { type NodeHandlers, type RunGraphOptions, runGraph } from "./executor.ts";
 import { plan } from "./planner.ts";
 import { loadRunState, saveRunState } from "./run-state.ts";
+import type { WorkflowGraph } from "./types.ts";
 import { validateGraph } from "./validator.ts";
 
 /**

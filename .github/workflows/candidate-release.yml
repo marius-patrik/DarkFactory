@@ -26,7 +26,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       - id: targets
         run: |
-          bun packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/candidate-targets.json"
+          bun .dev/scripts/packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/candidate-targets.json"
           echo "matrix=$(jq -c . "$RUNNER_TEMP/candidate-targets.json")" >> "$GITHUB_OUTPUT"
   build:
     name: Native executable - ${{ matrix.target }}
@@ -44,7 +44,7 @@ jobs:
       - name: Build native source-free artifact
         run: bun run build --target=${{ matrix.target }}
       - name: Execute packaged artifact and verify SHA-256
-        run: bun packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
+        run: bun .dev/scripts/packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
       - name: Retain candidate bytes for provenance inspection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -137,7 +137,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/web/scripts/build.ts packages/web/dist
+          bun .dev/scripts/packages/web/scripts/build.ts packages/web/dist
           bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df17-site" --web-dist packages/web/dist --base-path /DarkFactory/
           bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df17-site" --base-path /DarkFactory/
 
@@ -158,7 +158,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate/security
-          bun packages/harness/scripts/candidate-evidence.ts sbom --out candidate/security/sbom.cdx.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts sbom --out candidate/security/sbom.cdx.json
           git grep -nE 'uses: [^#]+@(v[0-9]+|main|master)' -- .github/workflows/release.yml .github/workflows/candidate-release.yml .github/workflows/df17-source-free-candidate.yml > candidate/security/unpinned-actions.txt || true
           if test -s candidate/security/unpinned-actions.txt; then
             echo "::error::Floating action references found (see retained security findings)"
@@ -191,7 +191,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/capability-security.test.ts .github/tests/release/promotion-evidence.test.ts .github/tests/release/promotion-preflight.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/capability-security.test.ts .dev/tests/packages/release/test/promotion-evidence.test.ts .dev/tests/packages/release/test/promotion-preflight.test.ts
 
   df22-fleet:
     name: fleet
@@ -205,7 +205,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/board/fleet.test.ts .github/tests/harness/graph/executor.test.ts .github/tests/harness/graph/distributed-lease.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/board/fleet.test.ts .dev/tests/packages/harness/test/graph/executor.test.ts .dev/tests/packages/harness/test/graph/distributed-lease.test.ts
 
   df22-web-ux:
     name: web-ux
@@ -219,7 +219,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/web
+      - run: bun test ./.dev/tests/apps/web/test
 
   df22-governed-e2e:
     name: governed-e2e
@@ -233,7 +233,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/graph/production-git.test.ts .github/tests/harness/graph/merge-gate-rebinding.test.ts .github/tests/harness/graph/merge-reconciliation.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/graph/production-git.test.ts .dev/tests/packages/harness/test/graph/merge-gate-rebinding.test.ts .dev/tests/packages/harness/test/graph/merge-reconciliation.test.ts
 
   df22-npm-install:
     name: npm install - ${{ matrix.target }}
@@ -263,7 +263,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
+          bun .dev/scripts/packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
           prefix=$(mktemp -d)
           npm install --prefix "$prefix" --ignore-scripts --no-fund ./candidate/npm/*.tgz
           test -f "$prefix/node_modules/@darkfactory/cli/bin/df.cjs"
@@ -358,7 +358,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate/extra
-          bun packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
+          bun .dev/scripts/packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
           cp candidate/npm/*.tgz candidate/extra/
           cp candidate/native-readback.txt candidate/extra/native-readback.txt
       - name: Rebuild and package verified integrated Web and Docs distribution
@@ -369,7 +369,7 @@ jobs:
         run: |
           set -euo pipefail
           bun run docs
-          bun packages/web/scripts/build.ts packages/web/dist
+          bun .dev/scripts/packages/web/scripts/build.ts packages/web/dist
           bun scripts/build-docs.ts --repo-root . --out "$RUNNER_TEMP/df22-site" --web-dist packages/web/dist --base-path /DarkFactory/
           bun scripts/build-docs.ts --verify-artifact "$RUNNER_TEMP/df22-site" --base-path /DarkFactory/
           tar -czf candidate/extra/unified-web-docs.tar.gz -C "$RUNNER_TEMP/df22-site" .
@@ -390,7 +390,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-evidence.ts sbom --out candidate/extra/sbom.cdx.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts sbom --out candidate/extra/sbom.cdx.json
           bun audit --audit-level=high --json > candidate/extra/bun-audit.json
           git grep -nE 'uses: [^#]+@(v[0-9]+|main|master)' -- .github/workflows/release.yml .github/workflows/candidate-release.yml .github/workflows/df17-source-free-candidate.yml > candidate/extra/unpinned-actions.txt || true
           test ! -s candidate/extra/unpinned-actions.txt
@@ -406,7 +406,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-stage-a.ts --native candidate/native --extra candidate/extra --out candidate/technical-candidate.json
+          bun .dev/scripts/packages/harness/scripts/candidate-stage-a.ts --native candidate/native --extra candidate/extra --out candidate/technical-candidate.json
           sha256sum candidate/technical-candidate.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

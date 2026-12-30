@@ -9,32 +9,10 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { formatCaptureSchema } from "./capture-schema.ts";
-import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
-import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
-import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
-import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
-import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
-import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
-import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
-import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
-import {
-	ConfiguredBorrowedCredentialCoordinator,
-	defaultDfHome,
-	exportCredentialAccount,
-	FileCredentialStore,
-	importCredentialAccount,
-	loadVaultKey,
-	OsExternalKeyring,
-	parseAccountId,
-} from "../../../packages/keychain/src/index.ts";
-import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
-import { runPluginCli } from "../../../packages/plugins/src/index.ts";
-import { runCiCli } from "./ci.ts";
-import { OperatorCliError, runOperatorCli, runOperatorTui } from "./operator.ts";
-import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
 import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -42,8 +20,6 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -57,6 +33,7 @@ import {
 	RunTimeoutError,
 } from "../../../packages/harness/src/harness/supervisor.ts";
 import { runDoctorIdentities } from "../../../packages/harness/src/identities/index.ts";
+import { executableReleaseVersion, runReleasedInstaller } from "../../../packages/harness/src/install/released-df.ts";
 import { LimitLedger } from "../../../packages/harness/src/limits/ledger.ts";
 import { QuotaEngine } from "../../../packages/harness/src/limits/quota-engine.ts";
 import { buildQuotaReport, operatorQuotaSnapshot } from "../../../packages/harness/src/limits/quota-report.ts";
@@ -93,6 +70,29 @@ import {
 	pinSubmoduleBranches,
 	updateSubmodules,
 } from "../../../packages/harness/src/workspace/submodules.ts";
+import { importAntigravityAccount, OsKeyringAdapter } from "../../../packages/keychain/src/import/antigravity.ts";
+import { importClaudeAccount } from "../../../packages/keychain/src/import/claude.ts";
+import { importCodexAccount } from "../../../packages/keychain/src/import/codex.ts";
+import { importGrokAccount } from "../../../packages/keychain/src/import/grok.ts";
+import { OsClaudeKeyringAdapter } from "../../../packages/keychain/src/import/keyring.ts";
+import { importKimiAccount } from "../../../packages/keychain/src/import/kimi.ts";
+import { OsHomeReader } from "../../../packages/keychain/src/import/reader.ts";
+import type { ExternalCredentialSourceConfig, ExternalExpiryFormat } from "../../../packages/keychain/src/index.ts";
+import {
+	ConfiguredBorrowedCredentialCoordinator,
+	defaultDfHome,
+	exportCredentialAccount,
+	FileCredentialStore,
+	importCredentialAccount,
+	loadVaultKey,
+	OsExternalKeyring,
+	parseAccountId,
+} from "../../../packages/keychain/src/index.ts";
+import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
+import { runPluginCli } from "../../../packages/plugins/src/index.ts";
+import { formatCaptureSchema } from "./capture-schema.ts";
+import { runCiCli } from "./ci.ts";
+import { OperatorCliError, runOperatorCli, runOperatorTui } from "./operator.ts";
 
 function usage(): string {
 	return [

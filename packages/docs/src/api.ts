@@ -5,7 +5,7 @@ import { Application, type JSONOutput, ReflectionKind } from "typedoc";
 import { resolveRepositoryActions } from "../../capability/src/actions.ts";
 import type { CapabilityDefinition } from "../../capability/src/index.ts";
 import { discoverCapabilities, resolveCapabilities } from "../../capability/src/loader.ts";
-import { detectRepositoryEvidence, type RepositoryEvidence } from "../../../packages/core/src/repository-evidence.ts";
+import { detectRepositoryEvidence, type RepositoryEvidence } from "../../core/src/repository-evidence.ts";
 import { type DocsConfig, type DocsTypeScriptApiConfig, loadDocsConfig } from "./config.ts";
 import {
 	compileDocsContentGraph,

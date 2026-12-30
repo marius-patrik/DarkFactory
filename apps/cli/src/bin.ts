@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { exitCodeFor, main } from "./cli.ts";
 import { redactErrorMessage } from "../../../packages/harness/src/redaction.ts";
+import { exitCodeFor, main } from "./cli.ts";
 
 main().catch((error: unknown) => {
 	const message = redactErrorMessage(error);

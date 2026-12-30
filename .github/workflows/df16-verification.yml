@@ -22,5 +22,5 @@ jobs:
       - run: bun run typecheck
       - run: bun run format:check
       - run: bun run lint
-      - run: bun test ./.github/tests/release/promotion-evidence.test.ts ./.github/tests/release/version-transitions.test.ts ./.github/tests/release/promotion-preflight.test.ts
+      - run: bun test ./.dev/tests/packages/release/test/promotion-evidence.test.ts ./.dev/tests/packages/release/test/version-transitions.test.ts ./.dev/tests/packages/release/test/promotion-preflight.test.ts
       - run: bun run test

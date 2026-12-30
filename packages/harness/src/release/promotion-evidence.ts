@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import {
+	RELEASE_TARGETS,
+	releaseAssetNames,
+} from "../../../../.dev/scripts/packages/harness/scripts/release-targets.ts";
 import { CAPABILITY_ABI_VERSION } from "../../../capability/src/abi.ts";
-import { RELEASE_TARGETS, releaseAssetNames } from "../../scripts/release-targets.ts";
 
 /** DF-19: Stage A is immutable pre-merge technical evidence. Stage B is a separate post-merge seal. */
 export const REQUIRED_ACCEPTANCE = [
