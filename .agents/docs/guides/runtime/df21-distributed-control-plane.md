@@ -4,7 +4,7 @@
 
 ## Coordination and atomicity
 
-`PostgresGraphLease` uses PostgreSQL's unique-key `INSERT ... ON CONFLICT ... DO UPDATE ... WHERE expires_at <= clock_timestamp() RETURNING generation` as the linearization point for acquisition and expiry handover. Its owner UUID and monotonically increasing generation are stored in `darkfactory_graph_leases`. Renewal, ownership assertions and release match **both** identity and generation and use the database clock. The table must be migrated once using packages/harness/sql/graph-leases.sql; never delete expired rows and reset generations.
+`PostgresGraphLease` uses PostgreSQL's unique-key `INSERT ... ON CONFLICT ... DO UPDATE ... WHERE expires_at <= clock_timestamp() RETURNING generation` as the linearization point for acquisition and expiry handover. Its owner UUID and monotonically increasing generation are stored in `darkfactory_graph_leases`. Renewal, ownership assertions and release match **both** identity and generation and use the database clock. The table must be migrated once using the graph-lease SQL migration under `packages/harness/`; never delete expired rows and reset generations.
 
 GitHub's REST update-ref contract offers fast-forward enforcement (`force: false`), **not a documented expected-old-SHA compare-and-swap**. Read-then-update, annotations, issues, repository variables, workflow concurrency and comments do not establish a safely expiring distributed lock. No GitHub-native lease is supplied.
 
@@ -61,7 +61,7 @@ The current adapter provides no general-purpose remote PR body/update effect and
 
 ## Verification and outstanding acceptance
 
-An isolated GitHub Actions workflow, `.github/workflows/df21-verification.yml`, provisions actual PostgreSQL and exercises independent Bun worker processes. It also runs typecheck, Biome, focused GitHub/graph tests and the entire suite. A workflow run must be inspected against the *final commit SHA*; an earlier green run is insufficient.
+There is no isolated DF-21 verification workflow: the duplicate acceptance workflows were retired, and the PostgreSQL lease tests skip unless a real PostgreSQL connection string is provided. Verification therefore still requires an exact-head run against actual PostgreSQL exercising independent Bun worker processes, plus typecheck, Biome, focused GitHub/graph tests and the entire suite; an earlier green run is insufficient.
 
 Outstanding before ACCEPT:
 

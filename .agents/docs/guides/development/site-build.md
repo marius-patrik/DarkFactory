@@ -44,6 +44,6 @@ Browser acceptance must be conducted against a clean extracted artifact (not syn
 
 ## Publication security gate
 
-Site promotion takes `candidate_sha`, `web_build_run_id` and explicit `promote` inputs. Build must validate source SHA/manifest and preserve the signed-off artifact as an unpublished candidate. Promotion additionally requires exact `v<package.json.version>` tag, candidate commit contained in protected `main`, a trusted Web-producing run on the identical ref, extracted checksums and the `github-pages` environment gate.
+Site promotion takes `candidate_sha`, `web_build_run_id` and explicit `promote` inputs. Build must validate source SHA/manifest and preserve the signed-off artifact as an unpublished candidate. Promotion additionally requires an exact `v<version>` release tag (counted in git tags, not package metadata), candidate commit contained in protected `main`, a trusted Web-producing run on the identical ref, extracted checksums and the `github-pages` environment gate.
 
 **External configuration that code cannot establish:** a repository admin must configure required human reviewers, self-approval prevention where available, deployment branch/tag restrictions, protected immutable release tags, and appropriate restrictions on who may dispatch production workflows. Capture environment protection API/UI readback and a denied unauthorized promotion attempt. If any is absent, do not dispatch `promote: true`. No Pages deployment is authorized merely because the build succeeds.

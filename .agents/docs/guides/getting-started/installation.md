@@ -12,7 +12,7 @@
 
 ## Native release installation
 
-The CLI source advertises `df install [--prefix DIR] [--check|--dry-run]` and `df update ...`, but publishing/installer equivalence must be proven on clean environments by #2709. Only use a manifest-verified, maintainer-promoted release. Verify the version with `df --version` and the release digest against published checksums; do not assume the root package.json version is the installed release.
+The CLI source advertises `df install [--prefix DIR] [--check|--dry-run]` and `df update ...`, but publishing/installer equivalence must be proven on clean environments by #2709. Only use a manifest-verified, maintainer-promoted release. Verify the version with `df --version` and the release digest against published checksums; the version is counted in git tags and there is no root package.json version field to assume from.
 
 ## Prerequisites
 
