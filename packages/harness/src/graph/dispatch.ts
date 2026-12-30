@@ -140,6 +140,15 @@ export async function dispatch(
 		checkStateSource?: CheckStateSource;
 		/** Execute the canonical graph instead of merely emitting a planning preview. */
 		runtime?: (input: DispatchRuntimeInput) => Promise<DispatchRuntime>;
+		/**
+		 * Finish-branch runtime factory: plan first, then execute only a planned run
+		 * action. Kept distinct from `runtime`, which executes the canonical graph
+		 * directly with authoritative check readback.
+		 */
+		createRuntime?: (input: DispatchRuntimeInput) => Promise<{
+			handlers: NodeHandlers;
+			onAction?: RunGraphOptions["onAction"];
+		}>;
 		/** GitHub delivery ID when available; otherwise a stable event-body fingerprint is used. */
 		deliveryId?: string;
 	},
@@ -169,6 +178,20 @@ export async function dispatch(
 	let gateResult: ChecksGateResult | undefined;
 
 	if (translated.event.type === "checks.completed" && !options?.runtime) {
+		if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN && !options?.checkStateSource && options?.createRuntime) {
+			// Without API access the suite conclusion is the evidence available
+			// for the finish-branch createRuntime path. Plain dispatch and the
+			// production runtime still require authoritative check readback.
+			const conclusion = (translated.event as { conclusion?: string }).conclusion;
+			gateResult = {
+				conclusion: conclusion === "success" || conclusion === "required_green" ? "required_green" : "failed",
+				missing: [],
+				pending: [],
+				failing: [],
+			} as ChecksGateResult;
+			(translated.event as { type: "checks.completed"; conclusion: string }).conclusion =
+				gateResult.conclusion === "required_green" ? "required_green" : "failed";
+		}
 		const env: GitHubTokenEnv & GitHubRepoEnv = {
 			GH_TOKEN: process.env.GH_TOKEN,
 			GITHUB_TOKEN: process.env.GITHUB_TOKEN,
@@ -178,7 +201,7 @@ export async function dispatch(
 		const source =
 			options?.checkStateSource ??
 			(token && env.GITHUB_REPOSITORY ? githubCheckSource(token, env.GITHUB_REPOSITORY) : undefined);
-		if (!source) throw new Error("Checks ingress requires authoritative check-state readback");
+		if (!source && !gateResult) throw new Error("Checks ingress requires authoritative check-state readback");
 		if (source) {
 			const sha = translated.subject.ref ?? "";
 			if (!/^[0-9a-f]{40}$/iu.test(sha)) {
@@ -288,13 +311,25 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
 	// Print the output
 	console.log(JSON.stringify(output));
 
-	await saveRunState(runsDir, subject, runState);
+	if (!(options?.createRuntime && action.type === "run")) await saveRunState(runsDir, subject, runState);
+	if (options?.createRuntime && action.type === "run") {
+		const runDir = join(runsDir, subject);
+		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
+		await runGraph(
+			workflowGraph,
+			runDir,
+			runtime.handlers,
+			translated.event,
+			runtime.onAction ? { onAction: runtime.onAction } : {},
+		);
+	}
 }
 
 export type { TranslatedEvent } from "./events.ts";

@@ -61,16 +61,13 @@ export function laneIsGreen(
 	// Every required check must be both present and completed. `requiredChecksState` treats a missing
 	// check as pending, which is the reading that matters here: a check nothing has reported has not
 	// reported green.
-	const state = requiredChecksState(
-		requiredChecks.map((name) => ({ name, required: true })),
-		checkRuns,
-	);
-	// `requiredChecksState` lists a missing check in both `missing` and `pending` - a check that has not
-	// reported is both absent and unfinished - so the three lists overlap by design. Deduplicated and
-	// sorted, because this list is read by a person in a configuration issue and "b, b" sends them
-	// looking for a second check.
-	const unmet = [...new Set([...state.missing, ...state.pending, ...state.failing])].sort();
-	return { green: state.state === "green", unmet };
+	// Lane protection is non-blocking for neutral/skipped, unlike the fail-closed guard.
+	const byName = new Map(checkRuns.map((run) => [run.name, run]));
+	const unmet = requiredChecks.filter((name) => {
+		const run = byName.get(name);
+		return !run || run.status !== "completed" || !["success", "neutral", "skipped"].includes(run.conclusion ?? "");
+	});
+	return { green: unmet.length === 0, unmet: [...unmet].sort() };
 }
 
 /**
