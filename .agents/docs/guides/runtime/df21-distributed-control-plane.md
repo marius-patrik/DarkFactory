@@ -4,7 +4,7 @@
 
 ## Coordination and atomicity
 
-`PostgresGraphLease` uses PostgreSQL's unique-key `INSERT ... ON CONFLICT ... DO UPDATE ... WHERE expires_at <= clock_timestamp() RETURNING generation` as the linearization point for acquisition and expiry handover. Its owner UUID and monotonically increasing generation are stored in `darkfactory_graph_leases`. Renewal, ownership assertions and release match **both** identity and generation and use the database clock. The table must be migrated once using `packages/harness/sql/graph-leases.sql`; never delete expired rows and reset generations.
+`PostgresGraphLease` uses PostgreSQL's unique-key `INSERT ... ON CONFLICT ... DO UPDATE ... WHERE expires_at <= clock_timestamp() RETURNING generation` as the linearization point for acquisition and expiry handover. Its owner UUID and monotonically increasing generation are stored in `darkfactory_graph_leases`. Renewal, ownership assertions and release match **both** identity and generation and use the database clock. The table must be migrated once using packages/harness/sql/graph-leases.sql; never delete expired rows and reset generations.
 
 GitHub's REST update-ref contract offers fast-forward enforcement (`force: false`), **not a documented expected-old-SHA compare-and-swap**. Read-then-update, annotations, issues, repository variables, workflow concurrency and comments do not establish a safely expiring distributed lock. No GitHub-native lease is supplied.
 
