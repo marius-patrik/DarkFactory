@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { CAPABILITY_ABI_VERSION } from "../../../capability/src/abi.ts";
-import { releaseAssetNames } from "../../scripts/release-targets.ts";
+import { releaseAssetNames } from "../../../../.dev/scripts/packages/harness/scripts/release-targets.ts";
 
 /**
  * DF-16/DF-17 immutable handoff. A producer may state evidence, but the release

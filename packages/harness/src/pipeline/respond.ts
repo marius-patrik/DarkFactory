@@ -1,7 +1,7 @@
 /**
  * Answering a human's free-text feedback on an issue or a pull request.
  *
- * Replaces `handle_respond` in `.github/scripts/agent_runner.py`. The only thing that varies is
+ * Replaces `handle_respond` in `.dev/scripts/agent_runner.py`. The only thing that varies is
  * whether the comment lands on an issue or on a pull request, and the Python's own comment is that
  * the two are the same REST call: a pull request's conversation comment *is* an issue comment. What
  * does change is the wording the agent is given - "PR" versus "Issue" - and the Python's prompt

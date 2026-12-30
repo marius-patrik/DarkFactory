@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadPluginsConfig, type HostSkillRules, type PluginsConfig } from "./config.ts";
-import { discoverPluginSkills, discoverPlugins, pluginRoots, relativeToRepo, type Plugin } from "./discover.ts";
+import { type HostSkillRules, loadPluginsConfig, type PluginsConfig } from "./config.ts";
+import { discoverPluginSkills, discoverPlugins, type Plugin, pluginRoots, relativeToRepo } from "./discover.ts";
 
 /**
  * What Claude Code, Codex, opencode and pi require of a skill, as declared data.
