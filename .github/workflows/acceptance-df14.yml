@@ -26,13 +26,13 @@ jobs:
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile
       - name: Cross-process crashes and torn journals
-        run: bun test --timeout 30000 ./.github/tests/acceptance/process-faults.test.ts
+        run: bun test --timeout 30000 ./.dev/tests/packages/acceptance/test/process-faults.test.ts
       - name: Supply-chain candidate traversal, SHA, secrets and symlinks
         if: success() || failure()
-        run: bun test --timeout 30000 ./.github/tests/acceptance/artifact-integrity.test.ts
+        run: bun test --timeout 30000 ./.dev/tests/packages/acceptance/test/artifact-integrity.test.ts
       - name: Adversarial OAuth, review, checks and webhook semantics
         if: success() || failure()
-        run: bun test --timeout 30000 ./.github/tests/acceptance/security-boundaries.test.ts
+        run: bun test --timeout 30000 ./.dev/tests/packages/acceptance/test/security-boundaries.test.ts
 
   quality:
     name: Exact-head full repository checks
@@ -67,7 +67,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - name: Verify production Web/Docs build, manifest and local HTTP readback
-        run: bun test --timeout 180000 ./.github/tests/web/manifest-acceptance.test.ts
+        run: bun test --timeout 180000 ./.dev/tests/apps/web/test/manifest-acceptance.test.ts
       - name: Compile native Linux df
         run: bun run build --target=linux-x64
       - name: Execute detached source-free CLI and verify archive digests
