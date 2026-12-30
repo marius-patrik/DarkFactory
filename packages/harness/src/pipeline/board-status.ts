@@ -1,7 +1,7 @@
 /**
  * The item-state half of `block_entity` and `unblock_entity`.
  *
- * Ported from `update_project_status_blocked`/`unblock_entity` in `.dev/tests/scripts/agent_runner.py`.
+ * Ported from `update_project_status_blocked`/`unblock_entity` in `.dev/scripts/agent_runner.py`.
  * Each of those is two operations, and only one of them is GitHub I/O: the `Blocked` label, which
  * {@link blockEntity} and {@link unblockEntity} perform through the pipeline's own port, and the
  * project board's status column, which belongs to a different subsystem and arrives here as

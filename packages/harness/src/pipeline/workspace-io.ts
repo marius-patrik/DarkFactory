@@ -2,7 +2,7 @@
  * The working copy the pipeline mutates, behind one port.
  *
  * Ported from the git, formatter, test-suite and `time.sleep` calls `handle_implement` and
- * `handle_plan_alignment` make in `.dev/tests/scripts/agent_runner.py`. The Python reached for those
+ * `handle_plan_alignment` make in `.dev/scripts/agent_runner.py`. The Python reached for those
  * through `subprocess` and `shutil.which`; this port states them as a surface, so a handler's
  * sequence of operations can be asserted without a real repository, a real `bun`, and a sixty-second
  * wait for a pull request to appear.

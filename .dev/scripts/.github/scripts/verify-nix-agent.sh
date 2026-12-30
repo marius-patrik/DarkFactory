@@ -35,7 +35,7 @@ docker run --rm --entrypoint /bin/sh -v "$workspace:/workspace" darkfactory-agen
 '
 test -f "$workspace/write-probe"
 
-cp .dev/tests/scripts/.dev/tests/scripts/agent-dispatch-preload.ts "$workspace/dispatch-preload.ts"
+cp .dev/scripts/.github/scripts/agent-dispatch-preload.ts "$workspace/dispatch-preload.ts"
 # Do not select a real/free service by policy during a test. Pin the genuine in-memory
 # model implementation in the normal providers configuration. It must emit text through
 # df run --json; the dispatch's interpretation must carry that actual response text.

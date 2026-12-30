@@ -380,7 +380,7 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 /*
  * The program entry. `.github/workflows/release.yml` runs this to resolve the version before
  * building, and `package.json`'s `release:version` script is the same call. It used to be a second
- * file at `.dev/tests/scripts/versioning.ts` that duplicated every function above; the duplication meant the
+ * file at `.dev/scripts/versioning.ts` that duplicated every function above; the duplication meant the
  * version could be resolved two different ways in one flow, so the logic lives here once and the
  * workflow runs this.
  */

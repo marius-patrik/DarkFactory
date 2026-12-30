@@ -1,7 +1,7 @@
 /**
  * Event routing: which stage a webhook event reaches, decided without touching GitHub.
  *
- * Ported from `.dev/tests/scripts/agent_runner.py` (`dispatch_event`). Each route is a decision plus
+ * Ported from `.dev/scripts/agent_runner.py` (`dispatch_event`). Each route is a decision plus
  * the ordered list of effects the caller must perform, so the routing can be asserted on its own
  * and the side effects stay in one place.
  *

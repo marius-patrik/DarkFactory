@@ -12,7 +12,7 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "check": "biome ci .",
-    "docs": "bun .dev/tests/scripts/build-docs.ts",
+    "docs": "bun .dev/scripts/build-docs.ts",
     "release:version": "bun packages/harness/src/release/versioning.ts",
     "release:targets": "bun .dev/scripts/packages/harness/scripts/release-targets.ts"
   },

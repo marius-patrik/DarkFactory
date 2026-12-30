@@ -1,7 +1,7 @@
 /**
  * Drafting an implementation plan and posting it for approval.
  *
- * Replaces `handle_plan` in `.dev/tests/scripts/agent_runner.py`. The plan is posted on the *plan*
+ * Replaces `handle_plan` in `.dev/scripts/agent_runner.py`. The plan is posted on the *plan*
  * issue, which is the parent Request itself once the two approval gates were merged onto one issue
  * and a child Plan issue for a legacy one - so both numbers are carried, and only the one the plan
  * lands on is read back.

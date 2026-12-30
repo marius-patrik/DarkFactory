@@ -230,7 +230,7 @@ describe("ci.yml", () => {
 		]);
 		expect(
 			steps(ci, "nix-agent").find((step) => step.name === "Build and exercise the production agent image")?.run,
-		).toContain(".dev/tests/scripts/.dev/tests/scripts/verify-nix-agent.sh");
+		).toContain(".dev/scripts/.github/scripts/verify-nix-agent.sh");
 		const enforcement = jobScripts(ci, "quality");
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "success"');
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "skipped"');
@@ -243,7 +243,7 @@ describe("ci.yml", () => {
 			"DF_ACTION_COMMAND",
 		);
 		expect(workflowSource("ci.yml")).toContain("repo.dfconfig");
-		expect(scripts).toContain('bun "$ROOT/.dev/tests/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 	});
 
 	it("test_ci_is_a_direct_detector_driven_workflow: installed directly, never caller-prefixed", () => {
@@ -282,7 +282,7 @@ describe("ci.yml", () => {
 		expect(scripts).not.toContain('"repo.df"');
 		expect(scripts).not.toContain('"config.df"');
 		expect(scripts).toContain("DF_CONFIG_DIR");
-		expect(scripts).toContain('bun "$ROOT/.dev/tests/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 		expect(scripts).not.toContain("packages/docs");
 		expect(scripts).not.toContain("apps/web");
 	});
@@ -296,7 +296,7 @@ describe("ci.yml", () => {
 		const scripts = jobScripts(ci, "docs-check");
 		expect(stepsUsing(ci, "oven-sh/setup-bun").length).toBeGreaterThan(0);
 		expect(scripts).toContain("bun install --frozen-lockfile");
-		expect(scripts).toContain('bun "$ROOT/.dev/tests/scripts/build-docs.ts"');
+		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
 	});
 });
 
@@ -548,7 +548,7 @@ describe("documentation publishing", () => {
 	});
 
 	it("test_the_deploy_workflow_uses_the_native_docs_compiler: one shared compiler and renderer", () => {
-		expect(workflowScripts(deploy)).toContain("bun .dev/tests/scripts/build-docs.ts");
+		expect(workflowScripts(deploy)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(stepsUsing(deploy, "actions/upload-pages-artifact").length).toBeGreaterThan(0);
 		expect(stepsUsing(deploy, "actions/deploy-pages").length).toBeGreaterThan(0);
 	});
@@ -582,7 +582,7 @@ describe("documentation publishing", () => {
 	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
 		const source = workflowSource("preview-docs.yml");
 		expect(steps(preview, "validate").map((step) => step.name)).toContain("Validate documentation projections");
-		expect(workflowScripts(preview)).toContain("bun .dev/tests/scripts/build-docs.ts");
+		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
 		expect(source).not.toContain("target-folder: pr-");
@@ -590,7 +590,7 @@ describe("documentation publishing", () => {
 
 	it("test_preview_uses_the_same_native_docs_compiler: preview and deploy render the same content graph", () => {
 		const scripts = workflowScripts(preview);
-		expect(scripts).toContain("bun .dev/tests/scripts/build-docs.ts");
+		expect(scripts).toContain("bun .dev/scripts/build-docs.ts");
 		expect(scripts).toContain("--check");
 		expect(workflowSource("preview-docs.yml")).not.toContain("deploy-pages");
 	});

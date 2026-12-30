@@ -10,7 +10,7 @@ afterEach(async () => {
 	for (const path of roots.splice(0)) await rm(path, { recursive: true, force: true });
 });
 
-/** Builds the minimal `dist/` + `.dev/tests/scripts/` shape a staged install reads. */
+/** Builds the minimal `dist/` + `.dev/scripts/` shape a staged install reads. */
 async function harnessFixture(): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), "df-install-test-"));
 	roots.push(root);

@@ -23,17 +23,17 @@ import {
 const CITING_PLAN =
 	"### Implementation Plan\n\n" +
 	"### Scope\n" +
-	"- `.dev/tests/scripts/commands.py`\n" +
+	"- `.dev/scripts/commands.py`\n" +
 	"- `.dev/tests/test_commands.py`\n" +
-	"Also update [agent runner](https://github.com/marius-patrik/darkfactory/blob/darkfactory/.dev/tests/scripts/agent_runner.py).\n";
+	"Also update [agent runner](https://github.com/marius-patrik/darkfactory/blob/darkfactory/.dev/scripts/agent_runner.py).\n";
 
 describe("plan file citations", () => {
 	test("blob links, backticks and list items all yield paths", () => {
 		// The Python returned exactly these three, in this set.
 		expect([...parsePlanFiles(CITING_PLAN)].sort()).toEqual([
 			".dev/tests/test_commands.py",
-			".dev/tests/scripts/agent_runner.py",
-			".dev/tests/scripts/commands.py",
+			".dev/scripts/agent_runner.py",
+			".dev/scripts/commands.py",
 		]);
 	});
 
@@ -51,12 +51,12 @@ describe("plan file citations", () => {
 		const explicit =
 			"## Scope\nImplement the approved behavior using current owners.\n\n" +
 			"## File Scope\n" +
-			"- `.dev/tests/scripts/agent_runner.py`\n" +
+			"- `.dev/scripts/agent_runner.py`\n" +
 			"- `.dev/tests/test_agent_runner.py`\n\n" +
 			"## Verification\nRun the pipeline tests.\n";
 		expect([...parseExplicitPlanFiles(explicit)].sort()).toEqual([
 			".dev/tests/test_agent_runner.py",
-			".dev/tests/scripts/agent_runner.py",
+			".dev/scripts/agent_runner.py",
 		]);
 	});
 
@@ -74,20 +74,20 @@ describe("plan file citations", () => {
 
 describe("the scope partition", () => {
 	test("a file the plan did not name is out of scope", () => {
-		const planFiles = new Set([".dev/tests/scripts/commands.py", ".dev/tests/test_commands.py"]);
-		const changed = [".dev/tests/scripts/commands.py", ".dev/tests/scripts/project_automation.py"];
+		const planFiles = new Set([".dev/scripts/commands.py", ".dev/tests/test_commands.py"]);
+		const changed = [".dev/scripts/commands.py", ".dev/scripts/project_automation.py"];
 		expect(checkScope(changed, planFiles)).toEqual({
-			inScope: [".dev/tests/scripts/commands.py"],
-			outOfScope: [".dev/tests/scripts/project_automation.py"],
+			inScope: [".dev/scripts/commands.py"],
+			outOfScope: [".dev/scripts/project_automation.py"],
 		});
 	});
 
 	test("a new test file is never out of scope", () => {
 		// #267's plan named .dev/tests/test_commands.py and the implementation added
 		// .dev/tests/test_footers.py. Tests accompany every change (DF-RULE-001).
-		const planFiles = new Set([".dev/tests/scripts/commands.py", ".dev/tests/test_commands.py"]);
+		const planFiles = new Set([".dev/scripts/commands.py", ".dev/tests/test_commands.py"]);
 		const changed = [
-			".dev/tests/scripts/commands.py",
+			".dev/scripts/commands.py",
 			".dev/tests/test_footers.py",
 			".dev/tests/packages/harness/test/router.test.ts",
 		];
@@ -96,24 +96,24 @@ describe("the scope partition", () => {
 
 	test("a plan that names no files reverts nothing", () => {
 		// Reverting everything against a behavioral plan would undo the whole change.
-		expect(checkScope([".dev/tests/scripts/project_automation.py"], new Set())).toEqual({
-			inScope: [".dev/tests/scripts/project_automation.py"],
+		expect(checkScope([".dev/scripts/project_automation.py"], new Set())).toEqual({
+			inScope: [".dev/scripts/project_automation.py"],
 			outOfScope: [],
 		});
 	});
 
 	test("an unrelated production file is still out of scope", () => {
 		const split = checkScope(
-			[".dev/tests/scripts/commands.py", ".dev/tests/scripts/project_automation.py"],
-			new Set([".dev/tests/scripts/commands.py"]),
+			[".dev/scripts/commands.py", ".dev/scripts/project_automation.py"],
+			new Set([".dev/scripts/commands.py"]),
 		);
-		expect(split.outOfScope).toEqual([".dev/tests/scripts/project_automation.py"]);
+		expect(split.outOfScope).toEqual([".dev/scripts/project_automation.py"]);
 	});
 });
 
 describe("matching a change against a plan", () => {
 	test("a basename in the plan matches a nested change", () => {
-		expect(isFileInPlan(".dev/tests/scripts/commands.py", new Set(["commands.py"]))).toBe(true);
+		expect(isFileInPlan(".dev/scripts/commands.py", new Set(["commands.py"]))).toBe(true);
 	});
 
 	test("an exact path matches", () => {
@@ -137,7 +137,7 @@ describe("recognising a test", () => {
 		expect(isTestFile(path)).toBe(true);
 	});
 
-	test.each([".dev/tests/scripts/commands.py", "packages/harness/src/cli.ts", "src/latest.ts"])(
+	test.each([".dev/scripts/commands.py", "packages/harness/src/cli.ts", "src/latest.ts"])(
 		"%p is not a test",
 		(path) => {
 			expect(isTestFile(path)).toBe(false);
@@ -168,7 +168,7 @@ describe("path normalisation", () => {
 	});
 
 	test("a leading dot in a directory name is kept", () => {
-		expect(cleanPath(".dev/tests/scripts/commands.py")).toBe(".dev/tests/scripts/commands.py");
+		expect(cleanPath(".dev/scripts/commands.py")).toBe(".dev/scripts/commands.py");
 	});
 
 	test("a command is not a path", () => {

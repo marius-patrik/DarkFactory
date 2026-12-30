@@ -18,7 +18,7 @@ export const BINARY_NAME = "df-bin";
  */
 const RESOURCE_DIRS = ["assets", "native"] as const;
 interface StageOptions {
-	/** Harness root holding `dist/` and `.dev/tests/scripts/`. */
+	/** Harness root holding `dist/` and `.dev/scripts/`. */
 	root: string;
 	/** Destination prefix; the staged runtime lands in `<prefix>/bin`. */
 	prefix: string;
@@ -35,7 +35,7 @@ interface StageResult {
 /**
  * Stages a complete, self-contained `df` runtime into `<prefix>/bin`.
  *
- * the `final-architecture-dry-and-deletion` skill gives every concern one final owner, and `.dev/tests/scripts/df-wrapper.sh` is that
+ * the `final-architecture-dry-and-deletion` skill gives every concern one final owner, and `.dev/scripts/df-wrapper.sh` is that
  * owner for the `PATH` contract. This is the only supported way to put it on `PATH`: it stages the
  * wrapper, the compiled binary, and the resource trees together, because a partial copy is a
  * runtime that fails later rather than one that fails now.

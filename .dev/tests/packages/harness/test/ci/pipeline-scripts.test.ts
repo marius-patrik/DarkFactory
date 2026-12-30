@@ -20,7 +20,7 @@ import {
 } from "./pipeline-source.ts";
 
 // Every invariant in this file used to have a *Python* subject: a declaration or a behaviour that
-// lived in `.dev/tests/scripts/*.py`. With the Python gone each one has exactly one TypeScript owner, and
+// lived in `.dev/scripts/*.py`. With the Python gone each one has exactly one TypeScript owner, and
 // this file now reads the declaration from there. None of the invariants was deleted, because none of
 // them was ever about Python — the language was only ever where the declaration happened to sit.
 //

@@ -2,7 +2,7 @@
  * The environment one agent attempt runs in, and what it writes back afterwards.
  *
  * Ported from `credential_env`, `prepare_login_file`/`finish_login_file` and
- * `snapshot_df_login_files`/`finish_df_login_files` in `.dev/tests/scripts/agent_runner.py` - everything
+ * `snapshot_df_login_files`/`finish_df_login_files` in `.dev/scripts/agent_runner.py` - everything
  * `run_agent_prompt` does to a process's environment before it spawns one, and everything it puts
  * back when the process is done.
  *
@@ -235,7 +235,7 @@ export function removePromptFile(path: string): void {
 /**
  * Configuring `df`'s accounts from the environment, which is all the `token-refresh` command does.
  *
- * Ported from `setup_df_accounts` in `.dev/tests/scripts/agent_runner.py`. It points `DF_HOME` at a
+ * Ported from `setup_df_accounts` in `.dev/scripts/agent_runner.py`. It points `DF_HOME` at a
  * fresh private directory, copies the combined configuration beside it, saves every populated API
  * key with `df account set` - value on standard input, never on argv, never printed - and loads
  * each populated subscription record with `df account load`. It runs once, before anything
