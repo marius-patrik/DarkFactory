@@ -19,7 +19,8 @@ export const REQUIRED_FINAL_CHECKS = ["quality", "verify-bound-issue", "candidat
 export const REPOSITORY = "marius-patrik/DarkFactory";
 const SHA = /^[0-9a-f]{40}$/u;
 const DIGEST = /^[0-9a-f]{64}$/u;
-const STABLE = /^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
+// Counted versions live in git tags and may still be 0.x; prerelease/sentinel shapes are not candidates.
+const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const SAFE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,180}$/u;
 
 export interface EvidenceRun {
@@ -98,7 +99,10 @@ export function assertTechnicalCandidate(value: unknown): TechnicalCandidate {
 		typeof e.candidate_id === "string" && /^[a-zA-Z0-9._-]{8,128}$/u.test(e.candidate_id),
 		"invalid candidate ID",
 	);
-	requireCondition(typeof e.version === "string" && STABLE.test(e.version), "invalid stable SemVer");
+	requireCondition(
+		typeof e.version === "string" && STABLE.test(e.version) && e.version !== "0.0.0",
+		"invalid counted SemVer",
+	);
 	requireCondition(e.capability_abi === CAPABILITY_ABI_VERSION, "unsupported capability ABI");
 	requireCondition(record(e.source) && sha(e.source.sha) && sha(e.source.tree), "missing source SHA/tree");
 	requireCondition(

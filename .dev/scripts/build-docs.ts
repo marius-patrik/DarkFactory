@@ -1,7 +1,6 @@
-import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { renderDocsSite } from "../../apps/web/src/docs.ts";
-import { countedVersion } from "../../packages/harness/src/release/versioning.ts";
 import {
 	assertCurrentDocumentation,
 	assertStrictDocumentation,
@@ -12,6 +11,7 @@ import {
 	stageWebBundle,
 	verifyUnifiedSite,
 } from "../../packages/docs/src/index.ts";
+import { countedVersion } from "../../packages/harness/src/release/versioning.ts";
 
 function option(name: string): string | undefined {
 	const index = process.argv.indexOf(name);

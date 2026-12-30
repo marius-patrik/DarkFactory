@@ -55,9 +55,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(bun -p 'JSON.parse(await Bun.file("package.json").text()).version')"
-          test "$GITHUB_REF_NAME" = "v$version" || {
-            echo "::error::Tag and package version disagree"; exit 1;
+          # The version is counted in git tags; there is no package.json version field.
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Promotion ref is not a counted release tag"; exit 1;
           }
           git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main || {
             echo "::error::Candidate is not contained in main"; exit 1;

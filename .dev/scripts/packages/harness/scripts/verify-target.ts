@@ -44,6 +44,8 @@ async function run(command: string[], label: string, quiet = false, cwd = harnes
 
 // `--help` is a multi-page usage dump, so only its exit status is interesting here.
 const declaredVersion = countedVersion(repositoryRoot);
+// No tags to count from means the build omitted its stamp on purpose.
+const expectedVersion = declaredVersion === "0.0.0" ? "df development/unmanaged" : `df v${declaredVersion}`;
 await run([binary, "--version"], "release version", false);
 await run([binary, "--help"], "help", true);
 await run([binary, "__packaging-smoke"], "packaging smoke");
@@ -122,9 +124,9 @@ try {
 		new Response(child.stdout).text(),
 		new Response(child.stderr).text(),
 	]);
-	if (exit !== 0 || output.trim() !== `df v${declaredVersion}`) {
+	if (exit !== 0 || output.trim() !== expectedVersion) {
 		throw new Error(
-			`Source-free version mismatch: expected df v${declaredVersion}, observed ${output.trim()} ${diagnostics.trim()}`,
+			`Source-free version mismatch: expected ${expectedVersion}, observed ${output.trim()} ${diagnostics.trim()}`,
 		);
 	}
 	// The extracted source-free binary must discover AND execute real capability actions

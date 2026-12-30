@@ -4,7 +4,6 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { CAPABILITY_ABI_VERSION } from "../../../../../packages/capability/src/abi.ts";
-import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import {
 	assertTechnicalCandidate,
 	type EvidenceAsset,
@@ -13,6 +12,7 @@ import {
 	REQUIRED_ACCEPTANCE,
 	type TechnicalCandidate,
 } from "../../../../../packages/harness/src/release/promotion-evidence.ts";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { collectReleaseChecksums } from "./release-checksums.ts";
 import { RELEASE_TARGETS, releaseAssetName } from "./release-targets.ts";
 
@@ -136,7 +136,7 @@ async function main(): Promise<void> {
 		schema: 2,
 		kind: "technical-candidate",
 		repository: REPOSITORY,
-		candidate_id: `df22-v1-run${runId}-attempt${attempt}`,
+		candidate_id: `df22-v${version}-run${runId}-attempt${attempt}`,
 		version,
 		capability_abi: CAPABILITY_ABI_VERSION,
 		source,

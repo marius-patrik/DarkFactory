@@ -426,6 +426,33 @@ export function resolveRelease(repoRoot: string, requested?: string | null): Rel
 	};
 }
 
+/**
+ * The version this checkout carries, counted from git tags: there is no VERSION file and
+ * no package.json version field to read instead. An explicit build/release version from
+ * the environment wins (the release workflow resolves the exact version before building
+ * in a shallow checkout), then a release-tag ref, then the next version counted from the
+ * latest eligible tag and the commits since it, else that latest released version.
+ *
+ * With no tags and no explicit version (shallow CI, a source copy without `.git` such as
+ * the Nix build) there is nothing counted to report, so this returns the `0.0.0`
+ * development sentinel: publication gates reject it, and the native build omits its
+ * version stamp for it so `--version` stays `development/unmanaged` rather than
+ * claiming a release that was never counted. It is never the declared initial version.
+ *
+ * @param repoRoot Repository root.
+ * @param env Environment to read explicit versions from.
+ * @returns The counted version, or the `0.0.0` development sentinel.
+ */
+export function countedVersion(repoRoot: string, env: Record<string, string | undefined> = process.env): string {
+	for (const explicit of [env.DF_BUILD_VERSION, env.RELEASE_VERSION, env.GITHUB_REF_NAME]) {
+		const version = explicit?.trim().replace(/^v/u, "");
+		if (version && /^\d+\.\d+\.\d+$/u.test(version)) return version;
+	}
+	const decision = resolveRelease(repoRoot);
+	if (decision.current_tag === null) return "0.0.0";
+	return decision.next ?? decision.current ?? "0.0.0";
+}
+
 /*
  * The program entry. `.github/workflows/release.yml` runs this to resolve the version before
  * building, and `package.json`'s `release:version` script is the same call. It used to be a second
@@ -447,16 +474,4 @@ if (import.meta.main) {
 		console.error(error instanceof Error ? error.message : String(error));
 		process.exit(1);
 	}
-}
-
-/**
- * The version this checkout carries: counted from release tags and the commits since the
- * latest one. There is no VERSION file and no package.json version field to read instead.
- *
- * @param repoRoot Repository root.
- * @returns Next counted version, else current released, else the declared initial.
- */
-export function countedVersion(repoRoot: string): string {
-	const decision = resolveRelease(repoRoot);
-	return decision.next ?? decision.current ?? loadConfig(repoRoot).initial;
 }
