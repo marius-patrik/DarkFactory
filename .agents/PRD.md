@@ -8,9 +8,9 @@ The product requirements document is [`.agents/PRD.md`](.agents/PRD.md). Archite
 
 ## Layout
 
-1. `README.md` defines product requirements and architecture.
+1. `README.md` is a symlink to `.agents/PRD.md`, which defines product requirements and architecture. `CONTRIBUTING.md` is a symlink to `.agents/AGENTS.md`, the consolidated agent and contributor rules.
 2. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope.
-3. Accepted ADRs in `ADRs.md`, authored once at `.agents/ADRs.md` alongside the guides in `.agents/docs/guides/`, record durable decisions and rationale.
+3. Accepted ADRs in `ADRs.md`, authored once at `.agents/ADRs.md` with the guides in `docs/guides/`, record durable decisions and rationale.
 4. The combined `repo.dfconfig` document (or accepted root `config.dfconfig` or `.dfconfig` alias) and the workflow graph are executable declarations.
 5. `.agents/plugins/df-rules/skills/` define mandatory contribution/governance behavior, one skill per rule.
 6. Generated docs/web views are projections, not independent sources of truth.
@@ -298,7 +298,7 @@ TypeDoc may be used internally as the TypeScript/TSDoc extractor.
 
 Documentation builds are deterministic, strict and zero-warning for required API surfaces.
 
-`README.md` **is** the canonical product-documentation homepage: a regular file at the repository root, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
+`.agents/PRD.md` **is** the canonical product-documentation homepage; root `README.md` is a symlink to it, and root `CONTRIBUTING.md` is a symlink to `.agents/AGENTS.md`. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
 
 ## 14. DarkFactory Web
 
@@ -430,7 +430,7 @@ DarkFactory is final only when the exact pre-merge candidate has passed the decl
 - official capabilities and representative generated adapters are proven;
 - keychain/auth security boundaries are proven;
 - real TypeScript API docs are published;
-- the rules are skills under `.agents/plugins/df-rules/skills/`, each declaring its own `name` and `description`; root `README.md` is the canonical product document itself, not a projection;
+- the rules are skills under `.agents/plugins/df-rules/skills/`, each declaring its own `name` and `description`; root `README.md` is a symlink to the canonical product document at `.agents/PRD.md`, and root `CONTRIBUTING.md` is a symlink to `.agents/AGENTS.md`;
 - shared web UI is deployed across the fleet without consumer frontend rebuild;
 - the source-free pre-merge candidate installs/updates cleanly, and the canonical publication reproduces that behavior;
 - all eligible consumers pass governance, detection, capability, docs/web, release-candidate and drift checks before the integration merge;

@@ -13,7 +13,7 @@ license: MIT
 
 ## Requirement
 
-`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored once alongside the guides in `.agents/docs/guides/`, one `## ADR-NNNN — Title` record per decision.
+`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored once with the guides in `docs/guides/`, one `## ADR-NNNN — Title` record per decision.
 
 A material deviation from `.agents/PRD.md` MUST be owner-approved and recorded as an accepted numbered ADR before implementation.
 
@@ -66,8 +66,8 @@ avoids both speculative issue sprawl and artificial decomposition of tightly cou
 
 Governance/docs-currentness checks ensure PRD remains the single normative product document, and that
 architecture changes are represented by ADRs. The documentation content graph validates the ADR
-records the AGENTS projection is built from, and the projection is regenerated from those canonical
-sources. The `verify-bound-issue` required status check and project reconciliation enforce the active
+records, and `.agents/AGENTS.md` consolidates the former rule files with root `CONTRIBUTING.md`
+as its symlink. The `verify-bound-issue` required status check and project reconciliation enforce the active
 tracking relationships.
 
 Nothing in the tree asserts the specification sequence itself. The requirement above is stated but

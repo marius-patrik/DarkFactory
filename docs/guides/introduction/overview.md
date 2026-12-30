@@ -1,6 +1,6 @@
 # What DarkFactory is
 
-**Product contract:** [README](../../../../.agents/PRD.md). **Decisions:** [ADRs](../../../../.agents/ADRs.md). **Delivery status:** [finish master #2070](https://github.com/marius-patrik/DarkFactory/issues/2070).
+**Product contract:** [README](../../.agents/PRD.md). **Decisions:** [ADRs](../../.agents/ADRs.md). **Delivery status:** [finish master #2070](https://github.com/marius-patrik/DarkFactory/issues/2070).
 
 DarkFactory is a TypeScript/Bun software-delivery system designed to turn governed GitHub Requests into planned, reviewed, verifiable changes. GitHub holds durable work records and authorization; the runtime executes the graph and owns effects. Capabilities contribute domain-specific work.
 
@@ -14,7 +14,7 @@ Start with [installation](../getting-started/installation.md) and [the first Req
 
 ## Components
 
-The named first-party package owners and their required boundaries are in the [README](../../../../.agents/PRD.md). Browser sessions, runtime secrets and GitHub App installation tokens are separate trust boundaries by design.
+The named first-party package owners and their required boundaries are in the [README](../../.agents/PRD.md). Browser sessions, runtime secrets and GitHub App installation tokens are separate trust boundaries by design.
 
 ## System requirements
 
