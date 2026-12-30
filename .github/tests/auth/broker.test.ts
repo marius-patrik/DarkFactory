@@ -159,6 +159,7 @@ describe("@darkfactory/auth negative broker security", () => {
 		await store.set("session", {
 			token: { access_token: "access-0", refresh_token: "refresh-0", token_type: "bearer" },
 			refreshExpiresAt: 100_000,
+			sessionExpiresAt: 100_000,
 		});
 		const config = { clientId: "client", clientSecret: "secret" };
 		const bodies: string[] = [];

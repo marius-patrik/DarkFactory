@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { NodeHandlers } from "../../src/graph/index.ts";
+import type { NodeHandlers } from "../../../../packages/harness/src/graph/executor.ts";
 
 describe("dispatch", () => {
 	let tmpDir!: string;
@@ -40,10 +40,21 @@ describe("dispatch", () => {
 		delete process.env.GITHUB_REPOSITORY;
 	});
 
+	const handlers: NodeHandlers = {
+		agent: async (node) => ({ outcome: "success", outputs: { [node.id + "_done"]: true } }),
+		automation: async (node) => ({ outcome: "success", outputs: { [node.id + "_done"]: true } }),
+	};
+
+	async function runDispatch(
+		args: string[],
+		checkStateSource?: {
+			checkStates(ref: string): Promise<Map<string, "success" | "pending" | "failure">>;
+		},
+	) {
 		const { dispatch } = await import("../../../../packages/harness/src/graph/dispatch.ts");
 		await dispatch(args, {
+			...(checkStateSource ? { checkStateSource } : {}),
 			createRuntime: async () => ({ handlers }),
-			checkStateSource: { checkStates: async () => new Map([["lint", "success" as const]]) },
 		});
 	}
 
