@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/graph/*.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/graph/*.test.ts
   all-tests:
     name: Full repository tests
     runs-on: ubuntu-24.04
@@ -64,7 +64,7 @@ jobs:
       - name: Emit formatted test as base64 for deterministic replay
         shell: bash
         run: |
-          bunx biome format --write .github/tests/harness/graph/production-recovery.test.ts
+          bunx biome format --write .dev/tests/packages/harness/test/graph/production-recovery.test.ts
           printf 'DF08_FORMAT_B64='
-          base64 -w0 .github/tests/harness/graph/production-recovery.test.ts
+          base64 -w0 .dev/tests/packages/harness/test/graph/production-recovery.test.ts
           echo

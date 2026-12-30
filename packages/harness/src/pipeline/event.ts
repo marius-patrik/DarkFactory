@@ -1,7 +1,7 @@
 /**
  * The webhook entrypoint: read the event, work out which stage it reaches, and perform it.
  *
- * Replaces `dispatch_event` in `.github/scripts/agent_runner.py`. The *decisions* were already
+ * Replaces `dispatch_event` in `.dev/scripts/agent_runner.py`. The *decisions* were already
  * ported to `dispatch.ts`, which is why this module is short: `routeIssuesEvent`,
  * `routeIssueCommentEvent`, `routeReviewCommentEvent` and `routeRepositoryDispatch` say which stage
  * an event reaches and what the caller must resolve first. What is left here is everything those

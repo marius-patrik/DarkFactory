@@ -4,7 +4,7 @@ import {
 	type RecoveryIntakeRecord,
 	type RecoverySourceIdentity,
 	recoveryIntakeRecordSchema,
-} from "../../../packages/protocol/src/recovery.ts";
+} from "../../protocol/src/recovery.ts";
 
 /** Current authoritative context used to decide whether approved Planning remains reusable. */
 interface RecoveryPlanningContext {
