@@ -124,7 +124,15 @@ async function reclaimOrphanCleanupLock(directory: string, cleanupPath: string):
 		throw error;
 	}
 	try {
-		const owner = await readOptionalJson<Partial<GraphLockOwner>>(cleanupPath);
+		let owner: Partial<GraphLockOwner> | undefined;
+		try {
+			owner = await readOptionalJson<Partial<GraphLockOwner>>(cleanupPath);
+		} catch (error) {
+			// The cleanup owner may still be writing its identity into the
+			// just-created lock file; an empty/partial file is not an orphan.
+			if (!(error instanceof SyntaxError)) throw error;
+			return;
+		}
 		if (!owner) return;
 		if (!confirmedDeadLocalOwner(owner)) {
 			const age = Date.now() - (await stat(cleanupPath)).mtimeMs;

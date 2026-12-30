@@ -19,7 +19,7 @@ async function fixture(): Promise<string> {
 		JSON.stringify({
 			name: "workspace",
 			packageManager: "bun@1.3.0",
-			exports: { ".": "../src/index.ts", "./extra": "../src/extra.ts" },
+			exports: { ".": "./src/index.ts", "./extra": "./src/extra.ts" },
 			scripts: { test: "bun test", lint: "biome lint .", "format:check": "biome check ." },
 		}),
 	);
