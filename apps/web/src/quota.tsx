@@ -92,7 +92,7 @@ export function quotaDashboardModels(snapshot: OperatorQuotaSnapshot): QuotaMode
 }
 
 function stateLabel(state: QuotaState | "no-account"): string {
-	return state === "no-account" ? "No account" : state[0]!.toUpperCase() + state.slice(1);
+	return state === "no-account" ? "No account" : state[0]?.toUpperCase() + state.slice(1);
 }
 
 function instant(timestamp: number): string {
@@ -154,9 +154,9 @@ const ModelQuotaCard: FC<{ model: QuotaModelView }> = ({ model }) => (
 				{model.limits.map((limit) => (
 					<li key={limitKey(limit, model.limits)}>
 						<strong>{limit.type}</strong>
-						{limit.dimension ? " · " + limit.dimension : ""} · {stateLabel(limit.state)}
+						{limit.dimension ? ` · ${limit.dimension}` : ""} · {stateLabel(limit.state)}
 						{" · "}remaining {knownAmount(limit.remaining)}
-						{limit.limit === undefined ? "" : " / " + limit.limit}
+						{limit.limit === undefined ? "" : ` / ${limit.limit}`}
 						{limit.resetAt === undefined ? null : (
 							<>
 								{" · resets "}
@@ -211,11 +211,11 @@ export const QuotaDashboardView: FC<{ state: QuotaDashboardState }> = ({ state }
 			) : (
 				<div className="quota-providers">
 					{providers.map((provider) => (
-						<section key={provider.id} className="quota-provider" aria-labelledby={"quota-provider-" + provider.id}>
-							<h3 id={"quota-provider-" + provider.id}>{provider.name}</h3>
+						<section key={provider.id} className="quota-provider" aria-labelledby={`quota-provider-${provider.id}`}>
+							<h3 id={`quota-provider-${provider.id}`}>{provider.name}</h3>
 							<p>
 								{provider.id} · {provider.enabled ? "Enabled" : "Disabled"} · {stateLabel(provider.state)}
-								{" · credentials " + provider.credentials}
+								{` · credentials ${provider.credentials}`}
 							</p>
 							{provider.accounts.length === 0 ? (
 								<p>No account/model quota data is available for this provider.</p>
@@ -228,10 +228,7 @@ export const QuotaDashboardView: FC<{ state: QuotaDashboardState }> = ({ state }
 										) : (
 											<div className="quota-grid">
 												{account.models.map((model) => (
-													<ModelQuotaCard
-														key={model.providerId + ":" + model.account + ":" + model.model}
-														model={model}
-													/>
+													<ModelQuotaCard key={`${model.providerId}:${model.account}:${model.model}`} model={model} />
 												))}
 											</div>
 										)}
