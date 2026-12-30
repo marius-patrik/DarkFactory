@@ -6,6 +6,7 @@ import type { ConflictResolver } from "../workspace/conflict-repair.ts";
 import type { RunGraphOptions } from "./executor.ts";
 import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
 import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
+import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
 import {
 	createGitHubProductionEffects,
 	createRepositoryProductionEffects,
@@ -79,7 +80,7 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 			requiredChecks: graph.checks.filter((check) => check.required).map((check) => check.name),
 			mergeBoundary: options.mergeBoundary,
 		});
-		const effects = new FileProductionEffectJournal(join(runDir, "effects"));
+		const effects = new CanonicalFileProductionEffectJournal(join(runDir, "effects"));
 		const handlers = createProductionGraphHandlers({
 			model: options.model,
 			repository,
@@ -294,7 +295,7 @@ export function createCanonicalProductionRuntimeFactory(options: CanonicalProduc
 		const effects = createProductionGraphEffects({
 			repoDir: options.repoDir,
 			repository: options.repository,
-			journal: new FileProductionEffectJournal(join(input.runDir, "effects")),
+			journal: new CanonicalFileProductionEffectJournal(join(input.runDir, "effects")),
 			loadPlanningContext: async () => {
 				const issueNumber = Number(input.subject);
 				if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { FileCredentialStore } from "../../../../packages/keychain/src/index.ts";
 import defaultsJson from "../../../../packages/harness/assets/providers.defaults.json";
 import { routerModels } from "../../../../apps/cli/src/cli.ts";
-import type { DfConfig } from "../../../packages/harness/src/config.ts";
+import type { DfConfig } from "../../../../packages/harness/src/config.ts";
 import { LimitLedger } from "../../../../packages/harness/src/limits/ledger.ts";
 import { ProviderRegistry } from "../../../../packages/harness/src/providers/runtime.ts";
 import { type ProviderConfigFile, parseProviderConfigFile } from "../../../../packages/harness/src/providers/schema.ts";

@@ -1,6 +1,6 @@
 export * from "./approval-evidence.ts";
 export * from "./durable-effects.ts";
-export { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./durable-effects.ts";
+export { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
 export * from "./checks-gate.ts";
 export { dispatch } from "./dispatch.ts";
 export * from "./events.ts";
