@@ -10,7 +10,6 @@ import type { ObservedEffect } from "./durable-effects.ts";
 import type { NodeContext, NodeHandlers, NodeResult } from "./executor.ts";
 import { ProductionQuotaExhaustedError, type ProductionModelEffects } from "./production-model.ts";
 import { contextFingerprint } from "./review-loop.ts";
-import type { AgentNode } from "./types.ts";
 
 export { ProductionQuotaExhaustedError, type ProductionModelEffects } from "./production-model.ts";
 

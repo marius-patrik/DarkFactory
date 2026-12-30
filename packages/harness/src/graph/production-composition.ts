@@ -1,7 +1,6 @@
 import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import type { GitHubRepository } from "../../../github/src/repository.ts";
 import { slugify } from "../../../keychain/src/import/slugify.ts";
 import { changedFiles } from "../workspace/changedFiles.ts";
 import { repairObservedMergeConflicts, type ConflictResolver } from "../workspace/conflict-repair.ts";
@@ -13,7 +12,6 @@ import { pushBranch } from "../workspace/pushBranch.ts";
 import { runDetectedVerification } from "../workspace/runVerify.ts";
 import { scopeCheck } from "../workspace/scopeCheck.ts";
 import { updateBranch } from "../workspace/updateBranch.ts";
-import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { NodeContext } from "./executor.ts";
 import type {
 	CanonicalProductionGitHubEffects,

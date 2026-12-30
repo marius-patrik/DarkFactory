@@ -31,7 +31,7 @@ function getSourceFiles(changedFiles: string[]): string[] {
 }
 
 function getTestFiles(changedFiles: string[]): string[] {
-	const testDirs = [".github/tests/harness/", ".github/tests/"];
+	const testDirs = [".dev/tests/packages/harness/test/", ".dev/tests/"];
 	return changedFiles.filter((path) => {
 		return testDirs.some((dir) => path.startsWith(dir));
 	});
