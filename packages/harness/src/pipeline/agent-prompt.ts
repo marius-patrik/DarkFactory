@@ -1,7 +1,7 @@
 /**
  * The attempt ladder: one prompt, run against the first harness that can answer it.
  *
- * Replaces `run_agent_prompt` in `.github/scripts/agent_runner.py` - the function every ported
+ * Replaces `run_agent_prompt` in `.dev/tests/scripts/agent_runner.py` - the function every ported
  * handler reaches through {@link RunAgentPrompt}. Its order of operations is the behaviour, and the
  * order here is the Python's step for step:
  *

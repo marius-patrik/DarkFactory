@@ -2,7 +2,7 @@
  * What a run leaves behind when the whole attempt chain produced no answer.
  *
  * Ported from `_post_agent_failure_notice` and `checkpoint_and_notify_exhaustion` in
- * `.github/scripts/agent_runner.py`. Both are the tail of `run_agent_prompt`: one runs when every
+ * `.dev/tests/scripts/agent_runner.py`. Both are the tail of `run_agent_prompt`: one runs when every
  * attempt produced nothing usable, the other when every attempt was out of quota. They live together
  * because they answer the same question - where does a person find out that this run stopped - and
  * they differ only in whether progress was worth preserving.

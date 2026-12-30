@@ -2,7 +2,7 @@
  * Which Plan a pull request implements, and which Request a Plan belongs to.
  *
  * Ported from `find_plan_issue_for_pr` and `find_parent_request_number` in
- * `.github/scripts/agent_runner.py`. Both exist because the pipeline's links between a Request, a
+ * `.dev/tests/scripts/agent_runner.py`. Both exist because the pipeline's links between a Request, a
  * Plan and a pull request are *written in prose*: a plan comment names `- **Parent Request**: #N`,
  * a pull request body says `Closes #N`, and neither is a field anything enforces. So both resolve
  * by reading, in the Python's order, and both can fail to find an answer - which is a real outcome

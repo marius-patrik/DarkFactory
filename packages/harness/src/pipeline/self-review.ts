@@ -1,7 +1,7 @@
 /**
  * One iteration of the self-review loop.
  *
- * Replaces `run_self_review_iteration` in `.github/scripts/agent_runner.py`. This is the loop's
+ * Replaces `run_self_review_iteration` in `.dev/tests/scripts/agent_runner.py`. This is the loop's
  * decision, and the decision is the behaviour. There are three answers and exactly one condition
  * separates them:
  *

@@ -2,7 +2,7 @@
  * The installation entry point: writes an installation into a checked-out repository.
  *
  * The command line for `install.yml`'s "Generate the installation" step, replacing
- * `.github/scripts/install.py`. The library it calls — `plan`, `write`, `retarget`, `ensureSecretsPass`,
+ * `.dev/tests/scripts/install.py`. The library it calls — `plan`, `write`, `retarget`, `ensureSecretsPass`,
  * `reconcileManifest` — was ported alongside it, and this file is the piece that makes it invokable
  * rather than merely written. It reads the environment the workflow has always set, so the step's
  * contract is unchanged: `TARGET_ROOT`, `TARGET_REPOSITORY`, `TARGET_BRANCH`, `TARGET_DESCRIPTION`,

@@ -1,7 +1,7 @@
 /**
  * Reading a Request and posting what it asks for.
  *
- * Replaces `handle_interpret` in `.github/scripts/agent_runner.py`. The order is the Python's and is
+ * Replaces `handle_interpret` in `.dev/tests/scripts/agent_runner.py`. The order is the Python's and is
  * the behaviour: read the issue, classify and apply its labels, ask the agent, then post. Labelling
  * happens *before* the agent runs and is deliberately best-effort, because an agent that cannot
  * apply a label has still read the issue and can still interpret it - aborting there threw the whole

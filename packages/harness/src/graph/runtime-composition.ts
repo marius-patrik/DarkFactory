@@ -1,6 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
+import type { Candidate } from "../failover.ts";
+import type { GitHubRepository } from "../github/repository.ts";
+import type { QuotaEngine } from "../limits/quota-engine.ts";
+import { runGit } from "../workspace/git.ts";
+import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
 import { FileProductionEffectJournal } from "./effect-journal.ts";
+import type { NodeHandlers } from "./executor.ts";
 import { runGraph } from "./executor.ts";
 import {
 	createProductionActionHandler,
@@ -8,13 +15,6 @@ import {
 	type ProductionModelEffects,
 } from "./production-handlers.ts";
 import type { GraphEvent, RunState, WorkflowGraph } from "./types.ts";
-import type { NodeHandlers } from "./executor.ts";
-import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
-import type { Candidate } from "../failover.ts";
-import type { GitHubRepository } from "../github/repository.ts";
-import type { QuotaEngine } from "../limits/quota-engine.ts";
-import { runGit } from "../workspace/git.ts";
-import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
 /** Input used to build a subject-scoped dispatch runtime. */
 export interface DispatchRuntimeInput {
 	subject: string;
@@ -29,6 +29,7 @@ export interface DispatchRuntime {
 		state: RunState,
 	) => Promise<void> | void;
 }
+
 import { createProductionGraphEffects } from "./production-composition.ts";
 
 function requestAcceptanceCriteria(body: string): string[] {

@@ -5,10 +5,7 @@ import {
 	type ResolvedRepositoryActions,
 	resolveDetectedRepositoryActions,
 } from "../../../capability/src/actions.ts";
-import {
-	detectRepositoryEvidence,
-	type RepositoryEvidence,
-} from "../../../../packages/core/src/repository-evidence.ts";
+import { detectRepositoryEvidence, type RepositoryEvidence } from "../../../core/src/repository-evidence.ts";
 import { runVerify, type VerifyResult } from "../workspace/runVerify.ts";
 
 /** Canonical detected repository quality state consumed by df CI/operator surfaces. */

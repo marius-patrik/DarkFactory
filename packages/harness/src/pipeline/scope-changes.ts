@@ -2,7 +2,7 @@
  * The two ways the deterministic scope gate acts on the working copy.
  *
  * Replaces `get_pr_changed_files` and `revert_out_of_scope_files` in
- * `.github/scripts/agent_runner.py`. The gate itself - parsing a plan's declared file scope and
+ * `.dev/tests/scripts/agent_runner.py`. The gate itself - parsing a plan's declared file scope and
  * partitioning the changed files - is pure and lives in `plan-scope.ts`; these are the two effects it
  * has once the model is not in the loop, and both are git operations the review and fix stages
  * sequence around.

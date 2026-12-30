@@ -22,7 +22,7 @@ declaration and a test fails on it.
   AGENTS.md                   # instructions, canonical
   skills/<skill>/SKILL.md     # the one shared artefact
   references/                 # long material, linked not inlined
-  .dev/scripts/                    # self-locating, runnable, meaningful exit codes
+  .dev/tests/scripts/                    # self-locating, runnable, meaningful exit codes
   hooks/
     hooks.json                # Claude Code + Codex
     guard.sh                  # the rule itself, self-locating

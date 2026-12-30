@@ -2,7 +2,7 @@
  * Implementing an approved plan, end to end: branch, agent, format, test, commit, push, open the
  * pull request, and hand it to self-review.
  *
- * Replaces `handle_implement` in `.github/scripts/agent_runner.py`. This is the longest handler in
+ * Replaces `handle_implement` in `.dev/tests/scripts/agent_runner.py`. This is the longest handler in
  * the runner and the one with the most order in it. The order is the behaviour and is preserved
  * step for step, including the steps that look redundant:
  *

@@ -1,7 +1,7 @@
 /**
  * Applying an owner's feedback to a pull request's branch.
  *
- * Replaces `run_pr_feedback_fix` in `.github/scripts/agent_runner.py`. An owner rejected a pull
+ * Replaces `run_pr_feedback_fix` in `.dev/tests/scripts/agent_runner.py`. An owner rejected a pull
  * request and said why; this asks the agent to address that reason, and then hands the pull request
  * back to self-review from iteration 1 - a rejection is not a continuation of the review that found
  * whatever the owner objected to, it is a fresh review of a new state.
