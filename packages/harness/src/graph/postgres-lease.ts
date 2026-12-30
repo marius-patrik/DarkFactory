@@ -45,7 +45,7 @@ export class PostgresGraphLease implements DistributedGraphLease {
 		const acquireTimeoutMs = options.acquireTimeoutMs ?? 30_000;
 		if (!/^postgres(?:ql)?:\/\//u.test(options.connectionString))
 			throw new Error("Distributed graph lease requires PostgreSQL, not a local database");
-		if (!options.namespace.trim() || !/^[a-zA-Z0-9_.:\/-]+$/u.test(options.namespace))
+		if (!options.namespace.trim() || !/^[a-zA-Z0-9_.:/-]+$/u.test(options.namespace))
 			throw new Error("Invalid distributed graph lease namespace");
 		if (!Number.isSafeInteger(ttlMs) || !Number.isSafeInteger(renewMs) || renewMs < 100 || ttlMs <= renewMs * 3)
 			throw new Error("Distributed lease expiry must exceed three renewal intervals");
@@ -56,7 +56,7 @@ export class PostgresGraphLease implements DistributedGraphLease {
 
 	async withLease<T>(runDir: string, work: (claim: { assertOwned(): Promise<void> }) => Promise<T>): Promise<T> {
 		const keyPart = this.#options.runKey(runDir);
-		if (!keyPart || !/^[a-zA-Z0-9_.:\/-]+$/u.test(keyPart) || keyPart.length > 512)
+		if (!keyPart || !/^[a-zA-Z0-9_.:/-]+$/u.test(keyPart) || keyPart.length > 512)
 			throw new Error("runKey must be a stable, nonempty canonical Request identity");
 		const key = this.#options.namespace + ":" + keyPart;
 		const owner = randomUUID();

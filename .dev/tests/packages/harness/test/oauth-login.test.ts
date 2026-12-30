@@ -2,13 +2,13 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ProviderConfig } from "../../../../../packages/harness/src/providers/schema.ts";
 import {
 	createConfiguredOAuth,
 	FileCredentialStore,
 	loginProviderAccount,
 	type OAuthAuthConfig,
 } from "../../../../../packages/keychain/src/index.ts";
-import type { ProviderConfig } from "../../../../../packages/harness/src/providers/schema.ts";
 
 const roots: string[] = [];
 

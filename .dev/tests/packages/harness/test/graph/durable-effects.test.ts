@@ -5,9 +5,9 @@ import { join } from "node:path";
 import {
 	FileProductionEffectJournal,
 	IndeterminateEffectError,
-	StaleEffectError,
 	productionEffectId,
 	runObservedProductionEffect,
+	StaleEffectError,
 } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
 
 const roots: string[] = [];

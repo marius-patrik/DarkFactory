@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import type { RecoveryIntakeRecord, RecoverySourceIdentity } from "../../../../../packages/protocol/src/recovery.ts";
 import {
 	assertRecoveryCleanupTruth,
 	assertRecoveryPublicationAllowed,
@@ -9,6 +8,7 @@ import {
 	validateRecoveryIntakeForLifecycle,
 	validateRecoveryIntakeRecord,
 } from "../../../../../packages/core/src/recovery.ts";
+import type { RecoveryIntakeRecord, RecoverySourceIdentity } from "../../../../../packages/protocol/src/recovery.ts";
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);

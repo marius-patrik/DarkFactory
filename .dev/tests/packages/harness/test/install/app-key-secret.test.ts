@@ -1,10 +1,9 @@
-import { describe, expect, it } from "bun:test";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { afterAll, describe, expect, it } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll } from "bun:test";
-import { ensureSecretsPass } from "../../../../../../packages/harness/src/install/reinstall.ts";
 import { loadRepositoryManifest } from "../../../../../../packages/harness/src/install/manifest.ts";
+import { ensureSecretsPass } from "../../../../../../packages/harness/src/install/reinstall.ts";
 
 const roots: string[] = [];
 afterAll(async () => {

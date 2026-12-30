@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { MemoryAuthTokenStore, createBrokerSession, refreshBrokerSession } from "../../../../../packages/auth/src/broker.ts";
+import {
+	createBrokerSession,
+	MemoryAuthTokenStore,
+	refreshBrokerSession,
+} from "../../../../../packages/auth/src/broker.ts";
 import {
 	assertMergeAuthorization,
 	mergeProposalFingerprint,

@@ -3,12 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createRepositoryProductionEffects } from "../../../../../../packages/harness/src/graph/production-composition.ts";
 import {
 	FileProductionEffectJournal,
 	productionEffectId,
 	runObservedProductionEffect,
 } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
+import { createRepositoryProductionEffects } from "../../../../../../packages/harness/src/graph/production-composition.ts";
 import type { ExternalMutation } from "../../../../../../packages/harness/src/graph/production-handlers.ts";
 import { repairObservedMergeConflicts } from "../../../../../../packages/harness/src/workspace/conflict-repair.ts";
 

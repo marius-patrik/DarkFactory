@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CapabilityHookContext, CapabilityRuntimeContext } from "../../../../../packages/capability/src/index.ts";
 import {
 	branchName,
 	capability,
@@ -9,6 +8,7 @@ import {
 	conventionalCommit,
 	testsTouched,
 } from "../../../../../.agents/plugins/hooks/capability.ts";
+import type { CapabilityHookContext, CapabilityRuntimeContext } from "../../../../../packages/capability/src/index.ts";
 
 const runtime: CapabilityRuntimeContext = {
 	repositoryRoot: "/repo",

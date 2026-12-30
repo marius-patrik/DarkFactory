@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { RELEASE_TARGETS, releaseAssetNames } from "../../../../../scripts/packages/harness/scripts/release-targets.ts";
 import { assertTechnicalCandidate } from "../../../../../../packages/harness/src/release/promotion-evidence.ts";
 import {
-	verifyLivePromotion,
 	type PromotionContext,
+	verifyLivePromotion,
 } from "../../../../../../packages/harness/src/release/promotion-preflight.ts";
+import { RELEASE_TARGETS, releaseAssetNames } from "../../../../../scripts/packages/harness/scripts/release-targets.ts";
 
 const sha = (s: string) => s.repeat(40);
 const digest = (v: Uint8Array | string) => createHash("sha256").update(v).digest("hex");

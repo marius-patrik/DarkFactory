@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { BrowserSession } from "../../../../../packages/auth/src/types.ts";
 import {
 	createHttpOperatorBroker,
 	type OperatorBroker,
 	postVerifiedIssueComment,
 } from "../../../../../apps/web/src/operator-auth.ts";
 import type { OperatorReadSource } from "../../../../../apps/web/src/operator-data.ts";
+import type { BrowserSession } from "../../../../../packages/auth/src/types.ts";
 
 const session: BrowserSession = { id: "opaque-123", userId: "reviewer", expiresAt: Date.now() + 60_000 };
 const authority = { canRead: true, canMutate: true, isAdmin: false, userId: "reviewer" };

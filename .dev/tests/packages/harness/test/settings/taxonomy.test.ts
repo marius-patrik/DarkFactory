@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CANONICAL_STATUSES } from "../../../../../../packages/protocol/src/workflow.ts";
 import {
 	appliedStatusOptions,
 	boardStatusOptions,
@@ -31,6 +30,7 @@ import {
 	appCanAuthenticate,
 	ghEnvironment,
 } from "../../../../../../packages/harness/src/settings/token.ts";
+import { CANONICAL_STATUSES } from "../../../../../../packages/protocol/src/workflow.ts";
 
 /** The repository root, derived from this file rather than from the working directory. */
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..", "..", "..");

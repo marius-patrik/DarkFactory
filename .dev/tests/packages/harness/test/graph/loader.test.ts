@@ -4,7 +4,8 @@ import { loadGraph, loadManifestGraph } from "../../../../../../packages/harness
 
 test("loads a standalone graph", async () =>
 	expect(
-		(await loadGraph(join(import.meta.dir, "../../../../../../packages/harness/assets/graph.darkfactory.json"))).version,
+		(await loadGraph(join(import.meta.dir, "../../../../../../packages/harness/assets/graph.darkfactory.json")))
+			.version,
 	).toBe(1));
 test("loads the graph section of a manifest", async () => {
 	const path = join(import.meta.dir, "manifest.tmp.json");
@@ -12,7 +13,9 @@ test("loads the graph section of a manifest", async () => {
 		path,
 		JSON.stringify({
 			name: "ignored",
-			graph: await Bun.file(join(import.meta.dir, "../../../../../../packages/harness/assets/graph.darkfactory.json")).json(),
+			graph: await Bun.file(
+				join(import.meta.dir, "../../../../../../packages/harness/assets/graph.darkfactory.json"),
+			).json(),
 		}),
 	);
 	try {

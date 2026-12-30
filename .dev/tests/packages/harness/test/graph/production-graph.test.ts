@@ -1,12 +1,25 @@
 import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
 	CAPABILITY_ABI_VERSION,
 	createCapabilityGraphRegistry,
 	defineCapability,
 } from "../../../../../../packages/capability/src/index.ts";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { EffectRecord } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
+import {
+	type NodeContext,
+	type NodeHandlers,
+	runGraph,
+} from "../../../../../../packages/harness/src/graph/executor.ts";
+import {
+	createProductionHandlers,
+	type ProductionEffectJournal,
+	type ProductionGraphEffects,
+	ProductionQuotaExhaustedError,
+	runObservedProductionEffect,
+} from "../../../../../../packages/harness/src/graph/production-handlers.ts";
 import type { PlanningContextPacket } from "../../../../../../packages/protocol/src/planning.ts";
 import type {
 	AgentNode,
@@ -15,15 +28,6 @@ import type {
 	RunState,
 	WorkflowGraph,
 } from "../../../../../../packages/protocol/src/workflow.ts";
-import {
-	createProductionHandlers,
-	ProductionQuotaExhaustedError,
-	runObservedProductionEffect,
-	type ProductionEffectJournal,
-	type ProductionGraphEffects,
-} from "../../../../../../packages/harness/src/graph/production-handlers.ts";
-import type { EffectRecord } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
-import { runGraph, type NodeContext, type NodeHandlers } from "../../../../../../packages/harness/src/graph/executor.ts";
 
 class MemoryJournal implements ProductionEffectJournal {
 	readonly records = new Map<string, EffectRecord<unknown>>();

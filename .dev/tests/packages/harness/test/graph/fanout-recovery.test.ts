@@ -6,7 +6,7 @@ import {
 	FileProductionEffectJournal,
 	IndeterminateEffectError,
 } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
-import { runGraph, type NodeHandlers } from "../../../../../../packages/harness/src/graph/executor.ts";
+import { type NodeHandlers, runGraph } from "../../../../../../packages/harness/src/graph/executor.ts";
 import type { GraphEvent, WorkflowGraph } from "../../../../../../packages/harness/src/graph/types.ts";
 
 const roots: string[] = [];

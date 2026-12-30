@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { z } from "zod";
+import type { NodeContext } from "../../../../../../packages/harness/src/graph/executor.ts";
 import {
 	createRoutedProductionModelAdapter,
 	ProductionQuotaExhaustedError,
 } from "../../../../../../packages/harness/src/graph/production-model.ts";
 import { contextFingerprint } from "../../../../../../packages/harness/src/graph/review-loop.ts";
-import type { NodeContext } from "../../../../../../packages/harness/src/graph/executor.ts";
 import type { AgentNode } from "../../../../../../packages/harness/src/graph/types.ts";
 
 const message = (text: string) =>

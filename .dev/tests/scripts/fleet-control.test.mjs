@@ -1,12 +1,12 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
 	BRIDGE_MARKER,
 	CONTROL_CONFIG,
 	CONTROL_RECEIPT,
 	CONTROL_WORKFLOW,
-	DEFAULT_BRIDGE,
 	controlFiles,
+	DEFAULT_BRIDGE,
 	digestOf,
 	inspectManaged,
 	readLegacyControl,

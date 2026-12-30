@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { renderDocsSite } from "../../../../../apps/web/src/docs.ts";
 import {
 	compileDocsContentGraph,
 	compileDocsContentGraphWithApi,
@@ -9,7 +10,6 @@ import {
 	parseDocsConfig,
 	resolveDocsConfigPath,
 } from "../../../../../packages/docs/src/index.ts";
-import { renderDocsSite } from "../../../../../apps/web/src/docs.ts";
 
 const roots: string[] = [];
 

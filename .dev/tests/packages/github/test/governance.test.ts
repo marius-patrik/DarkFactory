@@ -24,7 +24,7 @@ function fixture() {
 	let missingRules = false;
 	let compareStatus = "ahead";
 	let mutationFailure = false;
-	let pendingUuid = "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42";
+	const pendingUuid = "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42";
 
 	const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
 		const url = String(input);

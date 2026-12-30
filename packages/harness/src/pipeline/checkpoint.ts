@@ -14,7 +14,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, isAbsolute } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 
 /** The checkpoint's filename, inside the workspace directory. */
 export const CHECKPOINT_FILENAME = ".df-checkpoint.json";

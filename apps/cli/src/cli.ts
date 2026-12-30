@@ -9,10 +9,10 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import type { AuthEvent, AuthPrompt, Provider } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { runCiCli } from "./ci.ts";
-import { OperatorCliError, runOperatorCli, runOperatorTui } from "./operator.ts";
 import { applyLicence } from "../../../packages/github/src/ci/licensing.ts";
 import { observeWorkflowCompletion } from "../../../packages/github/src/ci/report-failure.ts";
+import { GitHubClient } from "../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import {
 	DEFAULT_ROUTER_CONFIG,
 	type DfConfig,
@@ -20,8 +20,6 @@ import {
 	localCredentialFallback,
 } from "../../../packages/harness/src/config.ts";
 import type { Candidate } from "../../../packages/harness/src/failover.ts";
-import { GitHubClient } from "../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../packages/github/src/repository.ts";
 import { bundledGraphPath } from "../../../packages/harness/src/graph/assets.ts";
 import { type GraphEvent, plan, type RunState, validateGraph } from "../../../packages/harness/src/graph/index.ts";
 import { parseCandidate, parseChain, resolveRouting } from "../../../packages/harness/src/harness/routing.ts";
@@ -93,6 +91,8 @@ import {
 import { loginProviderAccount } from "../../../packages/keychain/src/login.ts";
 import { runPluginCli } from "../../../packages/plugins/src/index.ts";
 import { formatCaptureSchema } from "./capture-schema.ts";
+import { runCiCli } from "./ci.ts";
+import { OperatorCliError, runOperatorCli, runOperatorTui } from "./operator.ts";
 
 function usage(): string {
 	return [

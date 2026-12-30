@@ -120,7 +120,9 @@ describe("release workflow", () => {
 
 	test("builds its matrix from the target table rather than repeating the list", () => {
 		expect(
-			workflow.jobs.resolve?.steps.some((step) => step.run?.includes(".dev/scripts/packages/harness/scripts/release-targets.ts")),
+			workflow.jobs.resolve?.steps.some((step) =>
+				step.run?.includes(".dev/scripts/packages/harness/scripts/release-targets.ts"),
+			),
 		).toBe(true);
 		expect(workflow.jobs.resolve?.outputs?.matrix ?? "").toContain("steps.targets.outputs.matrix");
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: this is a GitHub Actions expression, asserted as the literal text it is
@@ -236,7 +238,17 @@ describe("release workflow", () => {
 });
 
 describe("source-free candidate gate", () => {
-	const candidatePath = join(import.meta.dir, "..", "..", "..", "..", "..", ".github", "workflows", "candidate-release.yml");
+	const candidatePath = join(
+		import.meta.dir,
+		"..",
+		"..",
+		"..",
+		"..",
+		"..",
+		".github",
+		"workflows",
+		"candidate-release.yml",
+	);
 
 	test("executes for every final PR and merge queue revision without path-filter omissions", async () => {
 		const doc = Bun.YAML.parse(await readFile(candidatePath, "utf8")) as {

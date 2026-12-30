@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { storeVaultKey, type CommandRunner } from "../../../../../packages/keychain/src/os-keychain.ts";
+import { type CommandRunner, storeVaultKey } from "../../../../../packages/keychain/src/os-keychain.ts";
 
 describe("native keychain atomic rotation", () => {
 	test("macOS updates an existing key in place instead of deleting its only copy", async () => {

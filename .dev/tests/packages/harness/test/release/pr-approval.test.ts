@@ -1,8 +1,9 @@
 /**
  * Unit tests for the pull request approval and auto-merge handler.
  */
-import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	collectBoundIssues,
 	detectApproval,

@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
 	closeDuplicateFailures,
-	failureActionForConclusion,
 	FAILURE_LABEL,
+	failureActionForConclusion,
 	failureBody,
 	failureMarker,
 	findOpenFailure,
@@ -11,9 +11,9 @@ import {
 	incidentRunEventAllowed,
 	type ObservedWorkflowRun,
 	observeWorkflowCompletion,
-	verifyWorkflowCompletion,
 	reportFailure,
 	resolveFailure,
+	verifyWorkflowCompletion,
 } from "../../../../../packages/github/src/ci/report-failure";
 import type { GitHubRepository } from "../../../../../packages/github/src/repository";
 

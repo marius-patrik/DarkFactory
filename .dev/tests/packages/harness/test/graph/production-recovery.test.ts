@@ -2,14 +2,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { assertMergeAuthorization } from "../../../../../../packages/harness/src/graph/approval-evidence.ts";
+import { dispatch } from "../../../../../../packages/harness/src/graph/dispatch.ts";
 import {
 	FileProductionEffectJournal,
 	IndeterminateEffectError,
 } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
 import { type NodeHandlers, runGraph } from "../../../../../../packages/harness/src/graph/executor.ts";
-import { type WorkflowGraph, type GraphEvent } from "../../../../../../packages/harness/src/graph/types.ts";
-import { dispatch } from "../../../../../../packages/harness/src/graph/dispatch.ts";
-import { assertMergeAuthorization } from "../../../../../../packages/harness/src/graph/approval-evidence.ts";
+import type { GraphEvent, WorkflowGraph } from "../../../../../../packages/harness/src/graph/types.ts";
 
 const roots: string[] = [];
 afterEach(async () => {

@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileProductionEffectJournal } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
 import {
-	runGraph,
 	type DistributedGraphLease,
 	type NodeHandlers,
+	runGraph,
 } from "../../../../../../packages/harness/src/graph/executor.ts";
 import type { GraphEvent, WorkflowGraph } from "../../../../../../packages/harness/src/graph/types.ts";
 

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { exitCodeFor, main, redactToolInput } from "../../../../../apps/cli/src/cli.ts";
 import {
-	OperatorCliError,
 	inspectRequest,
 	listRequests,
+	OperatorCliError,
 	parseOperatorArgs,
 	parseRequestId,
 	renderTui,
@@ -15,10 +16,9 @@ import {
 	summarizeRun,
 	TUI_VIEWS,
 } from "../../../../../apps/cli/src/operator.ts";
-import type { RunState } from "../../../../../packages/protocol/src/workflow.ts";
-import { exitCodeFor, main, redactToolInput } from "../../../../../apps/cli/src/cli.ts";
-import type { OperatorQuotaSnapshot } from "../../../../../packages/protocol/src/quota.ts";
 import { RUNNER_COMMANDS } from "../../../../../packages/harness/src/pipeline/main.ts";
+import type { OperatorQuotaSnapshot } from "../../../../../packages/protocol/src/quota.ts";
+import type { RunState } from "../../../../../packages/protocol/src/workflow.ts";
 
 function state(overrides: Partial<RunState> = {}): RunState {
 	return {

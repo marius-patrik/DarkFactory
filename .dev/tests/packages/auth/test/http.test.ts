@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { MemoryAuthTokenStore } from "../../../../../packages/auth/src/broker.ts";
 import {
 	createConfidentialBrokerHandler,
-	MemoryMutationReceiptJournal,
 	type GitHubBrokerTransport,
+	MemoryMutationReceiptJournal,
 } from "../../../../../packages/auth/src/http.ts";
-import { MemoryAuthTokenStore } from "../../../../../packages/auth/src/broker.ts";
 
 const origin = "https://operator.example.test";
 const config = { clientId: "client", clientSecret: "secret" };

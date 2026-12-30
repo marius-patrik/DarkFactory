@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { CANONICAL_STATUSES } from "../../../../../../packages/protocol/src/workflow.ts";
 import {
 	applyActionsPermissions,
 	applyBoardLinks,
@@ -10,6 +9,7 @@ import {
 	type RepoSettingsManifestView,
 } from "../../../../../../packages/github/src/ci/repo-settings.ts";
 import type { GitHubClient } from "../../../../../../packages/github/src/client.ts";
+import { CANONICAL_STATUSES } from "../../../../../../packages/protocol/src/workflow.ts";
 
 /**
  * The four operations that let `install.yml` move off `repo_settings.py`.

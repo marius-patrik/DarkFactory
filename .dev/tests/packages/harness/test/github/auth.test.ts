@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { exportPKCS8, generateKeyPair } from "jose";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import {
 	AppInstallationTokenProvider,
 	appIdentityFromManifest,
 	normalisePrivateKey,
 	resolveGitHubCredential,
 } from "../../../../../../packages/keychain/src/index.ts";
-import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import { json, scripted } from "./helpers.ts";
 
 test("App JWT resolves installation and single-flights a long opaque token", async () => {

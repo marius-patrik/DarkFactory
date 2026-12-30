@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { GitHubClient } from "../../../../../packages/github/src/client.ts";
-import { GitHubRepository } from "../../../../../packages/github/src/repository.ts";
+import type { ProjectBoardClient } from "../../../../../packages/github/src/approvals/pr-approval.ts";
 import {
 	handleProductionApproval,
 	handleProductionEnvironment,
 } from "../../../../../packages/github/src/approvals/production-approval.ts";
-import type { ProjectBoardClient } from "../../../../../packages/github/src/approvals/pr-approval.ts";
+import { GitHubClient } from "../../../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../../../packages/github/src/repository.ts";
 
 const HEAD = "a".repeat(40);
 const MERGE = "b".repeat(40);
@@ -219,10 +219,13 @@ describe("production GitHub approval event reconciliation", () => {
 	});
 
 	test("privileged approval checkout remains trusted, unbounded bodies remain file-based", () => {
-		const workflow = readFileSync(new URL("../../../../../.github/workflows/pr-approval-automerge.yml", import.meta.url), "utf8");
+		const workflow = readFileSync(
+			new URL("../../../../../.github/workflows/pr-approval-automerge.yml", import.meta.url),
+			"utf8",
+		);
 		expect(workflow).toContain("Checkout trusted default branch");
 		expect(workflow).toContain("git -C .darkfactory-pipeline merge-base --is-ancestor");
-		expect(workflow).toContain("GH_TOKEN: \${{ steps.app-token.outputs.token }}");
+		expect(workflow).toContain("GH_TOKEN: ${{ steps.app-token.outputs.token }}");
 		expect(workflow).not.toContain("steps.app-token.outputs.token || github.token");
 		expect(workflow).not.toContain("github.event.review.body");
 		expect(workflow).not.toContain("github.event.comment.body");

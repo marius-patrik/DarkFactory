@@ -4,7 +4,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SQL } from "bun";
-import { FencedGraphLeaseError, PostgresGraphLease } from "../../../../../../packages/harness/src/graph/postgres-lease.ts";
+import {
+	FencedGraphLeaseError,
+	PostgresGraphLease,
+} from "../../../../../../packages/harness/src/graph/postgres-lease.ts";
 
 const connectionString = process.env.DF21_TEST_DATABASE_URL;
 const databaseTest = connectionString ? test : test.skip;

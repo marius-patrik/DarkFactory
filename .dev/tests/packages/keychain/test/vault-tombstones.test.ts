@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { mergeVaults } from "../../../../../packages/keychain/src/vault-store.ts";
-import { isValidVaultKey } from "../../../../../packages/keychain/src/vault-crypto.ts";
 import type { Vault } from "../../../../../packages/keychain/src/vault.ts";
+import { isValidVaultKey } from "../../../../../packages/keychain/src/vault-crypto.ts";
+import { mergeVaults } from "../../../../../packages/keychain/src/vault-store.ts";
 
 function entry(name: string, value: string, time: string) {
 	return {

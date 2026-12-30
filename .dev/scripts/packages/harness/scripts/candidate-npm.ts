@@ -1,10 +1,10 @@
 /** Assemble the existing Node/npm distribution from all five verified native bundles. No publication. */
 import { createHash } from "node:crypto";
-import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { RELEASE_TARGETS, releaseAssetName } from "./release-targets.ts";
 import { collectReleaseChecksums } from "./release-checksums.ts";
+import { RELEASE_TARGETS, releaseAssetName } from "./release-targets.ts";
 
 function option(name: string): string | undefined {
 	const i = process.argv.indexOf(name);

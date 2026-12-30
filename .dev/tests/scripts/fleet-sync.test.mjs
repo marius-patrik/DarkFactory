@@ -1,28 +1,28 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	CONTROL_CONFIG,
+	CONTROL_RECEIPT,
+	CONTROL_WORKFLOW,
+	controlFiles,
+	DEFAULT_BRIDGE,
+	renderDefaultBridge,
+	renderLegacyDefaultBridge,
+	SUBMODULE_CONTROL_RECEIPT,
+} from "../../scripts/fleet-control.mjs";
 import {
 	api as githubApi,
 	inspectConfig,
 	inspectWorkflow,
+	isFleetExcluded,
 	mergeConfigSources,
 	planMainInstallation,
-	retireMergedProposalRef,
 	refreshPendingInstallation,
-	isFleetExcluded,
 	renderConfig,
 	renderLegacyWorkflow,
 	renderWorkflow,
+	retireMergedProposalRef,
 } from "../../scripts/fleet-sync.mjs";
-import {
-	CONTROL_CONFIG,
-	CONTROL_RECEIPT,
-	SUBMODULE_CONTROL_RECEIPT,
-	CONTROL_WORKFLOW,
-	DEFAULT_BRIDGE,
-	controlFiles,
-	renderDefaultBridge,
-	renderLegacyDefaultBridge,
-} from "../../scripts/fleet-control.mjs";
 
 const old = {
 	tag: "v0.3.2",

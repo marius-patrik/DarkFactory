@@ -6,10 +6,10 @@ import { basename, join, resolve } from "node:path";
 import { CAPABILITY_ABI_VERSION } from "../../../../../packages/capability/src/abi.ts";
 import {
 	assertTechnicalCandidate,
-	REPOSITORY,
-	REQUIRED_ACCEPTANCE,
 	type EvidenceAsset,
 	type EvidenceRun,
+	REPOSITORY,
+	REQUIRED_ACCEPTANCE,
 	type TechnicalCandidate,
 } from "../../../../../packages/harness/src/release/promotion-evidence.ts";
 import { collectReleaseChecksums } from "./release-checksums.ts";
