@@ -188,7 +188,7 @@ export function parseExplicitPlanFiles(planText: string): Set<string> {
  * Report whether a changed file matches a path a plan named.
  *
  * Matched by exact path, by basename, or by one path being a suffix of the other, so a plan that
- * says `commands.py` matches a change to `.github/scripts/commands.py` without the plan having to
+ * says `commands.py` matches a change to `.dev/scripts/commands.py` without the plan having to
  * spell out the directory.
  *
  * @param filePath - The changed file's path.
