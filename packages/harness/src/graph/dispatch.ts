@@ -288,6 +288,7 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
