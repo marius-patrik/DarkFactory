@@ -24,7 +24,7 @@ jobs:
       - name: Strict documentation graph and reference verification
         run: bun .dev/scripts/build-docs.ts --check
       - name: Documentation and artifact security tests
-        run: bun test ./.github/tests/docs/quality-contract.test.ts
+        run: bun test ./.dev/tests/packages/docs/test/quality-contract.test.ts
       - name: Verify owned documentation code with Biome
         run: >
           bunx biome ci
@@ -36,7 +36,7 @@ jobs:
           packages/docs/src/search.ts
           packages/docs/src/index.ts
           .dev/scripts/build-docs.ts
-          .github/tests/docs/quality-contract.test.ts
+          .dev/tests/packages/docs/test/quality-contract.test.ts
       - name: Build nonpublishable docs-only preview
         run: bun .dev/scripts/build-docs.ts --docs-only --out "$RUNNER_TEMP/darkfactory-docs-preview"
       - name: Check preview route and graph output

@@ -1,7 +1,7 @@
 /**
  * Applying one review's findings to a pull request's branch.
  *
- * Replaces `run_self_review_fix` in `.github/scripts/agent_runner.py`. The review pass decides;
+ * Replaces `run_self_review_fix` in `.dev/scripts/agent_runner.py`. The review pass decides;
  * this stage acts on the decision, and its order is the behaviour:
  *
  * 1. **Read the findings back from the pull request.** Not from the review run's memory - this is a

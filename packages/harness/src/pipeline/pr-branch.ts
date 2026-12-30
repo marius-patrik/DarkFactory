@@ -1,7 +1,7 @@
 /**
  * Checking out the branch a pull request actually merges.
  *
- * Replaces `checkout_pr_branch` in `.github/scripts/agent_runner.py`. Every stage after
+ * Replaces `checkout_pr_branch` in `.dev/scripts/agent_runner.py`. Every stage after
  * implementation runs here, and the reason is the same in all of them: a dispatched stage starts
  * from the repository's default branch, so a review that read the default branch read the wrong
  * tree, and a fix that committed there pushed to a ref the pull request does not merge.
