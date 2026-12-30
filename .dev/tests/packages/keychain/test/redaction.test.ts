@@ -73,7 +73,7 @@ describe("@darkfactory/keychain browser isolation", () => {
 			const content = await readFile(path, "utf8");
 			expect(content).not.toContain("@darkfactory/keychain");
 			expect(content).not.toContain("packages/keychain");
-			expect(content).not.toContain(".");
+			expect(content).not.toContain("../keychain");
 		}
 	});
 });

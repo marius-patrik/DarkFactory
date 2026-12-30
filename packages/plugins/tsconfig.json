@@ -1,4 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "../../.dev/tests/packages/plugins/test", "../../.dev/tests/.agents/plugins"]
+  "include": [
+    "src",
+    "../../.dev/tests/packages/plugins/test",
+    "../../.dev/tests/.agents/plugins/code",
+    "../../.dev/tests/.agents/plugins/hooks",
+    "../../.dev/tests/.agents/plugins/math",
+    "../../.dev/tests/.agents/plugins/paper",
+    "../../.dev/tests/.agents/plugins/release"
+  ]
 }
