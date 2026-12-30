@@ -3,9 +3,9 @@ import { join } from "node:path";
 
 test("df graph validate accepts the bundled standalone graph", () => {
 	const result = Bun.spawnSync(
-		[process.execPath, "../../apps/cli/src/cli.ts", "graph", "validate", "assets/graph.darkfactory.json"],
+		[process.execPath, "apps/cli/src/cli.ts", "graph", "validate", "packages/harness/assets/graph.darkfactory.json"],
 		{
-			cwd: join(import.meta.dir, "../../../.."),
+			cwd: join(import.meta.dir, "../../../../../.."),
 		},
 	);
 	expect(result.exitCode).toBe(0);
@@ -13,7 +13,7 @@ test("df graph validate accepts the bundled standalone graph", () => {
 });
 
 test("df graph plan reads event and state files", async () => {
-	const root = join(import.meta.dir, "../../../..");
+	const root = join(import.meta.dir, "../../../../../..");
 	const event = join(import.meta.dir, "event.tmp.json");
 	const state = join(import.meta.dir, "state.tmp.json");
 	await Bun.write(
@@ -25,11 +25,11 @@ test("df graph plan reads event and state files", async () => {
 		const result = Bun.spawnSync(
 			[
 				process.execPath,
-				"../../apps/cli/src/cli.ts",
+				"apps/cli/src/cli.ts",
 				"graph",
 				"plan",
 				"--graph",
-				"assets/graph.darkfactory.json",
+				"packages/harness/assets/graph.darkfactory.json",
 				"--event",
 				event,
 				"--state",

@@ -31,9 +31,9 @@ describe("plan file citations", () => {
 	test("blob links, backticks and list items all yield paths", () => {
 		// The Python returned exactly these three, in this set.
 		expect([...parsePlanFiles(CITING_PLAN)].sort()).toEqual([
-			".dev/tests/test_commands.py",
 			".dev/scripts/agent_runner.py",
 			".dev/scripts/commands.py",
+			".dev/tests/test_commands.py",
 		]);
 	});
 
@@ -55,8 +55,8 @@ describe("plan file citations", () => {
 			"- `.dev/tests/test_agent_runner.py`\n\n" +
 			"## Verification\nRun the pipeline tests.\n";
 		expect([...parseExplicitPlanFiles(explicit)].sort()).toEqual([
-			".dev/tests/test_agent_runner.py",
 			".dev/scripts/agent_runner.py",
+			".dev/tests/test_agent_runner.py",
 		]);
 	});
 

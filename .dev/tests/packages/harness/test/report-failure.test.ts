@@ -232,7 +232,7 @@ describe("resolving a failure", () => {
 describe("operational failure observer scope", () => {
 	test("only default-branch workflow_run events may create repository-wide failure issues", () => {
 		const workflow = Bun.YAML.parse(
-			readFileSync(new URL("../../../../../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
+			readFileSync(new URL("../../../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
 		) as {
 			on: { workflow_run: { workflows: string[] } };
 			jobs: { report: { if: string } };
@@ -277,7 +277,7 @@ describe("workflow conclusion classification", () => {
 
 	test("reusable callers derive incident identity only from the original GitHub event", () => {
 		const workflow = Bun.YAML.parse(
-			readFileSync(new URL("../../../../../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
+			readFileSync(new URL("../../../../../.github/workflows/report-failure.yml", import.meta.url), "utf8"),
 		) as {
 			on: { workflow_call: { inputs: Record<string, unknown> } };
 			jobs: { report: { steps: { env?: Record<string, string> }[] } };

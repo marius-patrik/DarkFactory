@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { RUNNER_COMMANDS } from "../../../../../packages/harness/src/pipeline/main.ts";
 
 // Paths come from this file, never from process.cwd(): the suite runs from packages/harness/ and from the repository root.
-const harnessDir = join(import.meta.dir, "..");
+const harnessDir = join(import.meta.dir, "..", "..", "..", "..", "..", "packages", "harness");
 const repoDir = join(harnessDir, "..", "..");
 
 /** Directories whose markdown is a canonical source or ships to consumers. */

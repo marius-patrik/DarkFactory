@@ -22,17 +22,17 @@ describe("standalone packaging", () => {
 		// Bun's compiled worker identity must match the constructor's exact specifier.
 		// The CLI entry forwards to the harness implementation without duplicating it.
 		const build = await readFile(
-			new URL("../../../../../../scripts/packages/harness/scripts/build.ts", import.meta.url),
+			new URL("../../../../scripts/packages/harness/scripts/build.ts", import.meta.url),
 			"utf8",
 		);
-		const cli = await readFile(new URL("../../../../../../../apps/cli/src/cli.ts", import.meta.url), "utf8");
+		const cli = await readFile(new URL("../../../../../apps/cli/src/cli.ts", import.meta.url), "utf8");
 		const entry = await readFile(
-			new URL("../../../../../../../apps/cli/src/image-resize-worker.ts", import.meta.url),
+			new URL("../../../../../apps/cli/src/image-resize-worker.ts", import.meta.url),
 			"utf8",
 		);
 		expect(build).toContain("./apps/cli/src/image-resize-worker.ts");
 		expect(cli).toContain('new Worker(new URL("./image-resize-worker.ts", import.meta.url))');
-		expect(entry).toContain('import "../../../../../packages/harness/src/image-resize-worker.ts"');
+		expect(entry).toContain('import "../../../packages/harness/src/image-resize-worker.ts"');
 	});
 });
 
@@ -59,10 +59,10 @@ describe("packageAssets without a native pi-tui module", () => {
 });
 
 describe("biome configuration", () => {
-	const harnessDir = join(import.meta.dir, "..");
+	const harnessDir = join(import.meta.dir, "..", "..", "..", "..", "..", "packages", "harness");
 
 	test("uses tabs, width 120, double quotes and blocks unused imports and variables", async () => {
-		const json = JSON.parse(await readFile(new URL("../../../../../../../biome.json", import.meta.url), "utf8"));
+		const json = JSON.parse(await readFile(new URL("../../../../../biome.json", import.meta.url), "utf8"));
 		expect(json.formatter).toMatchObject({ indentStyle: "tab", lineWidth: 120 });
 		expect(json.javascript.formatter.quoteStyle).toBe("double");
 		expect(json.linter.rules.preset ?? json.linter.rules.recommended).toBe("recommended");
@@ -80,7 +80,7 @@ describe("biome configuration", () => {
 
 	test("package.json pins Biome and exposes format, lint and check", async () => {
 		// One manifest, at the repository root, pins the formatter for the whole tree.
-		const pkg = JSON.parse(await readFile(new URL("../../../../../../../package.json", import.meta.url), "utf8"));
+		const pkg = JSON.parse(await readFile(new URL("../../../../../package.json", import.meta.url), "utf8"));
 		expect(pkg.devDependencies["@biomejs/biome"]).toMatch(/^\d+\.\d+\.\d+$/);
 		expect(pkg.scripts).toMatchObject({ format: "biome format --write .", lint: "biome lint .", check: "biome ci ." });
 	});

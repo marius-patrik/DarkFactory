@@ -134,7 +134,7 @@ describe("Workflow installer & updater", () => {
 
 describe("shipped workflow templates", () => {
 	const template = readFileSync(
-		join(import.meta.dir, "..", "..", "..", "..", "assets", "workflows", "verify-bound-issue.yml.tmpl"),
+		join(import.meta.dir, "..", "..", "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "verify-bound-issue.yml.tmpl"),
 		"utf-8",
 	);
 
@@ -168,7 +168,7 @@ describe("the shipped CI template agrees with this repository's own", () => {
 	// nothing to check instead of failing.
 	it("resolves the capabilities root where the plugins now live", () => {
 		const template = readFileSync(
-			join(import.meta.dir, "..", "..", "..", "..", "assets", "workflows", "ci.yml.tmpl"),
+			join(import.meta.dir, "..", "..", "..", "..", "..", "..", "packages", "harness", "assets", "workflows", "ci.yml.tmpl"),
 			"utf-8",
 		);
 		expect(template).toContain('--capabilities-root "$ROOT/.agents/plugins"');
