@@ -110,6 +110,10 @@ export class SqliteAuthTokenStore implements AuthTokenStore {
 		return withFileLock(`${this.#filename}.locks/${hash}.lock.df`, run, { staleMs: 120_000, timeoutMs: 120_000 });
 	}
 
+	withSessionLock<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+		return this.withLock(sessionId, task);
+	}
+
 	close(): void {
 		this.#db.close();
 	}
