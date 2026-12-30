@@ -22,11 +22,11 @@ import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
 import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
-import { runGraph, type NodeHandlers } from "./executor.ts";
+import { runGraph } from "./executor.ts";
 import { createProductionGraphEffects } from "./production-composition.ts";
 import { createProductionActionHandler, createProductionHandlers } from "./production-handlers.ts";
 import type { ProductionModelEffects } from "./production-model.ts";
-import type { GraphEvent, WorkflowGraph } from "./types.ts";
+import type { GraphEvent } from "./types.ts";
 
 type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
 
