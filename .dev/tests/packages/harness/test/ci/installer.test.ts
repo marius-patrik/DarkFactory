@@ -140,6 +140,8 @@ describe("shipped workflow templates", () => {
 			"..",
 			"..",
 			"..",
+			"..",
+			"..",
 			"packages",
 			"harness",
 			"assets",
