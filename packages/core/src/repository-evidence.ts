@@ -5,11 +5,7 @@
 import type { Dirent } from "node:fs";
 import { access, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import {
-	configBlock,
-	parseConfigDocument,
-	resolveConfigDocumentPath,
-} from "../../../packages/protocol/src/config-document.ts";
+import { configBlock, parseConfigDocument, resolveConfigDocumentPath } from "../../protocol/src/config-document.ts";
 
 type RepositoryEcosystem = "node" | "python" | "rust" | "go" | "deno" | "typst" | "latex" | "lean";
 type PackageManager =
