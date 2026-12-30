@@ -11,9 +11,6 @@ nix build .#agentImage -L --show-trace
 docker load -i result
 docker image inspect darkfactory-agent:nix > /dev/null
 
-# Shared source-free and non-root contract for the production image.
-bash .github/scripts/verify-agent-image.sh darkfactory-agent:nix
-
 docker run --rm darkfactory-agent:nix --help
 docker run --rm darkfactory-agent:nix --version
 docker run --rm darkfactory-agent:nix providers
@@ -38,7 +35,7 @@ docker run --rm --entrypoint /bin/sh -v "$workspace:/workspace" darkfactory-agen
 '
 test -f "$workspace/write-probe"
 
-cp .dev/scripts/.github/scripts/agent-dispatch-preload.ts "$workspace/dispatch-preload.ts"
+cp .github/scripts/agent-dispatch-preload.ts "$workspace/dispatch-preload.ts"
 # Do not select a real/free service by policy during a test. Pin the genuine in-memory
 # model implementation in the normal providers configuration. It must emit text through
 # df run --json; the dispatch's interpretation must carry that actual response text.

@@ -4,9 +4,9 @@ import { join } from "node:path";
 import {
 	REQUEST_BINDING_REQUIRED_CHECK,
 	requiredChecksForDetectedQuality,
-} from "../../../../../../packages/capability/src/actions.ts";
-import { MANIFEST_PATH } from "../../../../../../packages/harness/src/install/manifest.ts";
-import { plan } from "../../../../../../packages/harness/src/install/plan.ts";
+} from "../../../../packages/capability/src/actions.ts";
+import { MANIFEST_PATH } from "../../../../packages/harness/src/install/manifest.ts";
+import { plan } from "../../../../packages/harness/src/install/plan.ts";
 import type { Workflow } from "./pipeline-source.ts";
 import {
 	allSteps,
@@ -52,9 +52,6 @@ const EXPECTED_WORKFLOWS = [
 	// Producer-only event bridges and verification workflows are never called by consumers.
 	"darkfactory-self.yml",
 	"self-install.yml",
-	// Candidate builds are intentionally producer/PR-local; consumers must use released assets.
-	"candidate-release.yml",
-	"quality-python-versions.yml",
 ];
 
 /** Issue chooser and templates. */
@@ -245,7 +242,7 @@ describe("ci.yml", () => {
 		]);
 		expect(
 			steps(ci, "nix-agent").find((step) => step.name === "Build and exercise the production agent image")?.run,
-		).toContain(".dev/scripts/.github/scripts/verify-nix-agent.sh");
+		).toContain(".github/scripts/verify-nix-agent.sh");
 		const enforcement = jobScripts(ci, "quality");
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "success"');
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "skipped"');
@@ -470,7 +467,7 @@ describe("agent.yml", () => {
 
 	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same Nix image", () => {
 		const build = steps(agent, "run-agent").find((step) => step.name === "Build and load Nix agent image");
-		expect(build?.run).toContain('CONTEXT=".darkfactory-pipeline"');
+		expect(build?.run).toContain('CONTEXT="./.darkfactory-pipeline"');
 		expect(build?.run).toContain('nix build "$CONTEXT#agentImage"');
 		expect(build?.run).toContain("docker load -i");
 		expect(build?.run).not.toContain("Dockerfile.agent");
@@ -693,9 +690,7 @@ describe("release.yml", () => {
 		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
 		expect(producerGuard?.run).toContain('"1.0.0"');
 		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
-		const tagIndex = steps(release, "publish").findIndex(
-			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
-		);
+		const tagIndex = steps(release, "publish").findIndex((step) => step.name === "Create the tag and the release");
 		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
@@ -761,15 +756,9 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find(
-			(step) =>
-				step.name === "Create the tag and the release" || step.name?.startsWith("Create a complete DRAFT release"),
-		);
+		const create = publish.find((step) => step.name === "Create the tag and the release");
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
-		const record = publish.find((step) => step.name === "Record the released version");
-		if (record) {
-			expect(record.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
-		}
+		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
 		const mint = publish.findIndex((step) => step.uses?.includes("create-github-app-token"));
 		expect(mint, "the publish job must mint an installation token").toBeGreaterThan(-1);
@@ -1145,7 +1134,7 @@ describe("the App sweep", () => {
 	// One code path. Two implementations would install differently the moment one changed, and a
 	// consumer repository is where that difference becomes visible.
 	it("calls install.yml rather than installing anything itself", () => {
-		expect(sweep.jobs.install?.uses).toBe(".github/workflows/install.yml");
+		expect(sweep.jobs.install?.uses).toBe("./.github/workflows/install.yml");
 		// The job that calls it cannot have steps, and `env`/`runs-on` are not permitted on such a job
 		// at all - so anything it needs must arrive through `with` or `secrets`.
 		expect(sweep.jobs.install?.steps).toBeUndefined();

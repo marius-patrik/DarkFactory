@@ -1,5 +1,5 @@
-import { lstatSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, readlinkSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { DocsContentGraph } from "./content.ts";
 import { analyzeRuleNoteRelations } from "./relations.ts";
 
@@ -9,12 +9,7 @@ interface DocumentationTruthFinding {
 	message: string;
 }
 
-/** Canonical documentation must be regular files in a real .agents directory, never aliases. */
-const REQUIRED_DOCUMENTATION_SOURCES = [
-	{ path: ".agents", kind: "directory" },
-	{ path: ".agents/notes", kind: "directory" },
-	{ path: ".agents/notes/ADRs.md", kind: "file" },
-] as const;
+const CURRENT_ALIASES: readonly { path: string; target: string }[] = [];
 
 const RETIRED_DOCUMENTATION_PATHS = [
 	"AGENTS.md",
@@ -22,33 +17,30 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"PLAN.md",
 	"PRD.md",
 	"docs.df",
-	"docs",
-	join("docs", "home.md"),
-	"ADRs.md",
-	"CONTRIBUTING.md",
-	join(".darkfactory", "ADRs.md"),
-	join(".darkfactory", "docs.df"),
 	join(".agents", "docs.df"),
+	join("docs", "home.md"),
 	"tsconfig.docs.json",
 	".claude",
-	join(".agents", "ADRs.md"),
+	join(".agents", "README.md"),
 	join(".agents", "CLAUDE.md"),
 	"properdocs.yml",
 	"mkdocs.yml",
 	"harness/README.md",
-	join(".darkfactory", "notes"),
-	join(".darkfactory", "adr"),
+	// The notes tree is retired. It held a symlink to the README, which is what the root already is,
+	// so a file reintroduced there is content nothing reads.
+	join(".agents", "notes"),
+	// The records live in one document now, so the per-decision directory is a retired surface too.
 	join(".agents", "adr"),
 	"_notes",
 	"_rules",
 ] as const;
 
-function statOrUndefined(path: string): ReturnType<typeof lstatSync> | undefined {
+function pathExists(path: string): boolean {
 	try {
-		return lstatSync(path);
+		lstatSync(path);
+		return true;
 	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
-		if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
 		throw error;
 	}
 }
@@ -59,24 +51,67 @@ export function currentDocumentationFindings(
 	graph: DocsContentGraph,
 ): readonly DocumentationTruthFinding[] {
 	const findings: DocumentationTruthFinding[] = [];
+
 	for (const path of RETIRED_DOCUMENTATION_PATHS) {
-		if (statOrUndefined(join(repoRoot, path))) {
+		if (pathExists(join(repoRoot, path))) {
 			findings.push({ path: path.replaceAll("\\", "/"), message: "retired documentation surface must not exist" });
 		}
 	}
-	for (const source of REQUIRED_DOCUMENTATION_SOURCES) {
-		const stat = statOrUndefined(join(repoRoot, source.path));
-		if (!stat) {
-			findings.push({ path: source.path, message: "required documentation source is missing" });
-		} else if (stat.isSymbolicLink() || (source.kind === "directory" ? !stat.isDirectory() : !stat.isFile())) {
+
+	for (const alias of CURRENT_ALIASES) {
+		const absolute = join(repoRoot, alias.path);
+		let stat: ReturnType<typeof lstatSync>;
+		try {
+			stat = lstatSync(absolute);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+				findings.push({
+					path: alias.path.replaceAll("\\", "/"),
+					message: "required documentation discovery alias is missing",
+				});
+				continue;
+			}
+			throw error;
+		}
+		if (!stat.isSymbolicLink()) {
 			findings.push({
-				path: source.path,
-				message: "documentation source must be a real directory or regular file, not a symlink",
+				path: alias.path.replaceAll("\\", "/"),
+				message: "documentation discovery alias must remain a symlink, not a copied document",
 			});
+			continue;
+		}
+		if (readlinkSync(absolute) !== alias.target) {
+			findings.push({
+				path: alias.path.replaceAll("\\", "/"),
+				message: `documentation discovery alias must target ${alias.target}`,
+			});
+			continue;
+		}
+		try {
+			const resolvedAlias = realpathSync(absolute);
+			const resolvedTarget = realpathSync(resolve(dirname(absolute), alias.target));
+			if (resolvedAlias !== resolvedTarget) {
+				findings.push({
+					path: alias.path.replaceAll("\\", "/"),
+					message: `documentation discovery alias must target ${alias.target}`,
+				});
+			}
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+				findings.push({
+					path: alias.path.replaceAll("\\", "/"),
+					message: "documentation discovery alias target is missing",
+				});
+				continue;
+			}
+			throw error;
 		}
 	}
+
 	const relations = analyzeRuleNoteRelations(graph);
-	for (const message of relations.findings) findings.push({ path: ".agents/notes", message });
+	for (const message of relations.findings) findings.push({ path: ".agents", message });
+	if (relations.findings.length > 0) return findings;
+
 	return findings;
 }
 

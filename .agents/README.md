@@ -4,13 +4,13 @@
 
 The first complete production release target is **`v1.0.0`**; earlier `v0.*` releases are not proof of complete production acceptance. The single living finish/master Request and release plan is [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070). Its linked, non-overlapping child issues own precise implementation and acceptance work. The project is production-complete only when its exact-head reviewed release, real operator surfaces and approved consumer fleet pass the release gate; earlier published version tags are not evidence of that final acceptance. Source history and closed predecessor PRs are provenance, not competing active specifications.
 
-The product requirements document is [`.agents/PRD.md`](PRD.md). Architecture decisions live in [`.agents/notes/ADRs.md`](notes/ADRs.md), and agent capabilities and rules live under [`.agents/plugins/`](plugins/).
+The product requirements document is [`.agents/PRD.md`](PRD.md). Architecture decisions live in [`.agents/ADRs.md`](ADRs.md), and agent capabilities and rules live under [`.agents/plugins/`](plugins/).
 
 ## Layout
 
 1. `.agents/README.md` defines product requirements and architecture.
 2. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope.
-3. Accepted ADRs in `ADRs.md`, authored once at `.agents/notes/ADRs.md` alongside the guides in `.agents/notes/guides/`, record durable decisions and rationale.
+3. Accepted ADRs in `ADRs.md`, authored once at `.agents/ADRs.md` alongside the guides in `.agents/docs/guides/`, record durable decisions and rationale.
 4. The combined `repo.dfconfig` document (or accepted root `config.dfconfig` or `.dfconfig` alias) and the workflow graph are executable declarations.
 5. `.agents/plugins/df-rules/skills/` define mandatory contribution/governance behavior, one skill per rule.
 6. Generated docs/web views are projections, not independent sources of truth.
@@ -299,7 +299,7 @@ TypeDoc may be used internally as the TypeScript/TSDoc extractor.
 
 Documentation builds are deterministic, strict and zero-warning for required API surfaces.
 
-`.agents/README.md` **is** the canonical product-documentation homepage: a regular file under `.agents/`, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/notes/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
+`.agents/README.md` **is** the canonical product-documentation homepage: a regular file under `.agents/`, not a symlink. The binding rules are skills in `.agents/plugins/df-rules/skills/`, one per rule, and the architecture decisions live in `.agents/ADRs.md`. CI fails when a rule is missing a required front-matter field, when a skill's `name` does not match its directory, or when an accepted ADR lacks a required section.
 
 ## 14. DarkFactory Web
 

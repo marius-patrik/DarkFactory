@@ -8,7 +8,7 @@ import {
 	renderMkdocs,
 	renderProperdocs,
 	renderPyproject,
-} from "../../../../../../packages/harness/src/ci/native-config.ts";
+} from "../../../../../../packages/github/src/ci/native-config.ts";
 
 const roots: string[] = [];
 async function fixture() {

@@ -24,7 +24,7 @@ function graph(): DocsContentGraph {
 				id: "darkfactory-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
-				source: ".agents/notes/ADRs.md",
+				source: ".agents/ADRs.md",
 				markdown:
 					"# ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n## Decision\n\nTest.\n\n## Consequences\n\nTest.\n",
 			},
@@ -47,8 +47,8 @@ function writeCurrentAliases(repoRoot: string): void {
 	// The root README is the canonical product document itself, so the fixture lays down a real file
 	// there rather than a projection.
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
-	// The ADRs are authored once at .agents/notes/ADRs.md, alongside the guides under
-	// .agents/notes/guides/, exactly as the repository does.
+	// The ADRs are authored once at .agents/ADRs.md, alongside the guides under
+	// .agents/docs/guides/, exactly as the repository does.
 	mkdirSync(join(repoRoot, ".agents", "notes"), { recursive: true });
 	writeFileSync(join(repoRoot, ".agents", "notes", "ADRs.md"), "# Architecture decision records\n");
 }

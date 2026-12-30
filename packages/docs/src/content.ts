@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 import type { DocsConfig } from "./config.ts";
 import { loadDocsConfig } from "./config.ts";
 import { GUIDE_SECTIONS, guidePath } from "./guides.ts";
@@ -115,7 +116,7 @@ function titleFromMarkdown(markdown: string, fallback: string): string {
 
 /** Source path of the single document holding every accepted architecture decision. */
 export function adrDocumentSource(): string {
-	return ".agents/notes/ADRs.md";
+	return `${darkFactoryDirectory()}/ADRs.md`;
 }
 
 interface AdrSection {
@@ -199,8 +200,7 @@ function adrPages(repoRoot: string): DocsPage[] {
 		// The heading is the title and the body is what the checks read, so the section is rendered
 		// as it would be as a page of its own.
 		return {
-			// Preserve already-published ADR routes after relocating the canonical Markdown source.
-			id: `darkfactory-adrs-md-${idFromSource(heading)}`,
+			id: idFromSource(`${source}#${heading}`),
 			kind: "adr" as const,
 			title: heading,
 			source: source.replaceAll("\\", "/"),
