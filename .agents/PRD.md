@@ -78,9 +78,7 @@ The first-party plugins that exist today are:
 - hooks;
 - release;
 - df-operations;
-- plugin-builder;
-- df-rules;
-- thesis.
+- df-rules.
 
 Capability-owned deterministic actions live separately in the `@darkfactory/capability` package,
 which is what a quality matrix row resolves to. This list is the current set, not a target; an earlier
