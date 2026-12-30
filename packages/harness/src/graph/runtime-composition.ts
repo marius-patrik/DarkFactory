@@ -20,14 +20,11 @@ import type { Candidate } from "../failover.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
-import { FileProductionEffectJournal as FinishFileProductionEffectJournal } from "./effect-journal.ts";
-import type { NodeHandlers } from "./executor.ts";
+import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
+import { runGraph, type NodeHandlers } from "./executor.ts";
 import { createProductionGraphEffects } from "./production-composition.ts";
-import {
-	createProductionActionHandler,
-	createProductionHandlers,
-	type ProductionModelEffects,
-} from "./production-handlers.ts";
+import { createProductionActionHandler, createProductionHandlers } from "./production-handlers.ts";
+import type { ProductionModelEffects } from "./production-model.ts";
 import type { GraphEvent, WorkflowGraph } from "./types.ts";
 
 type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
@@ -155,25 +152,6 @@ export function createProductionRuntimeFactory(options: ProductionRuntimeFactory
 	};
 }
 
-// --- Finish-branch runtime composition (dev) ---
-// Preserved as createFinishProductionRuntimeFactory; the branch factory
-// above keeps createProductionRuntimeFactory.
-
-/** Input used to build a subject-scoped dispatch runtime. */
-export interface FinishFinishDispatchRuntimeInput {
-	subject: string;
-	runDir: string;
-	graph: WorkflowGraph;
-}
-/** Handlers and action hook for one dispatch runtime. */
-export interface FinishDispatchRuntime {
-	handlers: NodeHandlers;
-	onAction?: (
-		action: Exclude<import("./types.ts").PlanAction, { type: "run" } | { type: "none" }>,
-		state: RunState,
-	) => Promise<void> | void;
-}
-
 function requestAcceptanceCriteria(body: string): string[] {
 	return body
 		.split(/\r?\n/u)
@@ -298,7 +276,7 @@ async function observeBoardWorkflow(
 	throw new Error("Board sync workflow dispatch " + effectId + " was not observed");
 }
 
-export interface FinishProductionRuntimeFactoryOptions {
+export interface CanonicalProductionRuntimeFactoryOptions {
 	repoDir: string;
 	runsRoot: string;
 	repository: GitHubRepository;
@@ -311,14 +289,14 @@ export interface FinishProductionRuntimeFactoryOptions {
  *
  * This module is composition only: graph planning/execution/effect semantics stay in @darkfactory/core.
  */
-export function createFinishProductionRuntimeFactory(options: FinishProductionRuntimeFactoryOptions) {
+export function createCanonicalProductionRuntimeFactory(options: CanonicalProductionRuntimeFactoryOptions) {
 	const buildRuntime = async (
-		input: Pick<FinishFinishDispatchRuntimeInput, "subject" | "runDir" | "graph">,
-	): Promise<FinishDispatchRuntime> => {
+		input: Pick<DispatchRuntimeInput, "subject" | "runDir" | "graph">,
+	): Promise<DispatchRuntime> => {
 		const effects = createProductionGraphEffects({
 			repoDir: options.repoDir,
 			repository: options.repository,
-			journal: new FinishFileProductionEffectJournal(join(input.runDir, "effects")),
+			journal: new CanonicalFileProductionEffectJournal(join(input.runDir, "effects")),
 			loadPlanningContext: async () => {
 				const issueNumber = Number(input.subject);
 				if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
@@ -392,3 +370,12 @@ export function createFinishProductionRuntimeFactory(options: FinishProductionRu
 
 	return buildRuntime;
 }
+
+/** Compatibility alias for the canonical production runtime factory options. */
+export type FinishProductionRuntimeFactoryOptions = CanonicalProductionRuntimeFactoryOptions;
+/** Compatibility alias for the canonical production runtime factory. */
+export const createFinishProductionRuntimeFactory = createCanonicalProductionRuntimeFactory;
+/** Compatibility alias for the dispatch runtime input. */
+export type FinishFinishDispatchRuntimeInput = DispatchRuntimeInput;
+/** Compatibility alias for the dispatch runtime. */
+export type FinishDispatchRuntime = DispatchRuntime;

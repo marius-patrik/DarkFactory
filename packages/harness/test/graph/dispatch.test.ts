@@ -52,7 +52,10 @@ describe("dispatch", () => {
 		},
 	) {
 		const { dispatch } = await import("../../../../packages/harness/src/graph/dispatch.ts");
-		await dispatch(args, { ...(checkStateSource ? { checkStateSource } : {}), createRuntime: async () => ({ handlers }) });
+		await dispatch(args, {
+			...(checkStateSource ? { checkStateSource } : {}),
+			createRuntime: async () => ({ handlers }),
+		});
 	}
 
 	async function mkdtemp(): Promise<string> {
