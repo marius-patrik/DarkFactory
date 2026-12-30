@@ -68,10 +68,38 @@ interface CapabilityDetectorDefinition {
 	domains?: readonly string[];
 }
 
+/** Graph node passed to a capability graph handler. */
+export interface CapabilityGraphNode {
+	id: string;
+	kind: string;
+	[key: string]: unknown;
+}
+
+/** Runtime context supplied to a capability graph handler. */
+export interface CapabilityGraphRuntimeContext extends CapabilityRuntimeContext {
+	runDir: string;
+	runId: string;
+	outputs: Readonly<Record<string, unknown>>;
+	iteration: number;
+}
+
+/** Result returned by a capability graph handler. */
+export interface CapabilityGraphNodeResult {
+	outcome: string;
+	outputs: Record<string, unknown>;
+}
+
+/** Executes one capability-owned graph node. */
+export type CapabilityGraphHandler = (
+	node: CapabilityGraphNode,
+	runtime: CapabilityGraphRuntimeContext,
+) => Promise<CapabilityGraphNodeResult> | CapabilityGraphNodeResult;
+
 /** Declares graph-node kinds contributed by a capability. */
-interface CapabilityGraphContribution {
+export interface CapabilityGraphContribution {
 	id: string;
 	nodeKinds: readonly string[];
+	handler?: CapabilityGraphHandler;
 }
 
 /** Declares a deterministic verification action. */

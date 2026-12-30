@@ -7,7 +7,7 @@ import {
 	type NodeHandlers,
 	type NodeResult,
 	runGraph,
-} from "../../../../packages/harness/src/graph/executor.ts";
+} from "../../../../packages/harness/src/graph/index.ts";
 import type {
 	Actor,
 	AgentNode,
@@ -17,7 +17,7 @@ import type {
 	GraphNode,
 	RunState,
 	WorkflowGraph,
-} from "../../../../packages/harness/src/graph/types.ts";
+} from "../../../../packages/harness/src/graph/index.ts";
 
 const roots: string[] = [];
 afterEach(() => {

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { CapabilityGraphRegistry, CapabilityRuntimeContext } from "../../../capability/src/index.ts";
 import type { ReviewRuntimeState, ReviewSubject } from "../../../protocol/src/review.ts";
 import { amendmentProposalFingerprint, mergeProposalFingerprint } from "./approval-evidence.ts";
 import {
@@ -43,6 +44,8 @@ export interface NodeContext {
 	runDir: string;
 	/** Stable identity shared by retries of a durable graph run. */
 	runId: string;
+	/** Originating event identity for durable effect ids, when known. */
+	eventId?: string;
 	/** Cooperative cancellation checked before and between durable graph stages. */
 	signal?: AbortSignal;
 	/** A mutation boundary that journals intent before the external effect. */
@@ -101,6 +104,10 @@ export interface RunGraphOptions {
 	reconcileAction?(action: Exclude<PlanAction, { type: "run" } | { type: "none" }>, state: RunState): Promise<void>;
 	/** Only trusted, journal-only production automations can replay a pending node. */
 	recoverableAutomations?: readonly string[];
+	/** Capability-owned graph handlers, routed before core handlers by node kind. */
+	capabilityGraph?: CapabilityGraphRegistry;
+	/** Scoped runtime context required when capabilityGraph is supplied. */
+	capabilityRuntime?: CapabilityRuntimeContext;
 }
 
 async function writeJson(path: string, value: unknown): Promise<void> {
@@ -170,8 +177,29 @@ function effectFor(
 	};
 }
 
-async function invoke(handlers: NodeHandlers, node: GraphNode, ctx: NodeContext): Promise<NodeResult> {
+async function invoke(
+	handlers: NodeHandlers,
+	node: GraphNode,
+	ctx: NodeContext,
+	options: RunGraphOptions = {},
+): Promise<NodeResult> {
 	try {
+		const capabilityHandler = options.capabilityGraph?.resolve(node.kind);
+		if (capabilityHandler) {
+			if (!options.capabilityRuntime)
+				throw new Error("capability graph routing requires a scoped capability runtime context");
+			const result = await capabilityHandler(
+				{ id: node.id, kind: node.kind },
+				{
+					...options.capabilityRuntime,
+					runDir: ctx.runDir,
+					runId: ctx.runId,
+					outputs: ctx.outputs,
+					iteration: ctx.iteration,
+				},
+			);
+			return { outcome: result.outcome as NodeOutcome, outputs: result.outputs };
+		}
 		if (node.kind === "agent") return await handlers.agent(node, ctx);
 		if (node.kind === "automation") return await handlers.automation(node, ctx);
 		return { outcome: "failure", outputs: { error: `node ${node.id} of kind ${node.kind} cannot be run` } };
@@ -198,6 +226,7 @@ async function runForeach(
 	handlers: NodeHandlers,
 	iteration: number,
 	journal?: FileProductionEffectJournal,
+	options: RunGraphOptions = {},
 ): Promise<Extract<GraphEvent, { type: "children.completed" }>> {
 	const spec = node.foreach!;
 	const items = state.outputs[spec.items];
@@ -230,16 +259,21 @@ async function runForeach(
 				results[index] = { ...previous, index };
 				continue;
 			}
-			const result = await invoke(handlers, node, {
-				runDir: childDir,
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir: childDir,
 				runId: childRunId,
 				outputs: { ...state.outputs, [as]: item },
 				item,
 				iteration,
 				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1) } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			await writeJson(resultPath, { ...result, input_fingerprint: fingerprint });
 			await appendFile(
 				join(childDir, "events.df"),
@@ -298,6 +332,8 @@ async function runGraphUnlocked(
 	event: GraphEvent,
 	options: RunGraphOptions = {},
 ): Promise<RunState> {
+	if (options.capabilityGraph && !options.capabilityRuntime)
+		throw new Error("capability graph routing requires a scoped capability runtime context");
 	await mkdir(runDir, { recursive: true });
 	const statePath = join(runDir, "state.df");
 	const eventsPath = join(runDir, "events.df");
@@ -533,7 +569,7 @@ async function runGraphUnlocked(
 		if (!replayPending) state.pending_node = { node: node.id, iteration, action, input_event: current };
 		await save();
 		if (node.foreach) {
-			current = await runForeach(node, action, state, runDir, handlers, iteration, options.effects);
+			current = await runForeach(node, action, state, runDir, handlers, iteration, options.effects, options);
 		} else {
 			const reviewConfig = node.kind === "agent" ? node.review : undefined;
 			const existingReview = reviewConfig ? state.reviews[reviewConfig.subject] : undefined;
@@ -541,17 +577,22 @@ async function runGraphUnlocked(
 				throw new Error(`Node ${node.id} requires review context ${reviewConfig.context}`);
 			if (reviewConfig?.phase === "fix" && existingReview?.findings.length === 0 && !action.feedback)
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
-			const result = await invoke(handlers, node, {
-				runDir,
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir,
 				runId: state.run_id,
 				outputs: state.outputs,
 				iteration,
 				...(options.effects ? { effect: effectFor(options.effects, state.run_id, node.id, iteration) } : {}),
 				...(options.signal ? { signal: options.signal } : {}),
 				...(existingReview ? { review: existingReview } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			});
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -587,6 +628,7 @@ async function runGraphUnlocked(
 				}
 			}
 			state.outputs = { ...state.outputs, ...result.outputs };
+			refreshReviewContexts(graph, state);
 			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
 				state.checkpoints ??= [];
 				const existing = state.checkpoints.find(
@@ -598,8 +640,13 @@ async function runGraphUnlocked(
 			if (node.kind === "automation" && node.side_effects?.clear_checkpoints && result.outcome === "success") {
 				state.checkpoints = [];
 			}
-			refreshReviewContexts(graph, state);
-			current = { type: "node.completed", node: node.id, outcome: result.outcome, outputs: result.outputs };
+			current = {
+				type: "node.completed",
+				node: node.id,
+				outcome: result.outcome,
+				outputs: result.outputs,
+				...(ingressId ? { event_id: ingressId } : {}),
+			};
 		}
 		// Persist the completed transition before clearing the in-flight node.
 		// Recovery can adopt this snapshot without rerunning an ambiguous effect.
@@ -626,6 +673,8 @@ export async function runGraph(
 	event: GraphEvent,
 	options: RunGraphOptions = {},
 ): Promise<RunState> {
+	if (options.capabilityGraph && !options.capabilityRuntime)
+		throw new Error("capability graph routing requires a scoped capability runtime context");
 	await mkdir(runDir, { recursive: true });
 	return withGraphFileLock(join(runDir, "locks"), "run", () =>
 		runGraphUnlocked(graph, runDir, handlers, event, options),
