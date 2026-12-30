@@ -23,6 +23,7 @@ const RETIRED_DOCUMENTATION_PATHS = [
 	"PRD.md",
 	"docs.df",
 	"docs",
+	join("docs", "home.md"),
 	"ADRs.md",
 	"CONTRIBUTING.md",
 	join(".darkfactory", "ADRs.md"),
