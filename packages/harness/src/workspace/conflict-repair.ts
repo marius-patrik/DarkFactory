@@ -8,7 +8,6 @@ import { hasConflicts, pushWithLease, resolveDefaultBranch } from "./gitWorkspac
 import { type DetectedVerificationResult, runDetectedVerification } from "./runVerify.ts";
 import { updateBranch } from "./updateBranch.ts";
 
-
 /** Each resolution is an explicitly observed conflicted path, never an arbitrary model-selected file. */
 export type ConflictResolver = (input: { file: string; content: string; baseBranch: string }) => Promise<string>;
 
@@ -119,7 +118,6 @@ export async function repairObservedMergeConflicts(options: {
 		throw new Error("Conflict repair left uncommitted workspace changes");
 	return { status: "repaired", conflictedFiles: observed, commitSha, verification };
 }
-
 
 /** Options for repairing branch conflicts. */
 export interface ConflictRepairOptions {
