@@ -299,12 +299,12 @@ async function runForeach(
 				node,
 				{
 					runDir: childDir,
-				runId: childRunId,
-				outputs: { ...state.outputs, [as]: item },
-				item,
-				iteration,
-				...(signal ? { signal } : {}),
-				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
+					runId: childRunId,
+					outputs: { ...state.outputs, [as]: item },
+					item,
+					iteration,
+					...(signal ? { signal } : {}),
+					...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
 					...(action.feedback ? { feedback: action.feedback } : {}),
 					...(action.alerts ? { alerts: action.alerts } : {}),
 				},
@@ -645,14 +645,14 @@ async function runGraphUnlocked(
 				node,
 				{
 					runDir,
-				runId: state.run_id,
-				outputs: state.outputs,
-				iteration,
-				...(options.effects
-					? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
-					: {}),
-				...(options.signal ? { signal: options.signal } : {}),
-				...(existingReview ? { review: existingReview } : {}),
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration,
+					...(options.effects
+						? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
+						: {}),
+					...(options.signal ? { signal: options.signal } : {}),
+					...(existingReview ? { review: existingReview } : {}),
 					...(action.feedback ? { feedback: action.feedback } : {}),
 					...(action.alerts ? { alerts: action.alerts } : {}),
 				},
