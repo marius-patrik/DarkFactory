@@ -1,6 +1,6 @@
 # Unified Web + Docs site contract
 
-The operator application is the root route at the selected Pages base path. Generated documentation is under `docs/` relative to that base. This contract is implemented by the DF-04 packager without writing into `apps/web/`.
+The operator application is the root route at the selected Pages base path. Generated documentation is under the site docs directory relative to that base. This contract is implemented by the DF-04 packager without writing into `apps/web/`.
 
 ## Inputs
 
