@@ -225,7 +225,7 @@ describe("the configuration issue df ci install files", () => {
 	const body = configurationIssue("acme/thing", "marius-patrik/DarkFactory", false);
 
 	it("tells the user to run nothing that was deleted", () => {
-		// It used to say `python .github/scripts/repo_settings.py --apply`. #1311 deleted that
+		// It used to say `python .dev/scripts/.github/scripts/repo_settings.py --apply`. #1311 deleted that
 		// script and the Python with it; the replacement named a path under `packages/` that a
 		// consuming repository does not have, so the instruction was unfollowable either way.
 		expect(body).not.toContain("repo_settings.py");

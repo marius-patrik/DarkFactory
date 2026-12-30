@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          matrix=$(bun packages/harness/scripts/release-targets.ts)
+          matrix=$(bun .dev/scripts/packages/harness/scripts/release-targets.ts)
           test "$(jq -r '.include | length' <<< "$matrix")" = 5
           echo "targets=$matrix" >> "$GITHUB_OUTPUT"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -84,13 +84,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/verify-target.ts --target "${{ matrix.target }}" 2>&1 | tee "$RUNNER_TEMP/verification-${{ matrix.target }}.log"
+          bun .dev/scripts/packages/harness/scripts/verify-target.ts --target "${{ matrix.target }}" 2>&1 | tee "$RUNNER_TEMP/verification-${{ matrix.target }}.log"
           cp "$RUNNER_TEMP/verification-${{ matrix.target }}.log" "packages/harness/dist/verification-${{ matrix.target }}.log"
       - name: Record source tree, compiler, ABI, lock and every packaged resource digest
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-evidence.ts platform --target "${{ matrix.target }}" --out "packages/harness/dist/candidate-${{ matrix.target }}.json"
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts platform --target "${{ matrix.target }}" --out "packages/harness/dist/candidate-${{ matrix.target }}.json"
       - name: Rebuild Linux x64 a second time and record actual reproducibility
         if: matrix.target == 'linux-x64'
         shell: bash
@@ -140,7 +140,7 @@ jobs:
           tar -czf candidate/web/unified-web-docs.tar.gz -C "$RUNNER_TEMP/df17-site" .
           cp packages/web/dist/darkfactory-web-manifest.json candidate/web/
           sha256sum candidate/web/unified-web-docs.tar.gz candidate/web/darkfactory-web-manifest.json > candidate/web/checksums.txt
-          bun packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/web --out candidate/web-manifest.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/web --out candidate/web-manifest.json
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -165,7 +165,7 @@ jobs:
           set -euo pipefail
           nix build .#agentImage --no-write-lock-file -L -o "$RUNNER_TEMP/agent-image"
           docker load -i "$RUNNER_TEMP/agent-image"
-          bash .github/scripts/verify-agent-image.sh darkfactory-agent:nix
+          bash .dev/scripts/.github/scripts/verify-agent-image.sh darkfactory-agent:nix
       - name: Execute as non-root without source checkout, reject invalid graph, verify read-only mode
         shell: bash
         run: |
@@ -218,8 +218,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
-          bun packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/npm --out candidate/npm-manifest.json
+          bun .dev/scripts/packages/harness/scripts/candidate-npm.ts --native candidate/native --out candidate/npm
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/npm --out candidate/npm-manifest.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-npm
@@ -284,7 +284,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate/security
-          bun packages/harness/scripts/candidate-evidence.ts sbom --out candidate/security/sbom.cdx.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts sbom --out candidate/security/sbom.cdx.json
           git grep -nE 'uses: [^#]+@(v[0-9]+|main|master)' -- '.github/workflows/*' > candidate/security/unpinned-actions.txt || true
           if test -s candidate/security/unpinned-actions.txt; then
             echo "::error::Floating action references found (see retained security findings)"
@@ -347,8 +347,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun packages/harness/scripts/candidate-evidence.ts verify-downloaded --directory candidate/evidence --out candidate/native-validation.json
-          bun packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/evidence --out candidate/technical-candidate.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts verify-downloaded --directory candidate/evidence --out candidate/native-validation.json
+          bun .dev/scripts/packages/harness/scripts/candidate-evidence.ts snapshot --directory candidate/evidence --out candidate/technical-candidate.json
           test "$(find candidate/evidence -name 'candidate-*.json' | wc -l)" -ge 5
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

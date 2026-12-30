@@ -107,7 +107,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - run: bun run build --target=linux-x64
-      - run: bun packages/harness/scripts/verify-target.ts --target linux-x64
+      - run: bun .dev/scripts/packages/harness/scripts/verify-target.ts --target linux-x64
 
   container:
     name: Non-root canonical production Nix image
@@ -124,7 +124,7 @@ jobs:
           nix build .#agentImage --no-write-lock-file -L -o "$RUNNER_TEMP/agent-image"
           docker load -i "$RUNNER_TEMP/agent-image"
       - name: Verify non-root native compiled image and required runtime tools
-        run: bash .github/scripts/verify-agent-image.sh darkfactory-agent:nix
+        run: bash .dev/scripts/.github/scripts/verify-agent-image.sh darkfactory-agent:nix
 
   capability:
     name: Real capability quality execution

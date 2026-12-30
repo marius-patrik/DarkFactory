@@ -53,4 +53,4 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test ./.github/tests/cli
       - run: bun run build --target=linux-x64
-      - run: bun packages/harness/scripts/verify-target.ts --target linux-x64
+      - run: bun .dev/scripts/packages/harness/scripts/verify-target.ts --target linux-x64

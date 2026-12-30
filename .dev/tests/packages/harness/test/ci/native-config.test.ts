@@ -53,7 +53,7 @@ async function fixture() {
 			site: { name: "BoardGamesWithQuests", description: "A generated documentation site" },
 			native_properdocs: {
 				theme: { name: null, custom_dir: ".github/docs-ui" },
-				hooks: [".github/scripts/docs_hooks.py"],
+				hooks: [".dev/scripts/.github/scripts/docs_hooks.py"],
 				markdown_extensions: ["admonition", { toc: { permalink: true, toc_depth: "2-4" } }],
 				plugins: [
 					"search",
@@ -95,7 +95,7 @@ describe("native tool configuration from the canonical repository document", () 
 		expect(parsed.site_name).toBe("BoardGamesWithQuests");
 		expect(parsed.site_description).toBe("A generated documentation site");
 		expect(parsed.theme.custom_dir).toBe(".github/docs-ui");
-		expect(parsed.hooks).toEqual([".github/scripts/docs_hooks.py"]);
+		expect(parsed.hooks).toEqual([".dev/scripts/.github/scripts/docs_hooks.py"]);
 		expect(parsed.markdown_extensions[1].toc.toc_depth).toBe("2-4");
 		expect(parsed.plugins[1].mkdocstrings.handlers.python.options.docstring_style).toBe("google");
 		expect(() => renderProperdocs({ site_name: "duplicate" }, config.docs.site)).toThrow();
@@ -108,7 +108,7 @@ describe("native tool configuration from the canonical repository document", () 
 			theme: { name: "material", custom_dir: ".github/docs-ui" },
 			extra_css: ["assets/theme.css"],
 			extra_javascript: ["assets/theme.js"],
-			hooks: [".github/scripts/docs_hooks.py"],
+			hooks: [".dev/scripts/.github/scripts/docs_hooks.py"],
 			markdown_extensions: ["admonition", { toc: { permalink: true, toc_depth: "2-4" } }],
 			plugins: ["search", { mkdocstrings: { handlers: { python: { paths: [] } } } }],
 		};

@@ -242,7 +242,7 @@ describe("ci.yml", () => {
 		]);
 		expect(
 			steps(ci, "nix-agent").find((step) => step.name === "Build and exercise the production agent image")?.run,
-		).toContain(".github/scripts/verify-nix-agent.sh");
+		).toContain(".dev/scripts/.github/scripts/verify-nix-agent.sh");
 		const enforcement = jobScripts(ci, "quality");
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "success"');
 		expect(enforcement).toContain('test "$DF_NIX_RESULT" = "skipped"');

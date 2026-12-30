@@ -127,12 +127,12 @@ describe("steps that no longer need an interpreter", () => {
 	});
 
 	it("no workflow exports a script path into the directory Python removal deleted", () => {
-		// `PIPELINE_SCRIPTS` and `PYTHONPATH` existed only to locate a `.github/scripts/*.py` file.
+		// `PIPELINE_SCRIPTS` and `PYTHONPATH` existed only to locate a `.dev/scripts/.github/scripts/*.py` file.
 		// Every workflow now runs its subagent through Bun, so an exported path into a deleted
 		// directory has no reader and reads as live configuration. `report-failure.yml` and
 		// `project-automation.yml` each carried one for several merges after the removal.
 		// Matched against shell lines rather than the whole file: `ci.yml` explains in a comment
-		// that this rule is the one `.github/scripts/resolver.py` enforced, and that sentence is
+		// that this rule is the one `.dev/scripts/.github/scripts/resolver.py` enforced, and that sentence is
 		// history worth keeping.
 		for (const name of workflowNames()) {
 			const exported = workflowSource(name)

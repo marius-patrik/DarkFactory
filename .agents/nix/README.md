@@ -47,7 +47,7 @@ Nix-built image. `.dev/scripts/.github/scripts/verify-nix-agent.sh` additionally
 the actual dispatch pipeline through an isolated fake provider and validates
 a malformed event fails safely.
 
-The Nix source filter admits only `.github/scripts/` beneath `.github/`,
+The Nix source filter admits only `.dev/scripts/.github/scripts/` beneath `.github/`,
 allowing build scripts to migrate there without bundling workflows or test
 fixtures. Nix source relocation requires both architecture builds and a real
 agent dispatch acceptance test.

@@ -5,7 +5,7 @@ import { join } from "node:path";
  * Parsed access to the artefacts this repository's pipeline is made of.
  *
  * The governance invariants in this directory are claims about `.github/workflows/**`,
- * `.github/ISSUE_TEMPLATE/**`, `.github/scripts/**` and `repo.dfconfig`. Claims are made against
+ * `.github/ISSUE_TEMPLATE/**`, `.dev/scripts/.github/scripts/**` and `repo.dfconfig`. Claims are made against
  * parsed structure wherever the artefact has structure; a `run:` script is shell text, so a claim
  * about one is a claim about text and is written as one.
  *

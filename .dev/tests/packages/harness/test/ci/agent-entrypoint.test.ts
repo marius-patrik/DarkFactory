@@ -16,7 +16,7 @@ describe("production agent image", () => {
 
 	test("the Nix image compiles the release binary rather than interpreting TypeScript sources", () => {
 		const agent = readFileSync(join(repoRoot, "nix/agent.nix"), "utf8");
-		expect(agent).toContain("bun packages/harness/scripts/build.ts --target");
+		expect(agent).toContain("bun .dev/scripts/packages/harness/scripts/build.ts --target");
 		expect(agent).toContain('"$out/bin/df" __packaging-smoke');
 		expect(agent).not.toContain("exec ${pkgs.bun}/bin/bun");
 		expect(agent).not.toContain("DF_SOURCE=");
