@@ -15,8 +15,8 @@
 import { appendFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { GitHubClient } from "../github/client.ts";
 import { AppInstallationTokenProvider, appIdentityFromManifest } from "../../../keychain/src/index.ts";
+import { GitHubClient } from "../github/client.ts";
 import { MANIFEST_PATH } from "./manifest.ts";
 import { planSweep } from "./sweep.ts";
 import { protectSweepRepository } from "./sweep-protect.ts";

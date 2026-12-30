@@ -2,7 +2,7 @@ import { BoardGraphqlClient } from "../board/graphql.ts";
 import { BoardRun } from "../board/run.ts";
 import { GitHubClient } from "../github/client.ts";
 import { GitHubRepository } from "../github/repository.ts";
-import { loadRepositoryManifest, RepositoryManifest } from "../install/manifest.ts";
+import { loadRepositoryManifest, type RepositoryManifest } from "../install/manifest.ts";
 import { type ApplyProtectionResult, applyBranchProtection } from "./protection.ts";
 
 /**

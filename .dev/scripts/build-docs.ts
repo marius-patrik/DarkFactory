@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { assertCurrentDocumentation, compileDocsContentGraphWithDetectedApi } from "../../packages/docs/src/index.ts";
 import { renderDocsSite } from "../../apps/web/src/docs.ts";
+import { assertCurrentDocumentation, compileDocsContentGraphWithDetectedApi } from "../../packages/docs/src/index.ts";
 
 function option(name: string): string | undefined {
 	const index = process.argv.indexOf(name);

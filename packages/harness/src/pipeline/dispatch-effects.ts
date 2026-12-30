@@ -3,7 +3,7 @@
  * repair per failing run, and telling a human once that only a command counts.
  *
  * Ported from `claim_failure_dispatch` and `post_command_hint_once` in
- * `.github/scripts/agent_runner.py`. Both are small, both are best-effort, and both are here rather
+ * `.dev/scripts/agent_runner.py`. Both are small, both are best-effort, and both are here rather
  * than in a handler because more than one route reaches them and neither belongs to any one stage.
  */
 
