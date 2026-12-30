@@ -56,7 +56,7 @@ function configDocumentPaths(): ReadonlySet<string> {
 
 function isDocumentationFile(path: string): boolean {
 	return (
-		path === "README.md" ||
+		path === ".agents/README.md" ||
 		path.startsWith(".agents/notes/guides/") ||
 		path.startsWith(".agents/notes/migration/") ||
 		configDocumentPaths().has(path) ||
@@ -104,7 +104,7 @@ export function classifyDocumentationImpact(
 
 	for (const path of files) {
 		if (apiEntries.has(path)) impactKinds.add("public-api");
-		if (isProductContractFile(path) || path === "README.md") impactKinds.add("product");
+		if (isProductContractFile(path) || path === ".agents/README.md") impactKinds.add("product");
 		if (isGovernanceFile(path)) impactKinds.add("governance");
 	}
 

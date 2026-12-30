@@ -13,7 +13,7 @@
   ],
   "license": "GPL-3.0",
   "scripts": {
-    "test": "bun test ../../.github/tests/plugins ../../.github/tests/darkfactory/plugins",
+    "test": "bun test ../../.dev/tests/packages/plugins/test/plugins.test.ts ../../.dev/tests/.agents/plugins/code/capability.test.ts ../../.dev/tests/.agents/plugins/docs/capability.test.ts ../../.dev/tests/.agents/plugins/hooks/capability.test.ts ../../.dev/tests/.agents/plugins/math/capability.test.ts ../../.dev/tests/.agents/plugins/paper/capability.test.ts ../../.dev/tests/.agents/plugins/release/artifacts.test.ts ../../.dev/tests/.agents/plugins/release/versioning.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome lint .",
     "format:check": "biome format ."

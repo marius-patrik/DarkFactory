@@ -74,7 +74,7 @@ let
 
     # One compiler for release assets and container images; includes worker,
     # WASM, graph assets and independently bundled official capabilities.
-    bun packages/harness/scripts/build.ts --target ${target}
+    bun .dev/scripts/packages/harness/scripts/build.ts --target ${target}
     dist="packages/harness/dist"
     test -x "$dist/df-${target}"
     test -d "$dist/assets"

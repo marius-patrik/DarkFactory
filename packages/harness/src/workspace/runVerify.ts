@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
+import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
 import {
 	actionsForTouchedFiles,
 	type ResolvedRepositoryAction,
