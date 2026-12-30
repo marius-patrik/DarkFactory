@@ -4,7 +4,7 @@ DarkFactory is a self-hosting autonomous software-delivery system built around a
 
 ## Repository contract
 
-- `.agents/rules/` is the canonical source for normative repository rules.
+- `.agents/plugins/df-rules/skills/` is the canonical source for normative repository rules.
 - `.agents/adr/` is the canonical source for accepted architecture decisions.
 - `.agents/notes/` is the canonical source for non-normative repository and domain notes.
 - `.agents/AGENTS.md`, `.agents/PRD.md`, and `.agents/README.md` are generated projections of those three sources.

@@ -13,7 +13,7 @@ license: MIT
 
 ## Requirement
 
-`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored at `.agents/ADRs.md` and symlinked at the repository root, one `## ADR-NNNN — Title` record per decision.
+`.agents/PRD.md` is the single normative product requirements document. Current active Request/Planning records define approved feature-specific behavior and executable delivery scope. Accepted ADRs record durable architectural decisions and rationale. They live in one document, `.agents/ADRs.md`, authored once alongside the guides in `.agents/docs/guides/`, one `## ADR-NNNN — Title` record per decision.
 
 A material deviation from `.agents/PRD.md` MUST be owner-approved and recorded as an accepted numbered ADR before implementation.
 
