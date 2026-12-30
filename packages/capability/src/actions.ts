@@ -26,6 +26,7 @@ interface RepositoryActionEvidence {
 			typecheck?: Readonly<Record<string, ActionOverride>>;
 			linting?: Readonly<Record<string, ActionOverride>>;
 			formatting?: Readonly<Record<string, ActionOverride>>;
+			docs_check?: Readonly<Record<string, ActionOverride>>;
 			docs_extract?: Readonly<Record<string, ActionOverride>>;
 			setup?: Readonly<Record<string, ActionOverride>>;
 			release?: Readonly<Record<string, ActionOverride>>;
@@ -76,6 +77,7 @@ const ACTION_KINDS: readonly CapabilityActionKind[] = [
 	"lint",
 	"typecheck",
 	"format_check",
+	"docs_check",
 	"docs_extract",
 	"setup",
 	"release",
@@ -102,6 +104,8 @@ function overrideGroup(
 			return environment.formatting;
 		case "typecheck":
 			return environment.typecheck;
+		case "docs_check":
+			return environment.docs_check;
 		case "docs_extract":
 			return environment.docs_extract;
 		case "setup":
