@@ -43,6 +43,3 @@ export { createGitHubOperatorSource, classifyReadFailure, repositoryIdentity } f
 export type { OperatorBroker, BrowserLoginConfig, AuthState } from "./operator-auth.ts";
 export { createHttpOperatorBroker, postVerifiedIssueComment } from "./operator-auth.ts";
 export { SURFACES, OperatorView } from "./operator-views.tsx";
-
-export { normalizeSiteBasePath, operatorPathFromLocation, operatorStaticRoutes } from "./site-contract.ts";
-export type { WebSiteRuntimeConfig } from "./site-contract.ts";
