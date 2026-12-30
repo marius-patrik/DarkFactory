@@ -107,8 +107,12 @@ describe("the build and the verifier agree on where dist is", () => {
 
 	it("the verifier reads the directory the build writes", () => {
 		expect(verify).toContain('const dist = join(harnessRoot, "dist")');
-		// harnessRoot is `plugins/harness`, so both sides name the same directory.
-		expect(verify).toContain("const harnessRoot = dirname(import.meta.dir)");
+		// The verifier script lives under .dev/scripts/, mirroring packages/harness, so it
+		// derives the repository root five directories up and names packages/harness from there;
+		// dirname(import.meta.dir) would name the .dev mirror, where no VERSION or dist exists.
+		expect(verify).toContain('const repositoryRoot = resolve(import.meta.dir, "..", "..", "..", "..", "..")');
+		expect(verify).toContain('const harnessRoot = join(repositoryRoot, "packages", "harness")');
+		expect(verify).not.toContain("const harnessRoot = dirname(import.meta.dir)");
 	});
 
 	it("all three derive dist from packages/harness", () => {
