@@ -1,7 +1,7 @@
 /**
  * The process entry point: which command was asked for, and what exit status the run reports.
  *
- * Ported from `main` in `.github/scripts/agent_runner.py` - 88 lines of dispatch, and the last
+ * Ported from `main` in `.dev/scripts/agent_runner.py` - 88 lines of dispatch, and the last
  * structural piece before the Python entrypoint can be swapped. The nine command bodies are already
  * ported and are called here, not re-implemented: `dispatch_event`, `handle_interpret`, `handle_plan`,
  * `handle_implement`, `run_self_review_iteration`, `run_self_review_fix`, `handle_plan_alignment`,

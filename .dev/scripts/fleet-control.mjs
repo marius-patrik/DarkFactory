@@ -248,6 +248,7 @@ export function inspectManaged(source, next, marker) {
 }
 
 export const CONTROL_RECEIPT = ".agents/installation.json";
+export const LEGACY_CONTROL_RECEIPT = ".darkfactory/installation.json";
 export const SUBMODULE_CONTROL_RECEIPT = ".github/darkfactory-installation.json";
 export const CONTROL_FILES = [CONTROL_CONFIG, CONTROL_WORKFLOW, CONTROL_RECEIPT].sort();
 const esc = (path) => path.split("/").map(encodeURIComponent).join("/");
