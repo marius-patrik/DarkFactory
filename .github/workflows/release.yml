@@ -384,7 +384,7 @@ jobs:
       # targets and still fail on one because a native module is missing or a worker cannot be
       # found. The binary is run here, on its own platform, before it is allowed to become an asset.
       - name: Run the built binary and record its digest
-        run: bun packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
+        run: bun .dev/scripts/packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
 
       - name: Upload the built binary and its digest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -537,7 +537,7 @@ jobs:
       # corrupted upload fails the release instead of being checksummed as if it were correct.
       - name: Re-verify every df artifact and write the release checksums
         if: github.repository != 'marius-patrik/DarkFactory'
-        run: bun packages/harness/scripts/release-checksums.ts dist
+        run: bun .dev/scripts/packages/harness/scripts/release-checksums.ts dist
 
       - name: Download exact native bytes from the original premerge candidate run
         if: github.repository == 'marius-patrik/DarkFactory'

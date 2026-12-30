@@ -8,7 +8,7 @@ COPY .dev/scripts/ ./.dev/scripts/
 COPY .agents/ ./.agents/
 RUN bun install --frozen-lockfile
 RUN bun run build --target=linux-x64 \
-    && bun packages/harness/scripts/verify-target.ts --target linux-x64
+    && bun .dev/scripts/packages/harness/scripts/verify-target.ts --target linux-x64
 
 FROM debian:bookworm-slim
 LABEL org.opencontainers.image.source="https://github.com/marius-patrik/DarkFactory"

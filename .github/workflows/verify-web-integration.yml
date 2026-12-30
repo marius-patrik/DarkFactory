@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       - run: bun install --frozen-lockfile
-      - run: bun test ./apps/web/test/*.test.ts ./apps/web/test/*.test.tsx
+      - run: bun test ./.dev/tests/apps/web/test/*.test.ts ./.dev/tests/apps/web/test/*.test.tsx
       - run: bun apps/web/scripts/build.ts apps/web/dist
       - run: bun .dev/scripts/build-docs.ts --web-dist apps/web/dist --base-path /DarkFactory/ --out site
       - run: bun .dev/scripts/build-docs.ts --verify-artifact site --base-path /DarkFactory/
@@ -66,7 +66,7 @@ jobs:
         env:
           DF_PLAYWRIGHT_HOME: ${{ runner.temp }}/df-browser
           DF_BROWSER_SCREENSHOTS: ${{ runner.temp }}/df12-screenshots
-        run: node apps/web/test/browser-acceptance.mjs site
+        run: node ./.dev/tests/apps/web/test/browser-acceptance.mjs site
       - name: Upload actual browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -96,8 +96,8 @@ jobs:
         shell: bash
         run: |
           files=(
-            apps/web/test/browser-acceptance.mjs
-            apps/web/test/operator-data.test.ts
+            ./.dev/tests/apps/web/test/browser-acceptance.mjs
+            ./.dev/tests/apps/web/test/operator-data.test.ts
             apps/web/src/operator-data.ts
             apps/web/src/operator-views.tsx
             apps/web/src/web-shell.tsx
