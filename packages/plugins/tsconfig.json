@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "../../.dev/tests/packages/plugins/test", "../../.dev/tests/.agents/plugins"]
+  "include": ["src", "../../.dev/tests/packages/plugins/test"]
 }
