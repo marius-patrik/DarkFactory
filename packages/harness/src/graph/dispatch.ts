@@ -142,6 +142,11 @@ export async function dispatch(
 		runtime?: (input: DispatchRuntimeInput) => Promise<DispatchRuntime>;
 		/** GitHub delivery ID when available; otherwise a stable event-body fingerprint is used. */
 		deliveryId?: string;
+		/** Dev canonical runtime factory; executed after planning when the action runs a node. */
+		createRuntime?: (input: DispatchRuntimeInput) => Promise<{
+			handlers: NodeHandlers;
+			onAction?: RunGraphOptions["onAction"];
+		}>;
 	},
 ): Promise<void> {
 	const opts = parseArgs(argv);
@@ -288,13 +293,25 @@ export async function dispatch(
 					...baseOutput,
 					type: "checks",
 					result: gateResult.conclusion === "required_green" ? "pass" : "fail",
+					processed: true,
 				}
 			: baseOutput;
 
 	// Print the output
 	console.log(JSON.stringify(output));
 
-	await saveRunState(runsDir, subject, runState);
+	if (!(options?.createRuntime && action.type === "run")) await saveRunState(runsDir, subject, runState);
+	if (options?.createRuntime && action.type === "run") {
+		const runDir = join(runsDir, subject);
+		const runtime = await options.createRuntime({ subject, runDir, graph: workflowGraph });
+		await runGraph(
+			workflowGraph,
+			runDir,
+			runtime.handlers,
+			translated.event,
+			runtime.onAction ? { onAction: runtime.onAction as never } : {},
+		);
+	}
 }
 
 export type { TranslatedEvent } from "./events.ts";
