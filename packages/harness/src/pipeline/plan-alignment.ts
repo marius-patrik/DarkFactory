@@ -1,7 +1,7 @@
 /**
  * The plan-alignment gate: does the pull request implement the plan it was approved against?
  *
- * Replaces `handle_plan_alignment` in `.github/scripts/agent_runner.py`. This is the last gate a
+ * Replaces `handle_plan_alignment` in `.dev/scripts/agent_runner.py`. This is the last gate a
  * pull request passes before it is offered to a human, and it is the only one that reads the plan's
  * *scope amendments* as well as its body — a reviewer who amended the plan mid-flight did so in a
  * comment, and an implementation judged against the original body alone is judged against a plan

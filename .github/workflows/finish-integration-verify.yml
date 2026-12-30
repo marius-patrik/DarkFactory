@@ -67,7 +67,7 @@ jobs:
       - name: Execute real multi-version integration
         env:
           DF_PYTHON_RUNTIME_SMOKE: "true"
-        run: bun test --timeout=180000 ./.github/tests/harness/ci/python-runtime.integration.test.ts
+        run: bun test --timeout=180000 ./.dev/tests/packages/harness/test/ci/python-runtime.integration.test.ts
 
   native-targets:
     name: Enumerate supported release targets
@@ -80,7 +80,7 @@ jobs:
       - name: Derive the official release target matrix
         id: targets
         run: |
-          bun packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/targets.json"
+          bun .dev/scripts/packages/harness/scripts/release-targets.ts > "$RUNNER_TEMP/targets.json"
           echo "matrix=$(jq -c . "$RUNNER_TEMP/targets.json")" >> "$GITHUB_OUTPUT"
 
   native-source-free:
@@ -97,7 +97,7 @@ jobs:
       - name: Compile complete native artifact
         run: bun run build --target=${{ matrix.target }}
       - name: Execute actual source-free build and validate SHA-256
-        run: bun packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
+        run: bun .dev/scripts/packages/harness/scripts/verify-target.ts --target ${{ matrix.target }}
       - name: Retain exact verified candidate bytes
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
