@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { CAPABILITY_ABI_VERSION } from "../../../capability/src/abi.ts";
 import { assertPromotionEvidence, type PromotionEvidence } from "./promotion-evidence.ts";
 

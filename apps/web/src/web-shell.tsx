@@ -22,8 +22,8 @@ import {
 } from "./operator-auth.ts";
 import {
 	createGitHubOperatorSource,
-	type OperatorReadSource,
 	type OperatorItem,
+	type OperatorReadSource,
 	type OperatorResourceData,
 	type ResourceState,
 } from "./operator-data.ts";

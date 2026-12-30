@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { reconcileNativeConfigs, type NativeConfigStatus } from "../../../harness/src/ci/native-config.ts";
 import { detectRepositoryEvidence } from "../../../../packages/core/src/repository-evidence.ts";
+import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../harness/src/ci/native-config.ts";
 import {
 	renderWorkflowTemplate,
 	STANDARD_WORKFLOW_TEMPLATES,
