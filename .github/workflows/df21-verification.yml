@@ -41,21 +41,21 @@ jobs:
       - run: bun run lint
       - name: Targeted DF-21 Biome lint
         if: always()
-        run: bunx biome lint packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts .github/tests/github/governed-merge-boundary.test.ts .github/tests/harness/graph/postgres-lease.test.ts .github/tests/harness/graph/fixtures/pg-lease-worker.ts
+        run: bunx biome lint packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts .dev/tests/packages/github/test/governed-merge-boundary.test.ts .dev/tests/packages/harness/test/graph/postgres-lease.test.ts .dev/tests/packages/harness/test/graph/fixtures/pg-lease-worker.ts
       - name: Apply actual PostgreSQL lease schema
         if: always()
         run: |
           bun -e 'import { SQL } from "bun"; const db = new SQL(process.env.DF21_TEST_DATABASE_URL!); try { await db.file("packages/harness/sql/graph-leases.sql"); } finally { await db.close(); }'
       - name: Independent-process fencing and GitHub boundary acceptance
         if: always()
-        run: bun test ./.github/tests/harness/graph/postgres-lease.test.ts ./.github/tests/github/governed-merge-boundary.test.ts ./.github/tests/github/governance.test.ts ./.github/tests/harness/graph/distributed-lease.test.ts ./.github/tests/harness/graph/merge-reconciliation.test.ts ./.github/tests/harness/graph/production-recovery.test.ts
+        run: bun test ./.dev/tests/packages/harness/test/graph/postgres-lease.test.ts ./.dev/tests/packages/github/test/governed-merge-boundary.test.ts ./.dev/tests/packages/github/test/governance.test.ts ./.dev/tests/packages/harness/test/graph/distributed-lease.test.ts ./.dev/tests/packages/harness/test/graph/merge-reconciliation.test.ts ./.dev/tests/packages/harness/test/graph/production-recovery.test.ts
       - run: bun run test
         if: always()
       - name: Emit formatted DF-21 source for isolated-branch correction
         if: always()
         run: |
-          bunx biome format --write packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts packages/harness/src/graph/durable-effects.ts packages/harness/src/graph/index.ts packages/github/src/repository.ts .github/tests/harness/graph/merge-reconciliation.test.ts .github/tests/github/governed-merge-boundary.test.ts .github/tests/harness/graph/postgres-lease.test.ts .github/tests/harness/graph/fixtures/pg-lease-worker.ts
-          for path in packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts packages/harness/src/graph/durable-effects.ts packages/harness/src/graph/index.ts packages/github/src/repository.ts .github/tests/harness/graph/merge-reconciliation.test.ts .github/tests/github/governed-merge-boundary.test.ts .github/tests/harness/graph/postgres-lease.test.ts .github/tests/harness/graph/fixtures/pg-lease-worker.ts; do
+          bunx biome format --write packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts packages/harness/src/graph/durable-effects.ts packages/harness/src/graph/index.ts packages/github/src/repository.ts .dev/tests/packages/harness/test/graph/merge-reconciliation.test.ts .dev/tests/packages/github/test/governed-merge-boundary.test.ts .dev/tests/packages/harness/test/graph/postgres-lease.test.ts .dev/tests/packages/harness/test/graph/fixtures/pg-lease-worker.ts
+          for path in packages/github/src/governed-merge-boundary.ts packages/harness/src/graph/postgres-lease.ts packages/harness/src/graph/production-composition.ts packages/harness/src/graph/production-handlers.ts packages/harness/src/graph/runtime-composition.ts packages/harness/src/graph/executor.ts packages/harness/src/graph/durable-effects.ts packages/harness/src/graph/index.ts packages/github/src/repository.ts .dev/tests/packages/harness/test/graph/merge-reconciliation.test.ts .dev/tests/packages/github/test/governed-merge-boundary.test.ts .dev/tests/packages/harness/test/graph/postgres-lease.test.ts .dev/tests/packages/harness/test/graph/fixtures/pg-lease-worker.ts; do
             printf 'DF21_START:%s\n' "$path"
             base64 -w76 "$path"
             printf 'DF21_END\n'

@@ -191,7 +191,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/capability-security.test.ts .github/tests/release/promotion-evidence.test.ts .github/tests/release/promotion-preflight.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/capability-security.test.ts .dev/tests/release/promotion-evidence.test.ts .dev/tests/release/promotion-preflight.test.ts
 
   df22-fleet:
     name: fleet
@@ -205,7 +205,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/board/fleet.test.ts .github/tests/harness/graph/executor.test.ts .github/tests/harness/graph/distributed-lease.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/board/fleet.test.ts .dev/tests/packages/harness/test/graph/executor.test.ts .dev/tests/packages/harness/test/graph/distributed-lease.test.ts
 
   df22-web-ux:
     name: web-ux
@@ -219,7 +219,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/web
+      - run: bun test ./.dev/tests/web
 
   df22-governed-e2e:
     name: governed-e2e
@@ -233,7 +233,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/harness/graph/production-git.test.ts .github/tests/harness/graph/merge-gate-rebinding.test.ts .github/tests/harness/graph/merge-reconciliation.test.ts
+      - run: bun test ./.dev/tests/packages/harness/test/graph/production-git.test.ts .dev/tests/packages/harness/test/graph/merge-gate-rebinding.test.ts .dev/tests/packages/harness/test/graph/merge-reconciliation.test.ts
 
   df22-npm-install:
     name: npm install - ${{ matrix.target }}

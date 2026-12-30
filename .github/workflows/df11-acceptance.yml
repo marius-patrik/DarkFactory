@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun test ./.github/tests/auth/*.test.ts ./.github/tests/keychain/*.test.ts
+      - run: bun test ./.dev/tests/auth/*.test.ts ./.dev/tests/keychain/*.test.ts
   full:
     name: Complete test suite and build
     runs-on: ubuntu-24.04
