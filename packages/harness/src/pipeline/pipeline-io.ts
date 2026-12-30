@@ -1,7 +1,7 @@
 /**
  * The GitHub I/O the pipeline's handlers perform, gathered behind one port.
  *
- * Ported from the `run_gh`/`try_gh` pair in `.github/scripts/agent_runner.py`. The Python reaches
+ * Ported from the `run_gh`/`try_gh` pair in `.dev/scripts/agent_runner.py`. The Python reaches
  * GitHub by shelling out to the `gh` CLI; this port reaches it through the repository's own
  * {@link GitHubClient}, so a ported handler opens no second HTTP path and inherits the client's
  * retries, rate-limit accounting and error classification rather than reimplementing them.

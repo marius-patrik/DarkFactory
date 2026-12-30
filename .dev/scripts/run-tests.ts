@@ -2,8 +2,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..", "..");
-const testsRoot = join(root, ".github", "tests");
-if (!existsSync(testsRoot)) throw new Error("Canonical .github/tests directory is missing");
+const testsRoot = join(root, ".dev", "tests");
+if (!existsSync(testsRoot)) throw new Error("Canonical .dev/tests directory is missing");
 
 const files: string[] = [];
 function collect(directory: string): void {
@@ -16,8 +16,8 @@ function collect(directory: string): void {
 }
 collect(testsRoot);
 files.sort();
-if (files.length === 0) throw new Error("No runnable tests found under .github/tests");
-console.log(`Running ${files.length} test files from .github/tests`);
+if (files.length === 0) throw new Error("No runnable tests found under .dev/tests");
+console.log(`Running ${files.length} test files from .dev/tests`);
 const proc = Bun.spawn([process.execPath, "test", "--timeout=30000", ...files], {
 	cwd: root,
 	stdin: "inherit",
