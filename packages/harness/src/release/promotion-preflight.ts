@@ -86,15 +86,12 @@ async function governance(token: string): Promise<void> {
 }
 function localVersion(a: TechnicalCandidate, ctx: PromotionContext): void {
 	const config = JSON.parse(readFileSync("repo.dfconfig", "utf8"));
-	const root = JSON.parse(readFileSync("package.json", "utf8"));
-	const plugins = JSON.parse(readFileSync("packages/plugins/package.json", "utf8"));
+	// No VERSION file or package.json version field: the counted version lives in git tags
+	// (resolveRelease in versioning.ts), so only the declared mode/prefix and the candidate
+	// version itself are authorities here.
 	requireCondition(
-		readFileSync("VERSION", "utf8").trim() === a.version &&
-			root.version === a.version &&
-			plugins.version === a.version &&
-			config.repo?.versioning?.mode === "semver" &&
+		config.repo?.versioning?.mode === "semver" &&
 			config.repo?.versioning?.tag_prefix === "v" &&
-			config.repo?.versioning?.initial === "1.0.0" &&
 			ctx.version === a.version,
 		"stable version authorities drifted",
 	);
