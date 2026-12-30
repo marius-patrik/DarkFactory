@@ -20,7 +20,7 @@ describe("production agent image", () => {
 		expect(agent).toContain('"$out/bin/df" __packaging-smoke');
 		expect(agent).not.toContain("exec ${pkgs.bun}/bin/bun");
 		expect(agent).not.toContain("DF_SOURCE=");
-		const smoke = readFileSync(join(repoRoot, ".github/scripts/verify-nix-agent.sh"), "utf8");
+		const smoke = readFileSync(join(repoRoot, ".dev/scripts/.github/scripts/verify-nix-agent.sh"), "utf8");
 		expect(smoke).toContain("7f454c46");
 		expect(smoke).toContain("darkfactory-agent:nix __packaging-smoke");
 		expect(agent).toContain("dbus-run-session");

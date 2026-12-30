@@ -47,10 +47,9 @@ function writeCurrentAliases(repoRoot: string): void {
 	// The root README is the canonical product document itself, so the fixture lays down a real file
 	// there rather than a projection.
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
-	// The ADRs are authored once at .agents/ADRs.md, alongside the guides under
-	// .agents/docs/guides/, exactly as the repository does.
-	mkdirSync(join(repoRoot, ".agents", "notes"), { recursive: true });
-	writeFileSync(join(repoRoot, ".agents", "notes", "ADRs.md"), "# Architecture decision records\n");
+	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
+	// and then the alias, exactly as the repository does.
+	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
 }
 
 describe("current documentation truth", () => {
@@ -92,7 +91,7 @@ describe("current documentation truth", () => {
 				".claude",
 				join(".agents", "README.md"),
 				join(".agents", "CLAUDE.md"),
-				join(".agents", "ADRs.md"),
+				join(".agents", "notes"),
 				join(".agents", "adr"),
 			]) {
 				const absolute = join(repoRoot, path);
@@ -112,7 +111,7 @@ describe("current documentation truth", () => {
 				".claude",
 				".agents/README.md",
 				".agents/CLAUDE.md",
-				".agents/ADRs.md",
+				".agents/notes",
 				".agents/adr",
 			]) {
 				expect(findings).toContainEqual({ path, message: "retired documentation surface must not exist" });
@@ -124,7 +123,7 @@ describe("current documentation truth", () => {
 		withRepo((repoRoot) => {
 			const content = graph();
 			writeCurrentAliases(repoRoot);
-			symlinkSync("../../../missing.md", join(repoRoot, ".agents", "CLAUDE.md"));
+			symlinkSync("../missing.md", join(repoRoot, ".agents", "CLAUDE.md"));
 			expect(currentDocumentationFindings(repoRoot, content)).toContainEqual({
 				path: ".agents/CLAUDE.md",
 				message: "retired documentation surface must not exist",
