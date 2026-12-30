@@ -4,7 +4,7 @@ Use an isolated feature branch, retain exclusive file ownership and keep `main` 
 
 ## Repository checks
 
-Run `bun install --frozen-lockfile`, `bun run typecheck`, `bun run lint`, `bun run format:check`, `bun run test` and strict documentation validation. Tests must live under `.github/tests/`; required checks cannot be replaced by skipped or source-text-only checks.
+Run `bun install --frozen-lockfile`, `bun run typecheck`, `bun run lint`, `bun run format:check`, `bun run test` and strict documentation validation. Tests must live under `.dev/tests/`; required checks cannot be replaced by skipped or source-text-only checks.
 
 ## Documentation changes
 

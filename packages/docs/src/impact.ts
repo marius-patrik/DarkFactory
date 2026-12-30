@@ -1,5 +1,5 @@
-import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 import type { RepositoryEvidence } from "../../core/src/repository-evidence.ts";
+import { darkFactoryDirectory } from "../../protocol/src/config-document.ts";
 import { adrDocumentSource, RULES_PLUGIN } from "./content.ts";
 
 /** High-level kinds of change that can require canonical documentation updates. */
