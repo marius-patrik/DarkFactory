@@ -12,7 +12,7 @@ function pageOutput(page: DocsPage): string {
 
 function pageHref(from: DocsPage, to: DocsPage): string {
 	const relative = posix.relative(posix.dirname(pageOutput(from)), posix.dirname(pageOutput(to)));
-	return relative ? `${relative}/` : "./";
+	return relative ? `${relative}/` : ".";
 }
 
 function renderInline(raw: string, page: DocsPage, graph: DocsContentGraph): string {

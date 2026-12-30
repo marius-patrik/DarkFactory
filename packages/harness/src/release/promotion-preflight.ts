@@ -4,11 +4,11 @@ import {
 	assertPromotionEvidence,
 	assertTechnicalCandidate,
 	fileDigest,
-	releaseAssetBundles,
+	type PromotionEvidence,
 	REPOSITORY,
 	REQUIRED_FINAL_CHECKS,
+	releaseAssetBundles,
 	requireCondition,
-	type PromotionEvidence,
 	type TechnicalCandidate,
 } from "./promotion-evidence.ts";
 

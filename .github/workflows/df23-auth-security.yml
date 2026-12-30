@@ -22,8 +22,8 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bun test ./.github/tests/auth ./.github/tests/keychain
-      - run: bun test --test-name-pattern 'SEC-AUTH-01' ./packages/acceptance/test/security-boundaries.test.ts
+      - run: bun test ./.dev/tests/packages/auth/test ./.dev/tests/packages/keychain/test
+      - run: bun test --test-name-pattern 'SEC-AUTH-01' ./.dev/tests/acceptance/security-boundaries.test.ts
   static:
     name: Repository formatting and lint
     runs-on: ubuntu-24.04
@@ -34,10 +34,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - name: DF-23 auth source formatting only
-        run: bunx biome format packages/auth/src/broker.ts packages/auth/test/session-lifetime.test.ts packages/acceptance/test/security-boundaries.test.ts
+        run: bunx biome format packages/auth/src/broker.ts .dev/tests/packages/auth/test/session-lifetime.test.ts .dev/tests/acceptance/security-boundaries.test.ts
       - if: success() || failure()
         name: DF-23 auth source lint only
-        run: bunx biome lint --diagnostic-level=error packages/auth/src/broker.ts packages/auth/test/session-lifetime.test.ts packages/acceptance/test/security-boundaries.test.ts
+        run: bunx biome lint --diagnostic-level=error packages/auth/src/broker.ts .dev/tests/packages/auth/test/session-lifetime.test.ts .dev/tests/acceptance/security-boundaries.test.ts
       - if: success() || failure()
         run: bun run format:check
       - if: success() || failure()

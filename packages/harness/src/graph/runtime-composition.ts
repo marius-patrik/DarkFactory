@@ -1,31 +1,35 @@
 import { createHash } from "node:crypto";
-import { contextFingerprint } from "./review-loop.ts";
-import { join } from "node:path";
-import type { GitHubRepository } from "../../../github/src/repository.ts";
-import { createGovernedGitHubMergeBoundary } from "../../../github/src/governed-merge-boundary.ts";
-import type { ConflictResolver } from "../workspace/conflict-repair.ts";
-import type { RunGraphOptions } from "./executor.ts";
-import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
-import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
-import {
-	createGitHubProductionEffects,
-	createRepositoryProductionEffects,
-	productionWorkspaceOperations,
-	type GitHubMergeBoundary,
-} from "./production-composition.ts";
-import { createProductionGraphHandlers, type ProductionGraphHandlerOptions } from "./production-handlers.ts";
 import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createGovernedGitHubMergeBoundary } from "../../../github/src/governed-merge-boundary.ts";
+import type { GitHubRepository } from "../../../github/src/repository.ts";
 import type { PlanningContextPacket } from "../../../protocol/src/planning.ts";
 import type { Candidate } from "../failover.ts";
 import type { QuotaEngine } from "../limits/quota-engine.ts";
+import type { ConflictResolver } from "../workspace/conflict-repair.ts";
 import { runGit } from "../workspace/git.ts";
 import { resolveDefaultBranch } from "../workspace/gitWorkspace.ts";
+import type { DispatchRuntime, DispatchRuntimeInput } from "./dispatch.ts";
+import { FileProductionEffectJournal, runObservedProductionEffect } from "./durable-effects.ts";
 import { FileProductionEffectJournal as CanonicalFileProductionEffectJournal } from "./effect-journal.ts";
+import type { RunGraphOptions } from "./executor.ts";
 import { runGraph } from "./executor.ts";
-import { createProductionGraphEffects } from "./production-composition.ts";
-import { createProductionActionHandler, createProductionHandlers } from "./production-handlers.ts";
+import {
+	createGitHubProductionEffects,
+	createProductionGraphEffects,
+	createRepositoryProductionEffects,
+	type GitHubMergeBoundary,
+	productionWorkspaceOperations,
+} from "./production-composition.ts";
+import {
+	createProductionActionHandler,
+	createProductionGraphHandlers,
+	createProductionHandlers,
+	type ProductionGraphHandlerOptions,
+} from "./production-handlers.ts";
 import type { ProductionModelEffects } from "./production-model.ts";
-import type { GraphEvent, RunState, PlanAction } from "./types.ts";
+import { contextFingerprint } from "./review-loop.ts";
+import type { GraphEvent, PlanAction, RunState } from "./types.ts";
 
 type ExternalAction = Exclude<PlanAction, { type: "run" } | { type: "none" }>;
 
