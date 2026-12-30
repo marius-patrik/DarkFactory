@@ -202,9 +202,9 @@ describe("file links in agent output", () => {
 	});
 
 	test("without a repository slug a plain code path remains", () => {
-		const out = rewriteFileLinks("see file:///.dev/scripts/harnesses.py");
+		const out = rewriteFileLinks("see file:///.dev/scripts/.github/scripts/harnesses.py");
 		expect(out).not.toContain("file://");
-		expect(out).toContain(".dev/scripts/harnesses.py");
+		expect(out).toContain(".dev/scripts/.github/scripts/harnesses.py");
 	});
 
 	test("an owner/repo prefix directly in front of a root marker is stripped", () => {

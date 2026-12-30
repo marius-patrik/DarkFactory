@@ -116,7 +116,7 @@ describe("the pull request body", () => {
 			"### Implementation Plan\n\n### Scope\nUpdate commands to include /df prefixes.\n\n### Verification\nRun pytest.\n",
 		requestNumber: 267,
 		planNumber: 267,
-		diffStat: " .dev/scripts/commands.py | 10 +++++-----\n 1 file changed",
+		diffStat: " .dev/scripts/.github/scripts/commands.py | 10 +++++-----\n 1 file changed",
 		testCommand: "python3 -m pytest .dev/tests/ -q",
 		testResultLine: "856 passed, 8 skipped in 9.74s",
 		agentNotes: "Now I need to add tests... Wait, let's first check...",
@@ -125,7 +125,7 @@ describe("the pull request body", () => {
 	test("carries the plan scope, the diff stat and the verification", () => {
 		expect(body).toBe(
 			"## Summary\n\nUpdate commands to include /df prefixes.\n\n" +
-				"## Changed Files\n\n```\n.dev/scripts/commands.py | 10 +++++-----\n 1 file changed\n```\n\n" +
+				"## Changed Files\n\n```\n.dev/scripts/.github/scripts/commands.py | 10 +++++-----\n 1 file changed\n```\n\n" +
 				"## Verification\n\n- **Command**: `python3 -m pytest .dev/tests/ -q`\n- **Result**: `856 passed, 8 skipped in 9.74s`\n\n" +
 				"Closes #267\n\n<details>\n<summary>Agent notes</summary>\n\nNow I need to add tests... Wait, let's first check...\n</details>\n",
 		);

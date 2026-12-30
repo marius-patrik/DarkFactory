@@ -16,9 +16,9 @@ describe("rewriteFileLinks", () => {
 	});
 
 	test("without a repo slug there is no link to build, so a plain code path remains", () => {
-		const out = rewriteFileLinks("see file:///.dev/scripts/harnesses.py");
+		const out = rewriteFileLinks("see file:///.dev/scripts/.github/scripts/harnesses.py");
 		expect(out).not.toContain("file://");
-		expect(out).toContain(".dev/scripts/harnesses.py");
+		expect(out).toContain(".dev/scripts/.github/scripts/harnesses.py");
 	});
 
 	test("text without file:// URLs is returned verbatim", () => {
@@ -122,7 +122,7 @@ describe("buildPrBody", () => {
 			"### Implementation Plan\n\n### Scope\nUpdate commands to include /df prefixes.\n\n### Verification\nRun pytest.\n",
 		requestNumber: 267,
 		planNumber: 267,
-		diffStat: " .dev/scripts/commands.py | 10 +++++-----\n 1 file changed",
+		diffStat: " .dev/scripts/.github/scripts/commands.py | 10 +++++-----\n 1 file changed",
 		testCommand: "python3 -m pytest .dev/tests/ -q",
 		testResultLine: "856 passed, 8 skipped in 9.74s",
 		agentNotes: "Now I need to add tests... Wait, let's first check...",
@@ -132,7 +132,7 @@ describe("buildPrBody", () => {
 		expect(body).toContain("## Summary");
 		expect(body).toContain("Update commands to include /df prefixes");
 		expect(body).toContain("## Changed Files");
-		expect(body).toContain(".dev/scripts/commands.py");
+		expect(body).toContain(".dev/scripts/.github/scripts/commands.py");
 		expect(body).toContain("python3 -m pytest .dev/tests/ -q");
 		expect(body).toContain("856 passed, 8 skipped in 9.74s");
 		expect(body).toContain("Closes #267");

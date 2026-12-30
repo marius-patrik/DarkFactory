@@ -14,8 +14,8 @@ import {
 	reportFailure,
 	resolveFailure,
 	verifyWorkflowCompletion,
-} from "../../../../../packages/harness/src/ci/report-failure";
-import type { GitHubRepository } from "../../../../../packages/harness/src/github/repository";
+} from "../../../../../packages/github/src/ci/report-failure";
+import type { GitHubRepository } from "../../../../../packages/github/src/repository";
 
 interface FakeIssue {
 	number: number;
@@ -290,6 +290,13 @@ describe("workflow conclusion classification", () => {
 		expect(observed?.RUN_URL).toBe("${{ github.event.workflow_run.html_url }}");
 		expect(observed?.RUN_ID).toBe("${{ github.event.workflow_run.id }}");
 		expect(observed?.TRIGGER_RUN_ID).toBe(observed?.RUN_ID);
+		const gate = workflow.jobs.report.steps.find(
+			(step) => (step as { name?: string }).name === "Validate pinned runtime source for callable observers",
+		) as { run?: string; if?: string } | undefined;
+		expect(gate?.if).toBe("inputs.pipeline-ref != ''");
+		expect(gate?.run).toContain('"$DF_PIPELINE_REPO" != "marius-patrik/DarkFactory"');
+		expect(gate?.run).toContain("DF_PIPELINE_REF");
+		expect(gate?.run).toContain("{40}");
 		expect(observed?.ACTIONS_READ_TOKEN).toBe("${{ github.token }}");
 		expect(observed?.GH_TOKEN).toBe("${{ steps.app-token.outputs.token || github.token }}");
 	});

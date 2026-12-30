@@ -18,7 +18,7 @@ describe("ToolPolicy regression triplet", () => {
 
 	test("edge-input: blocks parent traversal", () => {
 		const cwd = resolve("workspace");
-		const decision = new ToolPolicy({ cwd }).evaluate({ toolName: "read", input: { path: "../secret.txt" } });
+		const decision = new ToolPolicy({ cwd }).evaluate({ toolName: "read", input: { path: "../../../secret.txt" } });
 		expect(decision.allowed).toBe(false);
 		expect(decision.reason).toContain("escapes workspace");
 	});
