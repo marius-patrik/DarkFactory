@@ -80,9 +80,9 @@ jobs:
         env:
           DF_TARGETS_RESULT: ${{ needs.targets.result }}
           DF_BUILD_RESULT: ${{ needs.build.result }}
-          DF_IMAGE_RESULT: ${{ needs.docker-agent-smoke.result }}
+          DF_DOCKER_RESULT: ${{ needs.docker-agent-smoke.result }}
         run: |
           set -euo pipefail
           test "$DF_TARGETS_RESULT" = "success"
           test "$DF_BUILD_RESULT" = "success"
-          test "$DF_IMAGE_RESULT" = "success"
+          test "$DF_DOCKER_RESULT" = "success"
