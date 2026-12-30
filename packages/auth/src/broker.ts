@@ -93,7 +93,7 @@ async function withSessionLock<T>(store: AuthTokenStore, sessionId: string, run:
 	queues.set(sessionId, completion);
 	await predecessor;
 	try {
-		return store.withSessionLock ? await store.withSessionLock(sessionId, run) : store.withLock ? await store.withLock(sessionId, run) : await run();
+		return store.withSessionLock ? await store.withSessionLock(sessionId, run) : await run();
 	} finally {
 		release();
 		if (queues.get(sessionId) === completion) queues.delete(sessionId);

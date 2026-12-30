@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { CapabilityActionDefinition, CapabilityPackageContext } from "../../../../../packages/capability/src/index.ts";
+import type {
+	CapabilityActionDefinition,
+	CapabilityPackageContext,
+} from "../../../../../packages/capability/src/index.ts";
 import { capability } from "../../../../../.agents/plugins/docs/capability.ts";
 
 function pkg(overrides: Partial<CapabilityPackageContext> = {}): CapabilityPackageContext {

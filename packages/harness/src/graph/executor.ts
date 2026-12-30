@@ -294,18 +294,23 @@ async function runForeach(
 				results[index] = { ...previous, index };
 				continue;
 			}
-			const result = await invoke(handlers, node, {
-				runDir: childDir,
-				runId: childRunId,
-				...(options.eventId ? { eventId: options.eventId } : {}),
-				outputs: { ...state.outputs, [as]: item },
-				item,
-				iteration,
-				...(signal ? { signal } : {}),
-				...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir: childDir,
+					runId: childRunId,
+					outputs: { ...state.outputs, [as]: item },
+					item,
+					iteration,
+					...(signal ? { signal } : {}),
+					...(options.eventId ? { eventId: options.eventId } : {}),
+					...(journal ? { effect: effectFor(journal, childRunId, node.id, 1, verifyLeaseOwnership) } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			await writeJson(resultPath, { ...result, input_fingerprint: fingerprint });
 			await appendFile(
 				join(childDir, "events.df"),
@@ -407,11 +412,16 @@ async function runGraphUnlocked(
 	state.iterations ??= {};
 	state.reviews ??= {};
 	state.processed_event_ids ??= [];
-	// Finish-branch alias of processed_event_ids; both are persisted.
-	state.processed_events ??= [...state.processed_event_ids];
+	state.processed_events ??= [];
 	const ingressId =
 		options.eventId ?? ("event_id" in event && typeof event.event_id === "string" ? event.event_id : undefined);
-	if (ingressId && (state.processed_event_ids.includes(ingressId) || state.processed_events.includes(ingressId)))
+	if (
+		ingressId &&
+		(state.processed_event_ids.includes(ingressId) || state.processed_events.includes(ingressId)) &&
+		state.active_event_id !== ingressId &&
+		!state.pending_node &&
+		!state.pending_action
+	)
 		return state;
 	if (state.active_event_id && ingressId !== state.active_event_id) {
 		throw new Error(
@@ -454,14 +464,18 @@ async function runGraphUnlocked(
 	}
 	if (state.pending_action) {
 		await options.verifyLeaseOwnership?.();
-		if (options.reconcileAction) await options.reconcileAction(state.pending_action, state);
-		else if (options.onAction) await options.onAction(state.pending_action, state);
+		const assertOwned = async () => {
+			await options.verifyLeaseOwnership?.();
+		};
+		if (options.reconcileAction) await options.reconcileAction(state.pending_action, state, assertOwned);
+		else if (options.onAction) await options.onAction(state.pending_action, state, assertOwned);
 		else throw new Error("Interrupted external graph action requires explicit reconciliation");
 		delete state.pending_action;
 		delete state.recovery_event;
+		delete state.resume_event;
 		delete state.active_event_id;
 		if (ingressId && !state.processed_event_ids.includes(ingressId)) state.processed_event_ids.push(ingressId);
-		if (ingressId && !state.processed_events!.includes(ingressId)) state.processed_events!.push(ingressId);
+		if (ingressId && !state.processed_events.includes(ingressId)) state.processed_events.push(ingressId);
 		await save();
 		return state;
 	}
@@ -479,8 +493,8 @@ async function runGraphUnlocked(
 		delete state.recovery_event;
 		delete state.resume_event;
 		delete state.active_event_id;
-		if (ingressId && !state.processed_event_ids!.includes(ingressId)) state.processed_event_ids!.push(ingressId);
-		if (ingressId && !state.processed_events!.includes(ingressId)) state.processed_events!.push(ingressId);
+		if (ingressId && !state.processed_event_ids?.includes(ingressId)) state.processed_event_ids?.push(ingressId);
+		if (ingressId && !state.processed_events?.includes(ingressId)) state.processed_events?.push(ingressId);
 		await save();
 		return state;
 	};
@@ -646,20 +660,25 @@ async function runGraphUnlocked(
 				throw new Error(`Node ${node.id} requires review context ${reviewConfig.context}`);
 			if (reviewConfig?.phase === "fix" && existingReview?.findings.length === 0 && !action.feedback)
 				throw new Error(`Review fix node ${node.id} has no findings or owner feedback to fix`);
-			const result = await invoke(handlers, node, {
-				runDir,
-				runId: state.run_id,
-				...(ingressId ? { eventId: ingressId } : {}),
-				outputs: state.outputs,
-				iteration,
-				...(options.effects
-					? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
-					: {}),
-				...(options.signal ? { signal: options.signal } : {}),
-				...(existingReview ? { review: existingReview } : {}),
-				...(action.feedback ? { feedback: action.feedback } : {}),
-				...(action.alerts ? { alerts: action.alerts } : {}),
-			}, options);
+			const result = await invoke(
+				handlers,
+				node,
+				{
+					runDir,
+					runId: state.run_id,
+					outputs: state.outputs,
+					iteration,
+					...(options.effects
+						? { effect: effectFor(options.effects, state.run_id, node.id, iteration, options.verifyLeaseOwnership) }
+						: {}),
+					...(options.signal ? { signal: options.signal } : {}),
+					...(ingressId ? { eventId: ingressId } : {}),
+					...(existingReview ? { review: existingReview } : {}),
+					...(action.feedback ? { feedback: action.feedback } : {}),
+					...(action.alerts ? { alerts: action.alerts } : {}),
+				},
+				options,
+			);
 			if (reviewConfig && result.outcome === "success") {
 				if (reviewConfig.phase === "review") {
 					const adapter =
@@ -707,6 +726,17 @@ async function runGraphUnlocked(
 				state.checkpoints = [];
 			}
 			refreshReviewContexts(graph, state);
+			if (result.outcome === "quota_exhausted" && node.kind === "agent" && node.quota_policy) {
+				state.checkpoints ??= [];
+				const existing = state.checkpoints.find(
+					(checkpoint) => checkpoint.run_id === state.run_id && checkpoint.node === node.id,
+				);
+				if (existing) existing.eligible = false;
+				else state.checkpoints.push({ run_id: state.run_id, node: node.id, eligible: false });
+			}
+			if (node.kind === "automation" && node.side_effects?.clear_checkpoints && result.outcome === "success") {
+				state.checkpoints = [];
+			}
 			current = {
 				type: "node.completed",
 				node: node.id,
@@ -718,7 +748,7 @@ async function runGraphUnlocked(
 		await options.verifyLeaseOwnership?.();
 		// Persist the completed transition before clearing the in-flight node.
 		// Recovery can adopt this snapshot without rerunning an ambiguous effect.
-		const completedState = { ...state, pending_node: undefined, recovery_event: current, resume_event: current };
+		const completedState = { ...state, pending_node: undefined, recovery_event: current };
 		await writeJson(join(runDir, "checkpoints", node.id, `${iteration}.df`), {
 			node: node.id,
 			iteration,
@@ -728,7 +758,7 @@ async function runGraphUnlocked(
 		delete state.pending_node;
 		replayPending = undefined;
 		state.recovery_event = current;
-		state.resume_event = current;
+		state.resume_event = (ingressId ? { ...current, event_id: ingressId } : current) as GraphEvent;
 		await save();
 		await record({ type: "event", event: current });
 	}
