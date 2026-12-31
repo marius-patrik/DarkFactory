@@ -4,6 +4,8 @@ Self-hosting autonomous software delivery built around a declarable workflow gra
 
 The product requirements document is [`.agents/PRD.md`](PRD.md). Architecture decisions live in [`.agents/ADRs.md`](ADRs.md), and agent capabilities and rules live under [`.agents/plugins/`](plugins).
 
+Installing DarkFactory in a consumer repository: [install guide](docs/guides/install.md). Consumer repositories link to that guide; they do not keep their own copy.
+
 ## Layout
 
 - `apps/` — runnable applications (`cli`, `web`)
