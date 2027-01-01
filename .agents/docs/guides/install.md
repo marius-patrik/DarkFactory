@@ -432,15 +432,21 @@ until DarkFactory grows that capability.
 
 ## Configuration
 
-`repo.dfconfig` is JSON. The fields DarkFactory reads today are repository
-identity, upstream pin, and board declaration. The `automation` block records
+`repo.dfconfig` is JSON or YAML — every `*.dfconfig` document accepts either
+syntax, and nested documents (below) may mix them freely. The fields
+DarkFactory reads today are repository identity, upstream pin, and board
+declaration. The `automation` block records
 DockFlow policy canonically for the transition; fields there are policy
 declaration, not proof that the pinned DarkFactory code enforces them yet.
 
 ### Native files are materialized from `repo.dfconfig`, not committed
 
-`repo.dfconfig` is the one canonical authored configuration. Declared native
-files are projections of it that the generator materializes locally and in CI;
+The `*.dfconfig` documents are the one canonical authored configuration: the
+root `repo.dfconfig` plus any nested scope documents discovered in the tree
+(for example `packages/*/package.dfconfig`), whose declarations are relative
+to their directory and inherit shared templates and variables from ancestor
+scopes. Declared native files are projections of them that the generator
+materializes locally and in CI;
 they are **not supposed to be in the repository at all**. The generator adds no
 seal/header comment lines to a file: rendering is the exact declared content
 only, in every format.
@@ -454,6 +460,79 @@ alongside the older `repo.environment.native_pyproject` and
 the strict JSON subset, TOML as tables, and text byte-exact.
 `comment_prefix`/`comment_suffix` on a text declaration are still accepted so
 existing declarations keep working, but they emit nothing.
+
+Declarations are minimal, never verbatim copies of what can be shared,
+defaulted or derived:
+
+- `native_file_templates` names shared declarations; a file naming a
+  `template` deep-merges its `content` over it (objects merge, arrays and
+  scalars replace, `null` deletes). Templates may chain a parent template
+  and list mandatory `required_vars`.
+- `native_file_vars` declares shared string defaults. `${name}` substitutes
+  in template/merged content; `${dir}`, `${parent}` and `${path}` are
+  automatic, `$${name}` is the literal escape, and undeclared `${name}`
+  stays literal, so shell and `${{ … }}` Actions syntax needs no escaping.
+- `native_file_groups` applies one declaration to many files, each `*`
+  matching one existing directory:
+  `{ "paths": "plugins/*/tsconfig.json", "template": "plugin-tsconfig" }`.
+  A `native_files` entry for the same path merges over the group.
+- `derive` replaces an empty `{}`/`[]` placeholder at a dotted content path
+  with entries derived from the tree beside the file: `files` for package
+  `exports` from `src/**`, `dirs` for workspace lists and tsconfig
+  `paths`/`references`, with `key`/`value` variable templates
+  (`.${subpath}`, `./src/${file}`, `@scope/${dir}`, …).
+- A nested `package.dfconfig` states only what differs from the root
+  defaults; templates, variables and site metadata inherit from ancestor
+  scopes, nearer shadowing farther. Nested documents accept JSON or YAML
+  regardless of the root document's syntax. `materialize_only`,
+  `native_file_inventory` and `dfconfig_discovery_exclude` (fixture
+  documents) stay root-document declarations.
+
+For example, a root YAML document declaring the shared package shape once,
+and a per-package YAML document stating only its dependencies:
+
+```yaml
+# repo.dfconfig
+repo:
+  environment:
+    materialize_only: true
+    native_file_vars: { version: 0.1.0, license: AGPL-3.0-only }
+    native_file_templates:
+      package:
+        format: json
+        required_vars: [version, license]
+        vars: { scope: '@example' }
+        content:
+          name: '${scope}/${dir}'
+          version: '${version}'
+          private: true
+          type: module
+          license: '${license}'
+          exports: {}
+      plugin-tsconfig:
+        format: json
+        content: { extends: ../../tsconfig.app.json, include: [src] }
+    native_file_groups:
+      - { paths: 'plugins/*/tsconfig.json', template: plugin-tsconfig }
+```
+
+```yaml
+# packages/*/package.dfconfig — exports derive from src/**, nothing verbatim
+repo:
+  environment:
+    native_files:
+      package.json:
+        template: package
+        derive:
+          exports:
+            files: src
+            extensions: ['.ts', '.tsx']
+            exclude: ['**/*.test.*', '**/*.d.ts']
+            key: '.${subpath}'
+            value: { types: './src/${file}', default: './src/${file}' }
+        content:
+          dependencies: { zod: 4.6.6 }
+```
 
 ```json
 "environment": {
