@@ -14,6 +14,7 @@ import {
 	api as githubApi,
 	inspectConfig,
 	inspectWorkflow,
+	isEmptyRepositoryError,
 	isFleetExcluded,
 	mergeConfigSources,
 	planMainInstallation,
@@ -369,7 +370,7 @@ test("repin the only verified installer review from latest default branch withou
 	assert.ok(calls.some((x) => x.method === "PATCH" && x.data.force === false));
 });
 
-test("repinning never replaces a PR containing unrelated edits", async () => {
+test("repinning never replaces a PR containing unrelated edits; it is a manual-review outcome, not a failure", async () => {
 	const slug = "marius-patrik/OASIS";
 	const pending = {
 		state: "open",
@@ -383,19 +384,34 @@ test("repinning never replaces a PR containing unrelated edits", async () => {
 		calls.push(method);
 		return [{ filename: ".agents/PRD.md" }, { filename: CONTROL_CONFIG }];
 	}
-	await assert.rejects(
-		refreshPendingInstallation({
-			slug,
-			base: "main",
-			pending,
-			changes: [{ path: CONTROL_CONFIG, content: "new" }],
-			release: next,
-			token: "token",
-			api,
-		}),
-		/unowned edits/,
-	);
+	const result = await refreshPendingInstallation({
+		slug,
+		base: "main",
+		pending,
+		changes: [{ path: CONTROL_CONFIG, content: "new" }],
+		release: next,
+		token: "token",
+		api,
+	});
+	assert.equal(result.kind, "manual-review");
+	assert.match(result.reason, /unowned edits; manual review required/);
+	// The PR is left exactly as its owner left it: inspection only, no mutation.
 	assert.deepEqual(calls, ["GET"]);
+});
+
+test("an empty repository is a skip, while other ref errors still fail", () => {
+	assert.equal(
+		isEmptyRepositoryError(
+			new Error(
+				'GET /repos/marius-patrik/plug/git/ref/heads/darkfactory: HTTP 409 {"message":"Git Repository is empty.","status":"409"}',
+			),
+		),
+		true,
+	);
+	assert.equal(isEmptyRepositoryError(new Error("GET /repos/o/r/git/ref/heads/main: HTTP 404 Not Found")), false);
+	assert.equal(isEmptyRepositoryError(new Error("POST /repos/o/r/git/refs: HTTP 409 Reference already exists")), false);
+	assert.equal(isEmptyRepositoryError(new Error("Git Repository is empty")), false);
+	assert.equal(isEmptyRepositoryError(null), false);
 });
 
 test("intermittent GitHub branch-read HTTP 500 is retried without treating the branch as absent", async () => {
