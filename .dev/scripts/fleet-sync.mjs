@@ -216,6 +216,16 @@ export async function api(method, path, token, data, optional = false) {
 		return result.status === 204 ? null : result.json();
 	}
 }
+/**
+ * An empty repository (created but never pushed to) has no commit to install
+ * onto and no branch ref to read: GitHub answers ref reads with HTTP 409
+ * "Git Repository is empty." That is a not-yet-started consumer, not a fleet
+ * failure; it is skipped and picked up by a later run once it has a commit.
+ */
+export function isEmptyRepositoryError(error) {
+	const message = String(error?.message ?? error);
+	return message.includes("HTTP 409") && message.includes("Git Repository is empty");
+}
 export async function pages(path, token, select = (value) => value) {
 	const out = [];
 	for (let page = 1; page <= 100; page++) {
@@ -425,7 +435,9 @@ export async function retireMergedProposalRef({ api, endpoint, slug, branch, tok
  * Keep exactly one live installation review per consumer, repinning in place.
  * Before rebuilding, confirm the PR contains only installer-owned paths; use
  * the current default-branch tree plus both commit parents and preserve all
- * non-installer files. Never force-push if a reviewer added unrelated changes.
+ * non-installer files. Never force-push if a reviewer added unrelated changes:
+ * such a PR is a manual-review outcome for its owner, reported by the caller
+ * without failing the whole fleet run, exactly like a plan conflict.
  */
 export async function refreshPendingInstallation({ slug, base, pending, changes, release, token, api }) {
 	const branch = pending.head?.ref;
@@ -454,7 +466,10 @@ export async function refreshPendingInstallation({ slug, base, pending, changes,
 		files.length > 4 ||
 		files.some((file) => !allowed.has(file.filename))
 	) {
-		throw new Error("Existing installation PR has unowned edits; manual review required");
+		return {
+			kind: "manual-review",
+			reason: "Existing installation PR has unowned edits; manual review required",
+		};
 	}
 	const head = await api("GET", `${endpoint}/git/ref/heads/${escaped(branch)}`, token);
 	if (head?.object?.sha !== pending.head.sha) throw new Error("Installation proposal changed during inspection");
@@ -502,9 +517,16 @@ async function reconcile(repo, release, token) {
 	if (slug.toLowerCase() === UPSTREAM.toLowerCase()) return "self-main";
 	const base = repo.default_branch;
 	if (!base) throw new Error(`${slug} has no default branch`);
-	const legacy = await readLegacyControl({ slug, sourceBranch: base, token, api });
 	const endpoint = `/repos/${slug}`;
-	const ref = await api("GET", `${endpoint}/git/ref/heads/${escaped(base)}`, token);
+	let legacy, ref;
+	try {
+		legacy = await readLegacyControl({ slug, sourceBranch: base, token, api });
+		ref = await api("GET", `${endpoint}/git/ref/heads/${escaped(base)}`, token);
+	} catch (error) {
+		if (!isEmptyRepositoryError(error)) throw error;
+		console.log(`${slug}: skipped; repository is empty, nothing to install onto yet`);
+		return "skipped-empty";
+	}
 	const commit = await api("GET", `${endpoint}/git/commits/${ref.object.sha}`, token);
 	const root = await api("GET", `${endpoint}/git/trees/${commit.tree.sha}`, token);
 	if (!Array.isArray(root?.tree)) throw new Error(`Cannot inspect root layout: ${slug}`);
@@ -582,6 +604,12 @@ async function reconcile(repo, release, token) {
 				token,
 				api,
 			});
+			if (result.kind === "manual-review") {
+				console.log(
+					`${slug}: installation review ${pending.html_url}: ${result.reason}; left untouched, not a fleet failure`,
+				);
+				return "manual-review";
+			}
 			console.log(`${slug}: installation review ${pending.html_url}: ${result.kind} for ${release.tag}`);
 			return `pending-${result.kind}`;
 		}
