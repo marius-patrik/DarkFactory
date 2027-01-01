@@ -1,4 +1,11 @@
 import { createHash } from "node:crypto";
+// One canonical screenshot viewport definition, shared with the df publisher:
+// the named default mobile dimension and the per-repo/per-surface override
+// rules live in that module only; this generator merely derives job env from it.
+import {
+	resolveScreenshotViewports,
+	screenshotViewportsEnv,
+} from "../../packages/github/src/ci/screenshot-viewports.mjs";
 // The configuration and its reusable workflow live on each repository's default branch.
 // "darkfactory" is recognized only to retire previously installed control branches.
 export const LEGACY_CONTROL_BRANCH = "darkfactory";
@@ -316,6 +323,7 @@ export function parseDeclaredChecks(declared) {
 				"permissions",
 				"canonical_dir",
 				"canonical_issue",
+				"viewports",
 			],
 			label,
 		);
@@ -376,6 +384,10 @@ export function parseDeclaredChecks(declared) {
 				(!Number.isSafeInteger(entry.canonical_issue) || entry.canonical_issue <= 0)
 			)
 				throw new Error(label + ".canonical_issue must be a positive issue number");
+			// Default mobile dimension plus per-repo/per-surface overrides, resolved by the
+			// canonical definition; a malformed dimension is a configuration error here,
+			// never a silently desktop-only capture run.
+			const viewports = resolveScreenshotViewports(entry.viewports, label + ".viewports");
 			const provisioning = parseProvisioning(entry.provisioning, label + ".provisioning");
 			if (
 				provisioning.browsers.length > 0 &&
@@ -399,11 +411,12 @@ export function parseDeclaredChecks(declared) {
 				provisioning,
 				canonicalDir,
 				canonicalIssue: entry.canonical_issue,
+				viewports,
 			});
 			continue;
 		}
-		if (entry.canonical_dir !== undefined || entry.canonical_issue !== undefined)
-			throw new Error(label + ".canonical_dir and .canonical_issue belong to a screenshots check");
+		if (entry.canonical_dir !== undefined || entry.canonical_issue !== undefined || entry.viewports !== undefined)
+			throw new Error(label + ".canonical_dir, .canonical_issue and .viewports belong to a screenshots check");
 		if (type === "up_to_date") {
 			if (entry.command !== undefined || entry.provisioning !== undefined || qualityKinds.length > 0)
 				throw new Error(
@@ -704,6 +717,10 @@ function qualityJobLines(id, name, kind, release, upstream) {
 function screenshotJobLines(check, release, upstream, sourceBranch) {
 	const captureEnv = {
 		DF_SCREENSHOTS_DIR: "df-screenshots",
+		// Resolved viewports (default mobile dimension or declared override) for the
+		// capture command, and for the publisher's mobile-dimension validation. Job env
+		// derived here wins over provisioning env, so the declaration cannot be widened.
+		DF_SCREENSHOT_VIEWPORTS: screenshotViewportsEnv(check.viewports),
 		DF_SCREENSHOT_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.sha }}",
 		DF_SCREENSHOT_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.before }}",
 		DF_SCREENSHOT_PR_NUMBER: "${{ github.event.pull_request.number }}",
