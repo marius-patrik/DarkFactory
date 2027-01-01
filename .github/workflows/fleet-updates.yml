@@ -1,12 +1,12 @@
 name: Synchronize DarkFactory Fleet
 
-# Follow the newest stable *released* binary, not the mutable main branch.
+# Follow the newest stable *released* binary, not a mutable branch.
 # GitHub suppresses some workflow events created with GITHUB_TOKEN, hence
 # the daily reconciliation in addition to the published-release trigger.
 on:
   # Reconcile eligible consumers after every release, producer merge, and scheduled sweep.
   push:
-    branches: [main]
+    branches: [dev]
   release:
     types: [published]
   schedule:

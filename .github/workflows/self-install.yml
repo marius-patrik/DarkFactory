@@ -15,7 +15,7 @@ on:
       - ".github/workflows/fleet-updates.yml"
       - ".github/workflows/verify-pr-issue.yml"
   push:
-    branches: [main]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -28,5 +28,5 @@ jobs:
     steps:
       - name: Checkout DarkFactory source
         uses: actions/checkout@v4
-      - name: Verify source-owned installation on main
+      - name: Verify source-owned installation on dev
         run: node .dev/scripts/self-install-check.mjs .

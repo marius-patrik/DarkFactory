@@ -6,7 +6,7 @@ on:
     # (wave two job cost, #2799).
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
-    branches: [main]
+    branches: [dev]
   workflow_dispatch:
 permissions:
   contents: read
