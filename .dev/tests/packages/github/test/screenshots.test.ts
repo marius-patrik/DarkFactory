@@ -14,7 +14,7 @@ import {
 } from "../../../../../packages/github/src/ci/screenshots.ts";
 
 /** Minimal PNG bytes carrying an IHDR chunk with the given pixel dimensions. */
-function png(width: number, height: number): Buffer {
+function png(width: number, height: number): Buffer<ArrayBuffer> {
 	const bytes = Buffer.alloc(33);
 	Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes, 0);
 	bytes.writeUInt32BE(13, 8);
