@@ -16,7 +16,7 @@ describe("df ci doctor", () => {
 			await installWorkflows(temp);
 			const { fetch } = scripted([
 				json({ message: "Not Found" }, 404),
-				json({ strict: true, contexts: ["quality", "verify-bound-issue"] }, 200),
+				json({ strict: true, contexts: ["Typecheck", "Lint", "Format", "Test"] }, 200),
 			]);
 			const repo = new GitHubRepository(new GitHubClient({ token: "fake-token", fetch }), "owner", "repo");
 			const result = await runCiDoctor(temp, repo);
