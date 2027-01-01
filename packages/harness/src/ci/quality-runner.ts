@@ -74,7 +74,7 @@ export async function executeQualityPlan(
 				command,
 				worktree: cwd,
 				timeoutMs: timeout,
-				tailBytes: 256 * 1024,
+				tailBytes: 4 * 1024 * 1024,
 				env: { ...env, PATH: envPath },
 			});
 		});
