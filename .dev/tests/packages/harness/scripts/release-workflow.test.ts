@@ -118,6 +118,18 @@ describe("release workflow", () => {
 		for (const version of named) expect(version).toMatch(/^v\d+\.\d+\.\d+/u);
 	});
 
+	test("caches Bun dependencies before the frozen install, on the pinned runner", () => {
+		// Same cache definition as candidate-release.yml, pinned to a
+		// commit id like every other action in this workflow. Without
+		// it each target job re-downloaded every dependency.
+		const steps = workflow.jobs.build?.steps ?? [];
+		const cache = steps.findIndex((step) => step.uses?.startsWith("actions/cache@"));
+		const install = steps.findIndex((step) => step.run === "bun install --frozen-lockfile");
+		expect(cache).toBeGreaterThan(-1);
+		expect(cache).toBeLessThan(install);
+		expect(source).not.toContain("runs-on: ubuntu-latest");
+	});
+
 	test("builds its matrix from the target table rather than repeating the list", () => {
 		expect(
 			workflow.jobs.resolve?.steps.some((step) =>

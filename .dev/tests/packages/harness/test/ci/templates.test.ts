@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
 	parseManagedHeader,
 	renderWorkflowTemplate,
@@ -56,5 +58,42 @@ describe("Workflow templates & managed headers", () => {
 		const unmanaged = "name: Custom Workflow\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n";
 		expect(parseManagedHeader(unmanaged)).toBeNull();
 		expect(verifyWorkflowHash(unmanaged).status).toBe("unmanaged");
+	});
+});
+
+describe("canonical CI provisioning (wave three)", () => {
+	const root = join(import.meta.dir, "..", "..", "..", "..", "..", "..");
+
+	it("caches the Bun install in the rendered CI and bound-issue workflows", () => {
+		// The template is the definition consumers install; this
+		// repository's own ci.yml is its rendered copy, so both carry
+		// the cache or the two drift apart again.
+		for (const rendered of [renderWorkflowTemplate("ci.yml"), renderWorkflowTemplate("verify-bound-issue.yml")]) {
+			expect(rendered).toContain("actions/cache@v4");
+			expect(rendered).toContain("~/.bun/install/cache");
+			expect(rendered.indexOf("actions/cache@v4")).toBeLessThan(rendered.indexOf("bun install --frozen-lockfile"));
+			expect(rendered).not.toContain("runs-on: ubuntu-latest");
+		}
+		const own = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+		expect(own).toContain("actions/cache@v4");
+		expect(own).not.toContain("runs-on: ubuntu-latest");
+	});
+
+	it("required status checks declared in repo.dfconfig exist as job names", () => {
+		// repo.dfconfig protection is the status definition; every
+		// required check it names must be a job some workflow or
+		// template reports, or protection can never go green.
+		const config = JSON.parse(readFileSync(join(root, "repo.dfconfig"), "utf8")) as {
+			repo: { protection: { lanes: { required_checks: string[] }[] } };
+		};
+		const required = config.repo.protection.lanes.flatMap((lane) => lane.required_checks);
+		const sources = [
+			renderWorkflowTemplate("ci.yml"),
+			renderWorkflowTemplate("verify-bound-issue.yml"),
+			readFileSync(join(root, ".github/workflows/candidate-release.yml"), "utf8"),
+		].join("\n");
+		for (const check of required) {
+			expect(sources).toContain(`name: ${check}`);
+		}
 	});
 });
