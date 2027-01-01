@@ -1,11 +1,18 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmod, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { configBlock, parseConfigDocument, resolveConfigDocumentPath } from "../../../protocol/src/config-document.ts";
 
 type JsonObject = Record<string, unknown>;
-export type NativeConfigState = "in_sync" | "missing" | "unmanaged" | "modified" | "outdated" | "undeclared";
+export type NativeConfigState =
+	| "in_sync"
+	| "missing"
+	| "unmanaged"
+	| "modified"
+	| "outdated"
+	| "undeclared"
+	| "tracked";
 export interface NativeConfigStatus {
 	file: string;
 	state: NativeConfigState;
@@ -14,23 +21,27 @@ export interface NativeConfigStatus {
 export type NativeFileFormat = "json" | "yaml" | "toml" | "text";
 
 /**
- * One rendered projection. `sealable` formats (yaml, toml, text) may carry the
- * SHA-256 seal header, which is what lets a later run distinguish an untouched
- * stale output ("outdated", rewritable) from a hand edit ("modified", refused).
- * JSON has no comment syntax and must stay exact — `package.json` gains no
- * header and no invented field — so a differing JSON file is always
- * "unmanaged" and is never overwritten. Text declared without a comment
- * prefix is exact in the same way, although a previously sealed text output
- * is still recognised by its seal.
+ * One rendered projection. Rendering is exact content only: the generator
+ * never adds seal/header comment lines to a file. `repo.dfconfig` is the
+ * canonical source and a declared native file is a materialized projection
+ * of it (locally and in CI), not a second authored copy in the repository.
+ * Whether a differing file may be rewritten is decided by git tracking, not
+ * by a header: an untracked file is a stale materialization ("outdated"),
+ * a tracked file is source and is refused ("unmanaged"), and under
+ * `materialize_only` a tracked declared file is a blocking violation
+ * ("tracked"). Outside a git checkout there is no tracking signal, so a
+ * differing file is refused unless it is a previously sealed output.
  */
 interface NativeOutput {
 	content: string;
-	sealable: boolean;
 	/** Declared git file mode (0o644 or 0o755), e.g. for generated hooks. */
 	mode?: number;
 }
 
-// Seal header, with an optional closing comment token for block comments:
+// Legacy seal header, recognised for migration only — never generated. An
+// untouched previously sealed file is "outdated" and is rewritten unsealed
+// (the seal lines are removed, not kept); a sealed file whose body no longer
+// matches its seal was hand-edited and stays "modified" outside a checkout.
 //   # darkfactory-native-sha256: <sha256>
 //   <!-- darkfactory-native-sha256: <sha256> -->
 //   /* darkfactory-native-sha256: <sha256> */
@@ -141,16 +152,6 @@ export function renderMkdocs(value: unknown, site: unknown): string {
 	return renderDocumentationYaml(value, site, "native_mkdocs");
 }
 
-function sealed(body: string, prefix = "#", suffix?: string | null, preamble = ""): string {
-	// The hash covers the preamble too, so editing a shebang line is a
-	// modification, not a stale-but-untouched output.
-	const sha = createHash("sha256")
-		.update(preamble + body)
-		.digest("hex");
-	const close = suffix ? ` ${suffix}` : "";
-	return `${preamble}${prefix} darkfactory-native-sha256: ${sha}${close}\n${prefix} Generated from repo.dfconfig; do not edit directly.${close}\n${body}`;
-}
-
 /**
  * A declared native file path must stay inside the repository: relative POSIX
  * path, no traversal, no backslashes, no empty or dot segments, and never
@@ -190,17 +191,18 @@ function validateNativeFileMode(value: unknown, label: string): number | undefin
 }
 
 /**
- * Render one `repo.environment.native_files` declaration.
+ * Render one `repo.environment.native_files` declaration. Rendering is exact
+ * content only in every format — no seal/header comment lines are ever added:
  *
  * - `json`: exact `JSON.stringify(content, null, 2)` plus a trailing newline.
  *   No header, no extra field; `package.json` stays a plain package.json.
- * - `yaml`: seal header plus the strict JSON subset of YAML, so a workflow's
- *   `"on"` key and `${{ … }}` strings can never be scalar-coerced.
- * - `toml`: seal header plus TOML tables, root scalars allowed.
- * - `text`: the authored string byte-exact, preceded by the seal header in
- *   the declared `comment_prefix` (`//`, `#`, …) and optional
- *   `comment_suffix` for block comments (`<!--` … `-->`, slash-star pairs); with
- *   no prefix the text is exact and unsealed, like JSON.
+ * - `yaml`: the strict JSON subset of YAML, so a workflow's `"on"` key and
+ *   `${{ … }}` strings can never be scalar-coerced.
+ * - `toml`: TOML tables, root scalars allowed.
+ * - `text`: the authored string byte-exact. `comment_prefix`/`comment_suffix`
+ *   are still accepted (and validated) so existing declarations keep working,
+ *   but they no longer emit anything: the file is exactly the declared text,
+ *   shebang included.
  *
  * Any format may also declare `"mode": "100644" | "100755"` (generated hooks
  * need the executable bit): the mode is applied on write and drift-checked
@@ -227,27 +229,17 @@ export function renderNativeFile(path: string, declaration: unknown): NativeOutp
 	const content = declared.content;
 	switch (format) {
 		case "json":
-			assertJsonValue(content, `${label}.content`);
-			return { content: JSON.stringify(content, null, 2) + "\n", sealable: false, mode };
 		case "yaml":
 			assertJsonValue(content, `${label}.content`);
-			return { content: sealed(JSON.stringify(content, null, 2) + "\n"), sealable: true, mode };
+			return { content: JSON.stringify(content, null, 2) + "\n", mode };
 		case "toml":
-			return { content: sealed(renderNativeToml(content, `${label}.content`)), sealable: true, mode };
+			return { content: renderNativeToml(content, `${label}.content`), mode };
 		case "text": {
 			if (typeof content !== "string") throw new Error(`${label}.content must be a string for format "text"`);
 			const prefix = validateCommentToken(declared.comment_prefix, label, "comment_prefix");
 			const suffix = validateCommentToken(declared.comment_suffix, label, "comment_suffix");
 			if (suffix && !prefix) throw new Error(`${label}.comment_suffix requires a comment_prefix`);
-			if (!prefix) return { content, sealable: true, mode };
-			// A shebang must stay on the first line or the kernel will not
-			// execute the generated hook; the seal follows it.
-			if (content.startsWith("#!")) {
-				const newline = content.indexOf("\n");
-				const preamble = newline === -1 ? content + "\n" : content.slice(0, newline + 1);
-				return { content: sealed(content.slice(preamble.length), prefix, suffix, preamble), sealable: true, mode };
-			}
-			return { content: sealed(content, prefix, suffix), sealable: true, mode };
+			return { content, mode };
 		}
 	}
 }
@@ -331,12 +323,17 @@ function parseInventory(value: unknown): NativeInventory | undefined {
 interface NativePlan {
 	outputs: Map<string, NativeOutput>;
 	inventory?: NativeInventory;
+	/**
+	 * Opt-in `repo.environment.materialize_only`: declared native files are
+	 * materialized locally/CI only and must not be tracked in the repository.
+	 */
+	materializeOnly: boolean;
 }
 
 /** No declaration means no ownership: native tool files stay entirely user-managed. */
 async function nativePlan(root: string): Promise<NativePlan> {
 	const path = resolveConfigDocumentPath(root);
-	if (!path) return { outputs: new Map() };
+	if (!path) return { outputs: new Map(), materializeOnly: false };
 	const document = parseConfigDocument(await readFile(path, "utf8"), path);
 	const repo = configBlock(document, "repo", path) ?? {};
 	const docs = configBlock(document, "docs", path) ?? {};
@@ -351,13 +348,12 @@ async function nativePlan(root: string): Promise<NativePlan> {
 		outputs.set(file, output);
 	};
 	if (environment.native_pyproject !== undefined)
-		claim("pyproject.toml", { content: sealed(renderPyproject(environment.native_pyproject)), sealable: true });
+		claim("pyproject.toml", { content: renderPyproject(environment.native_pyproject) });
 	if (docs.native_properdocs !== undefined && docs.native_mkdocs !== undefined)
 		throw new Error("Declare only one documentation tool projection: docs.native_properdocs or docs.native_mkdocs");
 	if (docs.native_properdocs !== undefined)
-		claim("properdocs.yml", { content: sealed(renderProperdocs(docs.native_properdocs, docs.site)), sealable: true });
-	if (docs.native_mkdocs !== undefined)
-		claim("mkdocs.yml", { content: sealed(renderMkdocs(docs.native_mkdocs, docs.site)), sealable: true });
+		claim("properdocs.yml", { content: renderProperdocs(docs.native_properdocs, docs.site) });
+	if (docs.native_mkdocs !== undefined) claim("mkdocs.yml", { content: renderMkdocs(docs.native_mkdocs, docs.site) });
 	if (environment.native_files !== undefined) {
 		const files = object(environment.native_files, "repo.environment.native_files");
 		for (const file of Object.keys(files).sort()) {
@@ -367,6 +363,9 @@ async function nativePlan(root: string): Promise<NativePlan> {
 			claim(file, renderNativeFile(file, files[file]));
 		}
 	}
+	if (environment.materialize_only !== undefined && typeof environment.materialize_only !== "boolean")
+		throw new Error("repo.environment.materialize_only must be a boolean when declared");
+	const materializeOnly = environment.materialize_only === true;
 	const inventory = parseInventory(environment.native_file_inventory);
 	if (inventory) {
 		for (const exception of inventory.exceptions.keys()) {
@@ -377,7 +376,7 @@ async function nativePlan(root: string): Promise<NativePlan> {
 					);
 		}
 	}
-	return { outputs, inventory };
+	return { outputs, inventory, materializeOnly };
 }
 
 /** Rendered contents of every declared projection, keyed by repository-relative path. */
@@ -413,7 +412,17 @@ interface Inspection {
 	modeDrift: boolean;
 }
 
-async function inspect(root: string, file: string, expected: NativeOutput): Promise<Inspection> {
+async function inspect(
+	root: string,
+	file: string,
+	expected: NativeOutput,
+	tracked: Set<string> | null,
+	materializeOnly: boolean,
+): Promise<Inspection> {
+	// Materialize-only is about repository membership, not bytes: a tracked
+	// declared file violates it even when its content happens to be exact, and
+	// even when the working-tree copy was deleted but the index entry remains.
+	if (materializeOnly && tracked?.has(file)) return { state: "tracked", modeDrift: false };
 	const parents = await parentState(root, file);
 	if (parents === "blocked") return { state: "unmanaged", modeDrift: false };
 	if (parents === "missing") return { state: "missing", modeDrift: false };
@@ -432,7 +441,12 @@ async function inspect(root: string, file: string, expected: NativeOutput): Prom
 	}
 	if (existing === expected.content)
 		return modeDrift ? { state: "outdated", modeDrift } : { state: "in_sync", modeDrift };
-	if (!expected.sealable) return { state: "unmanaged", modeDrift };
+	// Differing content. In a checkout, tracking decides ownership: an
+	// untracked declared file is a materialized projection and is rewritten;
+	// a tracked one is source and is never overwritten. Outside a checkout
+	// there is no tracking signal, so only an untouched previously sealed
+	// output may be rewritten (unsealed); anything else is refused.
+	if (tracked !== null) return { state: tracked.has(file) ? "unmanaged" : "outdated", modeDrift };
 	const match = MARKER.exec(existing);
 	if (!match) return { state: "unmanaged", modeDrift };
 	const body = existing.slice(match[0].length);
@@ -443,18 +457,26 @@ async function inspect(root: string, file: string, expected: NativeOutput): Prom
 }
 
 /**
- * Tracked files from git when the root is a checkout; otherwise a filesystem
- * walk that skips `.git` and `node_modules` and never follows symlinked
- * directories. Paths are repository-relative POSIX paths.
+ * Files tracked by git when the root is inside a checkout, as
+ * repository-relative POSIX paths; `null` when it is not a checkout, which
+ * is the signal that tracking-based ownership does not apply.
  */
-async function listRepositoryFiles(root: string): Promise<string[]> {
-	const tracked = await new Promise<string[] | undefined>((resolvePromise) => {
-		execFile("git", ["-C", root, "ls-files", "-z"], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
-			if (error) resolvePromise(undefined);
-			else resolvePromise(stdout.split("\0").filter(Boolean));
-		});
+async function trackedFiles(root: string): Promise<Set<string> | null> {
+	return new Promise((resolvePromise) => {
+		execFile(
+			"git",
+			["-c", "core.hooksPath=/dev/null", "-C", root, "ls-files", "-z"],
+			{ maxBuffer: 64 * 1024 * 1024 },
+			(error, stdout) => {
+				if (error) resolvePromise(null);
+				else resolvePromise(new Set(stdout.split("\0").filter(Boolean)));
+			},
+		);
 	});
-	if (tracked) return tracked;
+}
+
+/** Filesystem walk fallback outside a checkout: skips `.git` and `node_modules`, never follows symlinked directories. */
+async function walkRepositoryFiles(root: string): Promise<string[]> {
 	const files: string[] = [];
 	async function walk(directory: string, prefix: string): Promise<void> {
 		const entries = await readdir(directory, { withFileTypes: true });
@@ -478,10 +500,11 @@ async function listRepositoryFiles(root: string): Promise<string[]> {
  * cannot slip in next to the canonical document. Exceptions that no longer
  * match a tracked included file are stale and fail closed as a config error.
  */
-async function undeclaredFiles(root: string, plan: NativePlan): Promise<string[]> {
+async function undeclaredFiles(root: string, plan: NativePlan, tracked: Set<string> | null): Promise<string[]> {
 	if (!plan.inventory) return [];
 	const { include, exceptions } = plan.inventory;
-	const matched = (await listRepositoryFiles(root)).filter((file) => include.some((pattern) => pattern.test(file)));
+	const repositoryFiles = tracked !== null ? [...tracked] : await walkRepositoryFiles(root);
+	const matched = repositoryFiles.filter((file) => include.some((pattern) => pattern.test(file)));
 	for (const exception of exceptions.keys())
 		if (!matched.includes(exception))
 			throw new Error(
@@ -492,31 +515,42 @@ async function undeclaredFiles(root: string, plan: NativePlan): Promise<string[]
 
 const DRIFT_MESSAGES: Record<Exclude<NativeConfigState, "in_sync">, string> = {
 	missing: "declared in repo.dfconfig but missing; run df ci native-config --write",
-	outdated: "stale generated file; run df ci native-config --write",
+	outdated: "stale materialized file; run df ci native-config --write",
 	modified:
-		"generated file was edited; move the change into repo.dfconfig, then remove the file and re-run with --write",
+		"previously generated file was edited; move the change into repo.dfconfig, then remove the file and re-run with --write",
 	unmanaged:
-		"differs from repo.dfconfig and is not a sealed generated file; review it, then remove it and re-run with --write to adopt",
+		"differs from repo.dfconfig and is tracked in git or not a previously generated file; review it, then remove it from the repo and re-run with --write to materialize",
 	undeclared:
 		"matches a native_file_inventory include pattern but is neither declared in native_files nor a named exception",
+	tracked:
+		"generated file tracked in git, but repo.environment.materialize_only is true: dfconfig is canonical and this file is materialized locally/CI only; remove it from the repo (git rm --cached) and gitignore it",
 };
 
 /**
- * Safe, idempotent projection. Only missing files or untouched previously generated
- * (sealed) files may be written. User-owned files, modified generated files and
- * symlinks are never overwritten. In check mode, every mismatch — including an
- * undeclared file caught by the inventory gate — is visible to CI as a non-green status.
+ * Safe, idempotent materialization. Missing files and stale materialized
+ * (untracked, or previously sealed outside a checkout) files may be written
+ * with exact rendered content. Tracked differing files, hand-edited sealed
+ * files outside a checkout, symlinks, and — under `materialize_only` — any
+ * tracked declared file are never overwritten or silently accepted; a mixed
+ * safe/unsafe set writes nothing. In check mode every mismatch is visible to
+ * CI as a non-green status.
  */
 export async function reconcileNativeConfigs(root: string, write = false): Promise<NativeConfigStatus[]> {
 	const plan = await nativePlan(root);
+	const tracked = plan.outputs.size > 0 || plan.inventory ? await trackedFiles(root) : null;
 	const planned = await Promise.all(
-		[...plan.outputs].map(async ([file, output]) => ({ file, output, ...(await inspect(root, file, output)) })),
+		[...plan.outputs].map(async ([file, output]) => ({
+			file,
+			output,
+			...(await inspect(root, file, output, tracked, plan.materializeOnly)),
+		})),
 	);
-	const undeclared = await undeclaredFiles(root, plan);
+	const undeclared = await undeclaredFiles(root, plan, tracked);
 	// A mixed safe/unsafe update is an all-or-nothing refusal. Do not generate one
 	// file while leaving another declaration or inventory entry in conflict.
 	const blocked =
-		undeclared.length > 0 || planned.some((entry) => entry.state === "unmanaged" || entry.state === "modified");
+		undeclared.length > 0 ||
+		planned.some((entry) => entry.state === "unmanaged" || entry.state === "modified" || entry.state === "tracked");
 	const results: NativeConfigStatus[] = [];
 	for (const { file, output, state, modeDrift } of planned) {
 		if (write && !blocked && (state === "missing" || state === "outdated")) {

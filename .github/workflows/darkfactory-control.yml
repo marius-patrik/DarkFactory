@@ -27,6 +27,9 @@ jobs:
           echo "$DF_SHA256  $RUNNER_TEMP/df.tar.gz" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/darkfactory"
           tar -xzf "$RUNNER_TEMP/df.tar.gz" -C "$RUNNER_TEMP/darkfactory"
+      - name: Materialize native config from repo.dfconfig
+        run: |
+          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci native-config --write --repo "$GITHUB_WORKSPACE"
       - name: Detect official quality actions
         id: matrix
         run: |
@@ -44,6 +47,19 @@ jobs:
         include: ${{ fromJson(needs.detect.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install SHA256-verified released df
+        env:
+          DF_TAG: "v0.291.6"
+          DF_SHA256: "9b601ce17446348fbbac74597067855be7c05f004670cd14d9d77dd40ab545e0"
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/marius-patrik/DarkFactory/releases/download/$DF_TAG/df-linux-x64.tar.gz" --output "$RUNNER_TEMP/df.tar.gz"
+          echo "$DF_SHA256  $RUNNER_TEMP/df.tar.gz" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/darkfactory"
+          tar -xzf "$RUNNER_TEMP/df.tar.gz" -C "$RUNNER_TEMP/darkfactory"
+      - name: Materialize native config from repo.dfconfig
+        run: |
+          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci native-config --write --repo "$GITHUB_WORKSPACE"
       - if: matrix.packageManager == 'bun' || matrix.ecosystem == 'typst'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - if: matrix.ecosystem == 'node' && matrix.packageManager != 'bun'
