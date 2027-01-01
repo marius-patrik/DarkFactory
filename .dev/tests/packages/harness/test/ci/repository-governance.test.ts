@@ -808,6 +808,20 @@ describe("branch roles", () => {
 			expect(workflowSource(name), `${name} still references a develop branch`).not.toMatch(/branches: \[develop\]/);
 		}
 	});
+
+	it("test_update_submodules_checks_out_the_default_branch: a renamed trunk must not strand the schedule", () => {
+		// The scheduled run commits moved submodule pointers back to this repository's trunk.
+		// Naming that branch in the checkout is what broke it: the default branch was renamed and
+		// every scheduled run then failed looking for a branch that no longer existed. The ref is
+		// therefore resolved from the event's repository, and a consumer calling the workflow
+		// keeps the ref it was called from.
+		const checkout = steps(parseWorkflow("update-submodules.yml"), "update").find(
+			(step) => step.name === "Checkout repository",
+		);
+		expect(checkout?.with?.ref).toBe(
+			expression("github.repository == 'marius-patrik/DarkFactory' && github.event.repository.default_branch || ''"),
+		);
+	});
 });
 
 describe("shared workflow contracts", () => {
