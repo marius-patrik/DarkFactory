@@ -28,6 +28,14 @@ on:
       - Verify Bound Issue
       - Verify DarkFactory Self-Installation
     types: [completed]
+    # Only upstream runs on the default branch can be actionable
+    # (the job guard below requires exactly that); without this
+    # filter every pull-request completion spawned an observer
+    # run that always skipped -- 166/300 runs measured
+    # 2027-01-01, 73 skipped (issue #2804). The filter matches
+    # the upstream run's head branch and applies only to this
+    # file's workflow_run trigger, not to workflow_call consumers.
+    branches: [dev, main]
 
   # Consumers call this with their original workflow_run event: GitHub preserves the caller event
   # context, while the runtime independently re-reads the run through authenticated Actions API.
