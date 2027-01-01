@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { appendFile, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	FileProductionEffectJournal,
@@ -8,6 +8,7 @@ import {
 	productionEffectId,
 	runObservedProductionEffect,
 	StaleEffectError,
+	withGraphFileLock,
 } from "../../../../../../packages/harness/src/graph/durable-effects.ts";
 
 const roots: string[] = [];
@@ -185,5 +186,20 @@ describe("observed production effects", () => {
 			}),
 		).rejects.toBeInstanceOf(IndeterminateEffectError);
 		expect(await f.journal.read(id)).toMatchObject({ status: "pending" });
+	});
+
+	test("a cleanup lock whose identity is not yet written is contention, not corruption", async () => {
+		const f = await fixture();
+		// Primary lock held by a live owner; cleanup lock created by a
+		// competing cleaner that has not written its identity yet (empty
+		// file). Reclaim must wait/retry, never throw a JSON SyntaxError.
+		await writeFile(
+			join(f.root, "shared.lock"),
+			JSON.stringify({ pid: process.pid, host: hostname(), token: "live-owner" }),
+		);
+		await writeFile(join(f.root, "shared.cleanup.lock"), "");
+		await expect(withGraphFileLock(f.root, "shared", async () => 1, { waitMs: 200 })).rejects.toThrow(
+			"Graph lock contention timeout",
+		);
 	});
 });
