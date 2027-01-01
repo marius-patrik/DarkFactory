@@ -1,0 +1,337 @@
+# Installing DarkFactory in a consumer repository
+
+This is the canonical install guide. It lives in DarkFactory
+(`marius-patrik/DarkFactory`, `.agents/docs/guides/install.md`); consumer
+repositories link here and never keep their own copy. It records how an
+installation is wired, what must exist before it is enabled, how to verify
+it, and how to roll it back. A consumer repository pins a DarkFactory
+release and pinned reusable workflows. Nothing in an installation adds a UI
+panel to the consumer: execution is GitHub Actions plus the released `df`
+command-line tool.
+
+DockFlow (`marius-patrik/DockFlow`) is the worked example throughout:
+concrete values below are DockFlow's, and the mechanism is the same for any
+consumer with its own values substituted.
+
+## Current DockFlow state
+
+| Item | Value |
+|---|---|
+| Consumer repository | `marius-patrik/DockFlow` |
+| Integration and default branch | `dev` |
+| Install pull request | #886, draft until Patrik approves the transition |
+| DarkFactory release pin | `v0.292.7` |
+| DarkFactory commit pin | `c477012d39d9fcdbb989c269664bb192dcf1ae3e` |
+| DockFlow project | GitHub Projects v2 #98, title `DockFlow` |
+| Agent automation | Disabled until `AGENT_ENABLED=true` and provider credentials exist |
+| Project automation | Disabled until `DF_PROJECT_AUTOMATION_ENABLED=true` and the status mapping below is implemented in DarkFactory |
+
+The install is deliberately staged. Quality detection and PR issue-binding can
+run from the pinned workflows. Agent execution and project-status writes stay
+off until their credentials and semantics are verified, because enabling them
+early would either fail every event or write the wrong project statuses.
+
+## Architecture
+
+```text
+GitHub event
+  -> .github/workflows/darkfactory.yml          (DockFlow event bridge)
+  -> .github/workflows/darkfactory-control.yml  (DockFlow reusable control)
+       -> quality: released df ci matrix + one Actions job per detected action
+       -> issue-binding: DarkFactory verify-pr-issue.yml
+       -> approvals: DarkFactory pr-approval-automerge.yml
+       -> agent: DarkFactory agent.yml, gated by AGENT_ENABLED
+       -> project: DarkFactory project-automation.yml,
+                   gated by DF_PROJECT_AUTOMATION_ENABLED
+```
+
+`repo.dfconfig` declares the repository identity, branches, upstream
+DarkFactory pin, boards, and DockFlow automation policy.
+`.agents/installation.json` is the managed-install receipt: release tag,
+commit, archive digest, source branch, and hashes of managed files.
+
+## Prerequisites
+
+- GitHub Actions enabled for DockFlow.
+- The bridge and control workflows present on `dev`. GitHub only runs
+  `issues`, `schedule`, and some manual-dispatch workflows from the default
+  branch, so an install branch alone does not activate those events.
+- DockFlow project #98 exists with a single-select `Status` field containing
+  at least `Backlog`, `In Progress`, `In Review`, and `Done`, with a matching
+  status label on every issue.
+- Repository variables set as listed below.
+- For project writes and agent work, a GitHub App installation or project
+  token with access to DockFlow and user-owned Projects v2.
+- For agent work, at least one configured model-provider credential.
+- Branch protection and required checks reviewed before approval automerge is
+  trusted. Automerge must never be the only evidence that a PR is ready.
+
+## Repository variables
+
+Set variables, never secrets, with `gh variable set`:
+
+| Variable | DockFlow value | Meaning |
+|---|---|---|
+| `PROJECT_NUMBER` | `98` | Fallback project number for DarkFactory board code |
+| `DARKFACTORY_APP_ID` | `4861004` | GitHub App id used to mint installation tokens |
+| `AGENT_ENABLED` | `false` initially | Enables DarkFactory agent workflow when `true` |
+| `DF_PROJECT_AUTOMATION_ENABLED` | `false` initially | Enables project reconciliation when `true` |
+| `AGENT_MODEL_CHAIN` | unset initially | Optional model chain override read by the agent workflow |
+
+Example:
+
+```bash
+gh variable set PROJECT_NUMBER --repo marius-patrik/DockFlow --body 98
+gh variable set DARKFACTORY_APP_ID --repo marius-patrik/DockFlow --body 4861004
+gh variable set AGENT_ENABLED --repo marius-patrik/DockFlow --body false
+gh variable set DF_PROJECT_AUTOMATION_ENABLED --repo marius-patrik/DockFlow --body false
+```
+
+## Secrets
+
+Secret values are never committed and never printed. DockFlow currently has
+no DarkFactory agent or project secrets configured; only names are recorded
+here.
+
+| Secret | Needed for | Notes |
+|---|---|---|
+| `DARKFACTORY_APP_PRIVATE_KEY` | App installation tokens for agent, approvals, project automation | Preferred identity; install the App on DockFlow |
+| `GH_PROJECT_TOKEN` | User-owned Projects v2 writes when App token cannot write the board | Fine-grained or classic token owned by the project owner, least scope possible |
+| `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Gemini agent provider | Any subset the configured model chain uses |
+| `OPENROUTER_API_KEY`, `OPENROUTER_API_KEY_2` | OpenRouter agent provider | Any subset the configured model chain uses |
+| `GROQ_API_KEY` | Groq agent provider | Optional provider |
+| `DF_ACCOUNT_OPENAI_CODEX` | Codex account route | Optional, format owned by DarkFactory |
+| `DF_ACCOUNT_GROK_SUB` | Grok subscription route | Optional, format owned by DarkFactory |
+
+`GITHUB_TOKEN` is supplied by Actions. The bridge grants it `contents: write`,
+`issues: write`, `pull-requests: write`, `actions: write`, and
+`repository-projects: write`. Reusable workflows inherit DockFlow secrets only
+because the bridge passes `secrets: inherit`.
+
+## Events and execution
+
+| Event | Jobs that can run | Effect |
+|---|---|---|
+| Push to `dev` | Quality, project reconciliation when enabled | Detect and run quality actions; repair board membership/status |
+| PR opened, edited, synchronized, reopened | Quality, issue-binding, project when enabled | Prove checks and bound issue |
+| PR ready for review | Quality, issue-binding, project when enabled | Ready means contract complete and exact-head CI green |
+| PR converted to draft | Project when enabled | Bound issues return to `In Progress` |
+| PR closed | Project when enabled | Terminal status reconciliation |
+| Issue opened, labeled, unlabeled, closed, reopened | Agent when enabled, project when enabled | Agent routing and board membership |
+| Issue comment created | Agent and approvals when enabled | Commands, approval, possible automerge |
+| PR review comment created | Agent when enabled | Review-thread agent work |
+| PR review submitted | Approvals | Approval handling and possible automerge |
+| Manual dispatch | Quality, project when enabled | Operator-triggered verification/reconciliation |
+| Daily schedule 05:43 UTC | Project when enabled | Membership/status self-healing sweep |
+| CI or Up to date workflow run completed (PR run) | CI failure comment | Reconcile the one exact-failures comment for that head |
+
+### Quality path
+
+1. Checkout DockFlow at the event ref.
+2. Download `df-linux-x64.tar.gz` from the pinned DarkFactory release.
+3. Verify the archive SHA256 from the control workflow.
+4. Run `df ci matrix --repo "$GITHUB_WORKSPACE"`.
+5. Create one matrix job per detected quality action.
+6. Install the ecosystem toolchain named by the matrix entry.
+7. Run its setup command, then its quality command in its directory.
+8. `released-df-quality` passes only when detection and every detected action
+   pass.
+
+This duplicates some DockFlow CI coverage by design during transition. It is
+not a replacement for DockFlow's own required checks until the detected matrix
+is proven equivalent on `dev`.
+
+### CI failure comment path
+
+Exact CI failures are posted on the PR, never left only in the Actions UI.
+`.github/workflows/ci-failure-comment.yml` (canonical mechanism:
+`.dev/scripts/ci-failure-comment.ts`, unit-tested in
+`.dev/tests/unit/ci-failure-comment.test.ts`) fires on `workflow_run`
+completed for the `CI` and `Up to date` workflows. For a pull-request run it
+reconciles exactly one comment per PR per head SHA, identified by the hidden
+marker `<!-- ci-failure-comment head=<sha> -->`, with one delimited section
+per workflow. Each failure section names the failed job, the failed step, the
+root files and failing tests extracted from the job log, and a bounded log
+excerpt around the first error markers, with run and job links.
+
+Rules an install must preserve:
+
+- One comment per head. A rerun or a second workflow updates its own section
+  in place; it never posts a duplicate comment or duplicates a section.
+  Concurrency is serialized per head SHA so simultaneous completions cannot
+  race into duplicates.
+- A later success on the same head replaces that workflow's failure section
+  with a passed line, so the comment never claims a stale red. A success with
+  no existing failure comment posts nothing.
+- Cancelled and skipped runs post nothing; they carry no exact failure.
+- Push and schedule failures are not PR comments. They stay incident work,
+  separate from this path.
+- Permissions are `actions: read`, `contents: read`, `pull-requests: write`.
+  No secrets are needed; the workflow token is enough.
+- `workflow_run` workflows only fire from the default branch (`dev` for
+  DockFlow), so the reporter starts reporting after it lands on `dev`, not
+  from the PR that introduces it. Verify on the first red PR after landing:
+  one comment, exact job/step/files/tests, updated in place on rerun.
+
+DarkFactory installs must reproduce this path (or call the canonical
+workflow) so every consumer repository gets exact failures on its PRs.
+`report-failure` in DarkFactory covers default-branch incidents only and
+explicitly excludes PR runs; it is not a substitute.
+
+### Issue-binding path
+
+Every PR body must bind its work with `Advances #n` for partial delivery or
+`Closes #n` for terminal delivery, with a checklist naming completed and
+remaining rows. DarkFactory `verify-pr-issue.yml` checks the binding pattern.
+It does not prove the checklist is semantically complete; review does.
+
+### Approval path
+
+DarkFactory `pr-approval-automerge.yml` reacts to reviews and issue comments,
+mints an App token when available, and runs the pinned approval handler. Treat
+approval as a merge signal only when the PR is truly ready: contract complete,
+code review complete, UI screenshots reviewed when UI changed, and exact-head
+CI green.
+
+### Agent path
+
+DarkFactory `agent.yml` reacts to issues and comments when
+`AGENT_ENABLED=true`. It checks out the pinned DarkFactory pipeline, installs
+Bun and Nix, resolves provider credentials, and runs the agent harness with
+the event context. Draft work is finished in parallel bounded units with
+exclusive write scopes; one branch is one related change.
+
+### Project path
+
+DarkFactory `project-automation.yml` checks out DockFlow and the pinned
+pipeline, mints an App token when available, installs Bun, and runs
+`packages/harness/src/board/main.ts`. It reconciles membership and status for
+issues and PRs, including a scheduled sweep.
+
+Required DockFlow mapping:
+
+| Repository state | Bound issue project status |
+|---|---|
+| Ready PR | `In Review` |
+| Draft PR | `In Progress` |
+| Open issue with no bound PR | `Backlog` |
+| Issue bound to both ready and draft PRs | `In Review` (ready wins) |
+| Closed or merged work | Terminal status owned by reconciliation |
+
+Known gap at the pinned DarkFactory commit: its canonical status taxonomy is
+`Backlog`, `ToDo`, `In Progress`, `Blocked`, `Done`, `Superseded`, `Dropped`.
+It has no `In Review`, has no `Backlog`-for-unbound mapping, and
+projects a ready bound PR to `In Progress`. Therefore
+`DF_PROJECT_AUTOMATION_ENABLED` stays `false` until DarkFactory implements the
+DockFlow mapping or a declared per-repository status vocabulary. Enabling it
+before then would overwrite correct statuses.
+
+## DockFlow landing policy
+
+DarkFactory automation must encode the same landing rules DockFlow already
+uses:
+
+- Ready means ready to merge: contract complete, code review complete, UI
+  screenshots reviewed when UI changed, and CI green on the exact head.
+- No stacked PRs for ready work. Collapse finished branches into one book
+  branch.
+- Rebase PR branches onto `dev`; resolve conflicts in the book.
+- Do not run CI between branch merges into the book. Run CI once on the book
+  head, fix failures in the book, then merge the green book to `dev`. Read
+  exact failures from the per-head CI failure comment on the book PR.
+- Close contained PRs and delete contained branches, with exact counts.
+- Draft PRs with unfinished work are finished in parallel bounded units.
+- Every PR binds correct issues; ready bound issues are `In Review`, draft
+  bound issues are `In Progress`, all other open issues are `Backlog`,
+  and every issue carries exactly one label matching its project status.
+
+Known gap: DarkFactory has quality, binding, approval, agent, and board
+reconciliation pieces, but no book-merge orchestrator that performs the
+collapse/conflict/CI-once sequence. That remains DockFlow merge-agent work
+until DarkFactory grows that capability.
+
+## Configuration
+
+`repo.dfconfig` is JSON. The fields DarkFactory reads today are repository
+identity, upstream pin, and board declaration. The `automation` block records
+DockFlow policy canonically for the transition; fields there are policy
+declaration, not proof that the pinned DarkFactory code enforces them yet.
+
+When updating the pin, update all of these together:
+
+- `repo.dfconfig` upstream ref.
+- Control workflow release tag and archive SHA256.
+- Reusable workflow refs for agent, issue-binding, approvals, and project.
+- `.agents/installation.json` release tag, commit, digest, and file hashes.
+- This guide's current-state table.
+
+## Install or update procedure
+
+1. Rebase the install branch onto current `dev`.
+2. Confirm the DarkFactory release exists and record its tag, commit, and
+   `df-linux-x64.tar.gz` SHA256 from the release assets.
+3. Update config, workflows, receipt hashes, and this guide in one change.
+4. Set repository variables. Keep agent and project automation disabled.
+5. Open or update the draft PR bound `Advances #391` with completed/remaining
+   checklist rows.
+6. Verify PR checks: issue-binding passes, quality detection runs, and any
+   quality failures are understood as DockFlow failures, stale-base failures,
+   or DarkFactory detection gaps. Do not call the install ready while red.
+7. Patrik reviews the briefing and explicitly approves merging to `dev`.
+8. After merge, verify a `dev` push run, a PR run, and manual dispatch.
+9. Add App/project credentials, test project automation on a small event,
+   verify statuses, then set `DF_PROJECT_AUTOMATION_ENABLED=true`.
+10. Add provider credentials, test agent routing on a disposable issue, then
+    set `AGENT_ENABLED=true`.
+
+## Verification
+
+Local and GitHub checks:
+
+```bash
+gh pr view 886 --repo marius-patrik/DockFlow
+gh pr checks 886 --repo marius-patrik/DockFlow
+gh variable list --repo marius-patrik/DockFlow
+gh secret list --repo marius-patrik/DockFlow
+gh run list --repo marius-patrik/DockFlow --workflow "DarkFactory Runtime" --limit 5
+```
+
+Verify receipt hashes by recomputing SHA256 for every path in
+`.agents/installation.json` `fileHashes` and comparing exact values.
+Verify project status by sampling one ready-bound issue, one draft-bound
+issue, and one unbound open issue in project #98 after an enabled run.
+Verify agent enablement only with a real event that produces the expected
+comment, branch, or PR; a green skipped job is not agent verification.
+
+## Rollback
+
+Fastest rollback is disablement, not deletion:
+
+```bash
+gh variable set AGENT_ENABLED --repo marius-patrik/DockFlow --body false
+gh variable set DF_PROJECT_AUTOMATION_ENABLED --repo marius-patrik/DockFlow --body false
+```
+
+Then, if the bridge itself must stop, disable the `DarkFactory Runtime`
+workflow in GitHub Actions or revert the install commit on `dev`. Reverting
+removes `repo.dfconfig`, `.agents/installation.json`, and both DarkFactory
+workflows. Existing issues, PRs, project items, and labels remain; reconcile
+project statuses manually after rollback. Revoke or rotate
+`DARKFACTORY_APP_PRIVATE_KEY` and `GH_PROJECT_TOKEN` if rollback is due to a
+credential incident.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+|---|---|---|
+| Issue or schedule events do nothing | Workflows not on default branch `dev` | Merge install to `dev`; branch-only workflows do not receive those events |
+| Quality jobs fail on many packages | Stale install branch, missing setup, or real DockFlow failures | Rebase onto `dev`, read first failing job log, compare with DockFlow CI on same head |
+| `released-df-quality` fails with no action log | Detection or a matrix job failed | Inspect `detect` output and failed matrix job |
+| Issue-binding fails | Missing `Advances #n` or `Closes #n` | Fix PR body and checklist |
+| Agent job skipped | `AGENT_ENABLED` is not `true` | Expected until credentials and routing are verified |
+| Agent job fails before model call | Missing provider secret or App key | Check secret names only; add missing credential through GitHub settings |
+| Project job skipped | `DF_PROJECT_AUTOMATION_ENABLED` is not `true` | Expected until status mapping gap is fixed |
+| Project writes fail | App not installed, token lacks Projects v2 access, wrong `PROJECT_NUMBER` | Verify App installation, token owner/scopes, variable value `98` |
+| Statuses overwritten wrongly | Pinned DarkFactory taxonomy gap | Disable project automation immediately and reconcile manually |
+| Approval does not merge | PR not ready, checks pending/red, actor not authorised, App token missing | Check exact-head checks, review state, actor association, credentials |
+| Receipt hash mismatch | Managed file edited without receipt update | Recompute hashes or rerun DarkFactory install/update |
