@@ -81,6 +81,20 @@ describe("required checks for detected quality", () => {
 		expect(checks.every((check) => check.workflow === "darkfactory.yml")).toBe(true);
 	});
 
+	it("never requires the screenshots evidence check", () => {
+		const declared = declaredChecksFromEnvironment({
+			checks: { "UI screenshots": { type: "screenshots", command: "capture", canonical_issue: 1012 } },
+		});
+		expect(declared[0]?.type).toBe("screenshots");
+		const checks = requiredChecksForDetectedQuality({ packages: [], gaps: [], notApplicable: [] }, declared);
+		expect(checks.map((check) => check.name)).toEqual(["Typecheck", "Lint", "Format", "Test"]);
+		expect(() =>
+			declaredChecksFromEnvironment({
+				checks: { "UI screenshots": { type: "screenshots", command: "x", quality_kinds: ["test"] } },
+			}),
+		).toThrow(/cannot claim quality kinds/);
+	});
+
 	it("reports Test when no declared check claims the test kind", () => {
 		const checks = requiredChecksForDetectedQuality({ packages: [], gaps: [], notApplicable: [] });
 		expect(checks.map((check) => check.name)).toEqual(["Typecheck", "Lint", "Format", "Test"]);

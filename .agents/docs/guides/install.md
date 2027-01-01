@@ -249,6 +249,78 @@ generator cannot derive exactly is a configuration error.
   `required_checkboxes` label must be checked in the PR body. It is the one
   job a pull-request `edited` run re-evaluates.
 
+#### PR screenshots: `type: "screenshots"` declared check
+
+UI screenshots are a DarkFactory default, not a repository workflow. A
+repository declares one `screenshots` check naming only its capture command
+and provisioning; DarkFactory derives everything after capture. The capture
+command writes one `<surface>.png` per captured surface into
+`$DF_SCREENSHOTS_DIR` (`df-screenshots/` in the workspace), plus an optional
+`manifest.json` (`{ "surfaces": [{ "id": "shell", "errors": [] }] }`). It
+receives `DF_SCREENSHOT_HEAD_SHA`, `DF_SCREENSHOT_BASE_SHA` and
+`DF_SCREENSHOT_PR_NUMBER`. An empty directory means the change touched no UI
+surface and is a successful no-op.
+
+```json
+"environment": {
+  "checks": {
+    "UI screenshots": {
+      "type": "screenshots",
+      "command": "bun .dev/scripts/pr-screenshots.ts --out df-screenshots",
+      "canonical_dir": ".dev/screenshots",
+      "canonical_issue": 1012,
+      "provisioning": {
+        "tools": ["bun"],
+        "browsers": ["chromium"],
+        "services": { "postgres": { "image": "postgres:17", "ports": ["5432:5432"] } },
+        "setup_command": "bun install --frozen-lockfile",
+        "timeout_minutes": 25,
+        "runs_on": "ubuntu-24.04"
+      }
+    }
+  }
+}
+```
+
+Derived behaviour, none of it declarable:
+
+- **Pull request job** (`UI screenshots`, non-required evidence, never a
+  required check): `contents: read` + `pull-requests: write`. It uploads the
+  PNGs as the `ui-screenshots-<pr>` workflow artifact and upserts exactly one
+  marker comment on the PR linking the artifact and the check run, with the
+  surface table and any manifest errors. It never commits to the PR head, so
+  exact-head checks are never reset by screenshots and no CI re-dispatch is
+  needed. Draft and `edited` runs skip it; a head that stops touching UI
+  updates the existing comment instead of leaving stale evidence, and a
+  non-UI PR with no earlier evidence gets no comment. Fork PRs get the
+  artifact; the comment write simply fails there and is named in the job log.
+- **Canonical job** (`UI screenshots canonical`, only when `canonical_issue`
+  is declared): runs on default-branch landing push or explicit
+  `workflow_dispatch`, never on a pull request. It captures again and
+  replaces the canonical one-per-surface files in `canonical_dir` (default
+  `.dev/screenshots`) in place — captured surfaces only, byte-identical files
+  untouched, nothing accumulated — on a dedicated
+  `darkfactory/screenshots-<landing-sha>` branch, opening or updating one
+  pull request bound `Advances #<canonical_issue>` against the default
+  branch. The protected default branch is never committed to directly, and
+  `df ci screenshots canonical` refuses pull-request events in code as well
+  as in the generated job gate. Without `canonical_issue` there is no
+  canonical job; canonical files then change only by an explicit human/agent
+  pull request.
+- `events`, `permissions`, `quality_kinds` and `required_checkboxes` on a
+  `screenshots` declaration are configuration errors: widening any of them is
+  how the old commit-back workflow reset PR heads.
+
+The capture command owns starting whatever it screenshots (dev servers,
+seeding, sign-in with a test account): DarkFactory derives provisioning
+(tools, services, setup command, env) around it, but app startup is a
+repository fact. Adopting this replaces a hand-authored screenshots workflow wholesale: delete
+the workflow file and, where it was a verbatim `native_files` projection,
+delete that declaration too (the inventory include for workflows then needs
+no exception, because no tracked workflow file remains). The repository keeps
+only its capture command (surface registry and capture logic are repository
+facts DarkFactory cannot derive) with its commit-back/posting modes removed.
+
 ### CI failure comment path
 
 Exact CI failures are posted on the PR, never left only in the Actions UI.

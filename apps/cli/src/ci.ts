@@ -13,6 +13,11 @@ import {
 	verifyBranchProtection,
 } from "../../../packages/github/src/ci/protection.ts";
 import {
+	listScreenshotCaptures,
+	openCanonicalScreenshotPullRequest,
+	publishScreenshotComment,
+} from "../../../packages/github/src/ci/screenshots.ts";
+import {
 	getCheckStatus,
 	getRunLogs,
 	getWorkflowRuns,
@@ -409,6 +414,75 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			return 0;
 		}
 
+		case "screenshots": {
+			const action = args[1];
+			const dir = getOption(args, "--dir") ?? process.env.DF_SCREENSHOTS_DIR ?? "df-screenshots";
+			const canonicalDir = getOption(args, "--canonical-dir") ?? ".dev/screenshots";
+			const headSha = getOption(args, "--head") ?? process.env.DF_SCREENSHOT_HEAD_SHA ?? process.env.GITHUB_SHA ?? "";
+			try {
+				if (action === "publish") {
+					const repo = resolveRepoClient(repoPath, context.repo);
+					if (!repo) {
+						error("Error: GitHub repository client not configured (set GH_TOKEN and GITHUB_REPOSITORY).");
+						return 1;
+					}
+					const pr = Number(getOption(args, "--pr") ?? process.env.DF_SCREENSHOT_PR_NUMBER);
+					if (!Number.isSafeInteger(pr) || pr <= 0) {
+						error("--pr must be a positive integer.");
+						return 2;
+					}
+					const captures = await listScreenshotCaptures(dir);
+					const result = await publishScreenshotComment(repo, pr, {
+						headSha,
+						captures,
+						artifactUrl: getOption(args, "--artifact-url") || undefined,
+						runUrl: getOption(args, "--run-url") || undefined,
+						canonicalDir,
+					});
+					log(
+						`Screenshots: ${captures.length} captured for ${headSha.slice(0, 9)}; comment ${result.action}` +
+							(result.commentId ? ` (${result.commentId})` : "") +
+							"; PR head untouched.",
+					);
+					return 0;
+				}
+				if (action === "canonical") {
+					const repo = resolveRepoClient(repoPath, context.repo);
+					if (!repo) {
+						error("Error: GitHub repository client not configured (set GH_TOKEN and GITHUB_REPOSITORY).");
+						return 1;
+					}
+					const issue = Number(getOption(args, "--issue"));
+					const base = getOption(args, "--base");
+					if (!base) {
+						error("--base must name the default branch canonical screenshots land on.");
+						return 2;
+					}
+					const result = await openCanonicalScreenshotPullRequest({
+						repoRoot: repoPath,
+						dir,
+						canonicalDir,
+						base,
+						issue,
+						headSha,
+						eventName: process.env.GITHUB_EVENT_NAME ?? "",
+						store: repo,
+					});
+					log(
+						result.changed.length === 0
+							? "Canonical screenshots already match the captures; nothing to replace."
+							: `Canonical screenshots: ${result.changed.length} replaced on ${result.branch}, pull request #${result.pullRequest}.`,
+					);
+					return 0;
+				}
+				error("Usage: df ci screenshots publish|canonical [--dir <path>] [--canonical-dir <path>]");
+				return 2;
+			} catch (cause) {
+				error(cause instanceof Error ? cause.message : String(cause));
+				return 1;
+			}
+		}
+
 		case "doctor": {
 			const isOffline = hasFlag(args, "--offline");
 			const repo = isOffline ? undefined : resolveRepoClient(repoPath, context.repo);
@@ -444,6 +518,8 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
   df ci logs <run-id> [--failed] [--job <id>] [--repo <path>]
   df ci rerun <run-id> [--failed] [--repo <path>]
   df ci protect [--repo <path>] [--branch <branch>] [--dry-run] [--verify]
+  df ci screenshots publish --pr <n> --head <sha> [--dir <path>] [--artifact-url <url>] [--run-url <url>]
+  df ci screenshots canonical --base <branch> --issue <n> --head <sha> [--dir <path>] [--canonical-dir <path>]
   df ci doctor  [--repo <path>] [--offline] [--json]`);
 			return 0;
 	}
