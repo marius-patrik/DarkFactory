@@ -52,6 +52,12 @@ jobs:
           ROOT="$GITHUB_WORKSPACE"
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
           bun install --frozen-lockfile --cwd "$ROOT"
+      - name: Materialize native config from repo.dfconfig
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
+          bun "$ROOT/apps/cli/src/bin.ts" ci native-config --write --repo "$GITHUB_WORKSPACE"
       - name: Resolve complete detected quality plan
         id: inventory
         run: |

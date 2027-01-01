@@ -43,6 +43,11 @@ test("control workflow executes the released single-runner quality plan with imm
 	assert.match(rendered, /sha256sum --check/);
 	assert.match(rendered, / ci matrix --repo /);
 	assert.match(rendered, / ci quality --repo /);
+	// Generated config is materialized from repo.dfconfig after df installs
+	// and before matrix detection reads the tree.
+	assert.match(rendered, / ci native-config --write --repo /);
+	assert.ok(rendered.indexOf("ci native-config --write") < rendered.indexOf("ci matrix --repo"));
+	assert.ok(rendered.indexOf("Install SHA256-verified released df") < rendered.indexOf("ci native-config --write"));
 	assert.match(rendered, /name: Install declared system packages/);
 	assert.match(rendered, /steps\.detect\.outputs\.system-packages/);
 	assert.match(rendered, /apt-get install -y --no-install-recommends \$DF_SYSTEM_PACKAGES/);

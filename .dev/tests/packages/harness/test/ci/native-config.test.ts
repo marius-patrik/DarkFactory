@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -133,9 +134,13 @@ describe("native tool configuration from the canonical repository document", () 
 		expect(initial.map((item) => item.file)).toEqual(["pyproject.toml", "mkdocs.yml"]);
 		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
 		expect(Bun.YAML.parse(await readFile(join(root, "mkdocs.yml"), "utf8"))).toEqual(parsed);
+		expect(await readFile(join(root, "mkdocs.yml"), "utf8")).not.toContain("darkfactory-native-sha256");
+		expect(await readFile(join(root, "pyproject.toml"), "utf8")).not.toContain("darkfactory-native-sha256");
 		await writeFile(join(root, "mkdocs.yml"), (await readFile(join(root, "mkdocs.yml"), "utf8")) + "# manual\\n");
+		// Outside a git checkout a differing unsealed file cannot be proven
+		// generated, so it is refused rather than overwritten.
 		expect((await reconcileNativeConfigs(root, true)).find((item) => item.file === "mkdocs.yml")?.state).toBe(
-			"modified",
+			"unmanaged",
 		);
 		docs.native_properdocs = { hooks: [] };
 		await writeFile(join(root, "repo.dfconfig"), JSON.stringify(config));
@@ -154,10 +159,12 @@ describe("native tool configuration from the canonical repository document", () 
 		expect(await reconcileNativeConfigs(root)).toEqual(attempted);
 	});
 
-	test("generated files are idempotent, drift-checkable and reject edits to signed content", async () => {
+	test("materialized files are idempotent; untracked drift rewrites, declaration changes included", async () => {
 		const { root, config } = await fixture();
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "init", "-q"], { cwd: root });
 		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
 		const first = await readFile(join(root, "pyproject.toml"), "utf8");
+		expect(first).not.toContain("darkfactory-native-sha256");
 		expect((await reconcileNativeConfigs(root)).every((item) => item.state === "in_sync")).toBe(true);
 
 		config.repo.environment.native_pyproject.project.name = "renamed";
@@ -166,13 +173,15 @@ describe("native tool configuration from the canonical repository document", () 
 		await reconcileNativeConfigs(root, true);
 		expect(await readFile(join(root, "pyproject.toml"), "utf8")).not.toBe(first);
 
+		// An untracked declared file is a materialized projection, not source:
+		// a hand edit to it is stale output and --write overwrites it exact.
 		await writeFile(
 			join(root, "pyproject.toml"),
 			(await readFile(join(root, "pyproject.toml"), "utf8")) + "# manual\n",
 		);
 		const changes = await reconcileNativeConfigs(root, true);
-		expect(changes.find((item) => item.file === "pyproject.toml")?.state).toBe("modified");
-		expect(await readFile(join(root, "pyproject.toml"), "utf8")).toContain("# manual");
+		expect(changes.find((item) => item.file === "pyproject.toml")?.state).toBe("in_sync");
+		expect(await readFile(join(root, "pyproject.toml"), "utf8")).not.toContain("# manual");
 	});
 
 	test("refuses symlinks and does not touch tool config in an unconfigured repository", async () => {
@@ -206,7 +215,7 @@ async function genericFixture(environment: Record<string, unknown>) {
 }
 
 describe("generic native file projections", () => {
-	test("renders package.json exact, workflow YAML sealed JSON-subset, TOML root scalars and prefixed text", async () => {
+	test("renders every format exact with no seal lines: JSON, YAML JSON-subset, TOML root scalars, prefixed text", async () => {
 		const packageJson = { name: "example", private: true, scripts: { test: "bun test" }, dependencies: {} };
 		const workflow = {
 			name: "CI",
@@ -253,24 +262,24 @@ describe("generic native file projections", () => {
 		expect(JSON.parse(packageSource)).toEqual(packageJson);
 
 		const workflowSource = await readFile(join(root, ".github/workflows/ci.yml"), "utf8");
-		expect(workflowSource).toMatch(/^# darkfactory-native-sha256: [0-9a-f]{64}\n# Generated from repo\.dfconfig/u);
+		expect(workflowSource).toBe(JSON.stringify(workflow, null, 2) + "\n");
 		expect(Bun.YAML.parse(workflowSource)).toEqual(workflow);
 		expect((Bun.YAML.parse(workflowSource) as Record<string, unknown>).on).toEqual({ push: { branches: ["dev"] } });
 
 		const tomlSource = await readFile(join(root, "bunfig.toml"), "utf8");
 		expect(Bun.TOML.parse(tomlSource)).toEqual({ telemetry: false, install: { exact: true } });
+		expect(tomlSource).not.toContain("darkfactory-native-sha256");
 
-		expect(await readFile(join(root, "Dockerfile"), "utf8")).toContain("# darkfactory-native-sha256:");
-		expect(await readFile(join(root, "src/generated.ts"), "utf8")).toStartWith("// darkfactory-native-sha256:");
+		// comment_prefix/comment_suffix are accepted declarations but emit
+		// nothing: text renders byte-exact, with no added comment lines.
+		expect(await readFile(join(root, "Dockerfile"), "utf8")).toBe("FROM oven/bun:1\n");
+		expect(await readFile(join(root, "src/generated.ts"), "utf8")).toBe("export const answer = 42;\n");
 		expect(await readFile(join(root, ".nvmrc"), "utf8")).toBe("24\n");
-		const template = await readFile(join(root, ".github/pull_request_template.md"), "utf8");
-		expect(template).toMatch(
-			/^<!-- darkfactory-native-sha256: [0-9a-f]{64} -->\n<!-- Generated from repo\.dfconfig; do not edit directly\. -->\n## Summary\n$/u,
-		);
+		expect(await readFile(join(root, ".github/pull_request_template.md"), "utf8")).toBe("## Summary\n");
 		expect((await reconcileNativeConfigs(root)).every((item) => item.state === "in_sync")).toBe(true);
 	});
 
-	test("sealed YAML/TOML/text go outdated and rewrite; edited seals and differing JSON/text refuse", async () => {
+	test("differing files outside a checkout refuse; removal plus --write regenerates exact", async () => {
 		const environment: Record<string, any> = {
 			native_files: {
 				"package.json": { format: "json", content: { name: "before" } },
@@ -288,37 +297,39 @@ describe("generic native file projections", () => {
 		const root = await genericFixture(environment);
 		await reconcileNativeConfigs(root, true);
 
-		// Declaration changes: sealed files are provably untouched, JSON and
-		// unprefixed text cannot prove it and stay unmanaged, blocking all writes.
-		environment.native_files["package.json"].content.name = "after";
-		environment.native_files[".github/workflows/ci.yml"].content.name = "after";
-		environment.native_files[".gitignore"].content = "build/\n";
-		environment.native_files[".nvmrc"].content = "24\n";
-		environment.native_files[".github/pull_request_template.md"].content = "## After\n";
+		// No git checkout here, so no tracking signal proves these files are
+		// materialized projections: every differing file is unmanaged and the
+		// all-or-nothing write refuses, leaving every byte untouched.
+		for (const file of Object.keys(environment.native_files)) {
+			const declaration = environment.native_files[file];
+			if (declaration.format === "text") declaration.content = declaration.content.replace(/before|dist|22/iu, "after");
+			else declaration.content.name = "after";
+		}
 		await writeFile(join(root, "repo.dfconfig"), JSON.stringify({ repo: { environment } }));
 		const drift = await reconcileNativeConfigs(root, true);
 		expect(Object.fromEntries(drift.map((item) => [item.file, item.state]))).toEqual({
-			".github/workflows/ci.yml": "outdated",
-			".gitignore": "outdated",
-			".github/pull_request_template.md": "outdated",
+			".github/workflows/ci.yml": "unmanaged",
+			".gitignore": "unmanaged",
+			".github/pull_request_template.md": "unmanaged",
 			".nvmrc": "unmanaged",
 			"package.json": "unmanaged",
 		});
 		expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).name).toBe("before");
 		expect(await readFile(join(root, ".github/workflows/ci.yml"), "utf8")).toContain('"before"');
 
-		// Reviewed adoption of the unsealed files unblocks the sealed rewrites.
-		await rm(join(root, "package.json"));
-		await rm(join(root, ".nvmrc"));
+		// Reviewed removal regenerates the exact declared content, unsealed.
+		for (const file of Object.keys(environment.native_files)) await rm(join(root, file));
 		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
 		expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).name).toBe("after");
-		expect(Bun.YAML.parse(await readFile(join(root, ".github/workflows/ci.yml"), "utf8"))).toEqual({ name: "after" });
-		expect(await readFile(join(root, ".github/pull_request_template.md"), "utf8")).toEndWith("## After\n");
+		expect(await readFile(join(root, ".github/workflows/ci.yml"), "utf8")).toBe(
+			JSON.stringify({ name: "after" }, null, 2) + "\n",
+		);
+		expect(await readFile(join(root, ".github/pull_request_template.md"), "utf8")).toBe("## after\n");
 
-		// A hand edit inside a sealed body is modified, never overwritten.
+		// A hand edit outside a checkout is refused, never overwritten.
 		await writeFile(join(root, ".gitignore"), (await readFile(join(root, ".gitignore"), "utf8")) + "manual/\n");
 		const edited = await reconcileNativeConfigs(root, true);
-		expect(edited.find((item) => item.file === ".gitignore")?.state).toBe("modified");
+		expect(edited.find((item) => item.file === ".gitignore")?.state).toBe("unmanaged");
 		expect(await readFile(join(root, ".gitignore"), "utf8")).toContain("manual/");
 
 		// A pre-existing hand-authored workflow is unmanaged, not adopted silently.
@@ -376,7 +387,7 @@ describe("generic native file projections", () => {
 		expect(
 			renderNativeFile("x.css", { format: "text", content: "a {}\n", comment_prefix: "/*", comment_suffix: "*/" })
 				.content,
-		).toStartWith("/* darkfactory-native-sha256:");
+		).toBe("a {}\n");
 		expect(() => renderNativeFile("x.yml", { format: "yaml", content: undefined })).toThrow("JSON values");
 		expect(() => renderNativeFile("x.toml", { format: "toml", content: { a: null } })).toThrow(
 			"Unsupported TOML value",
@@ -465,6 +476,121 @@ describe("generic native file projections", () => {
 	});
 });
 
+describe("materialize-only model: tracking decides ownership, old seals migrate", () => {
+	function legacySealed(body: string, prefix = "#", suffix = ""): string {
+		const sha = createHash("sha256").update(body).digest("hex");
+		const close = suffix ? ` ${suffix}` : "";
+		return `${prefix} darkfactory-native-sha256: ${sha}${close}\n${prefix} Generated from repo.dfconfig; do not edit directly.${close}\n${body}`;
+	}
+
+	test("previously sealed files are outdated and rewritten with the seal lines removed", async () => {
+		const root = await genericFixture({
+			native_pyproject: { project: { name: "example" } },
+			native_files: {
+				".github/workflows/ci.yml": { format: "yaml", content: { name: "CI" } },
+				".github/pull_request_template.md": {
+					format: "text",
+					comment_prefix: "<!--",
+					comment_suffix: "-->",
+					content: "## Summary\n",
+				},
+			},
+		});
+		// Byte shapes the old generator wrote, outside any git checkout.
+		await writeFile(join(root, "pyproject.toml"), legacySealed('[project]\nname = "example"\n'));
+		await mkdir(join(root, ".github/workflows"), { recursive: true });
+		await writeFile(
+			join(root, ".github/workflows/ci.yml"),
+			legacySealed(JSON.stringify({ name: "CI" }, null, 2) + "\n"),
+		);
+		await writeFile(join(root, ".github/pull_request_template.md"), legacySealed("## Summary\n", "<!--", "-->"));
+
+		const drift = await reconcileNativeConfigs(root);
+		expect(drift.map((item) => item.state)).toEqual(["outdated", "outdated", "outdated"]);
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+		expect(await readFile(join(root, "pyproject.toml"), "utf8")).toBe('[project]\nname = "example"\n');
+		expect(await readFile(join(root, ".github/workflows/ci.yml"), "utf8")).toBe(
+			JSON.stringify({ name: "CI" }, null, 2) + "\n",
+		);
+		expect(await readFile(join(root, ".github/pull_request_template.md"), "utf8")).toBe("## Summary\n");
+
+		// A sealed body that no longer matches its seal was hand-edited; outside
+		// a checkout that stays a refusal, not a silent rewrite.
+		await writeFile(join(root, "pyproject.toml"), legacySealed('[project]\nname = "example"\n') + "# manual\n");
+		const edited = await reconcileNativeConfigs(root, true);
+		expect(edited.find((item) => item.file === "pyproject.toml")?.state).toBe("modified");
+		expect(await readFile(join(root, "pyproject.toml"), "utf8")).toContain("# manual");
+	});
+
+	test("untracked differing files overwrite; tracked differing files refuse all-or-nothing", async () => {
+		const environment: Record<string, any> = {
+			native_files: {
+				"package.json": { format: "json", content: { name: "example" } },
+				"tsconfig.json": { format: "json", content: { compilerOptions: { strict: true } } },
+			},
+		};
+		const root = await genericFixture(environment);
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "init", "-q"], { cwd: root });
+
+		// Missing declared files generate; untracked drift is stale materialization.
+		expect((await reconcileNativeConfigs(root)).map((item) => item.state)).toEqual(["missing", "missing"]);
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+		await writeFile(join(root, "package.json"), '{"name":"hand-edited"}\n');
+		expect((await reconcileNativeConfigs(root)).find((item) => item.file === "package.json")?.state).toBe("outdated");
+		await reconcileNativeConfigs(root, true);
+		expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).name).toBe("example");
+
+		// Once tracked, the same differing file is source: refuse, and the
+		// all-or-nothing write does not generate the other missing file either.
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "add", "package.json"], { cwd: root });
+		await writeFile(join(root, "package.json"), '{"name":"tracked-source"}\n');
+		await rm(join(root, "tsconfig.json"));
+		const refused = await reconcileNativeConfigs(root, true);
+		expect(refused.find((item) => item.file === "package.json")?.state).toBe("unmanaged");
+		expect(refused.find((item) => item.file === "tsconfig.json")?.state).toBe("missing");
+		expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).name).toBe("tracked-source");
+		await expect(readFile(join(root, "tsconfig.json"), "utf8")).rejects.toThrow();
+	});
+
+	test("materialize_only makes any tracked declared file a blocking violation", async () => {
+		const environment: Record<string, any> = {
+			materialize_only: true,
+			native_files: {
+				"package.json": { format: "json", content: { name: "example" } },
+				"tsconfig.json": { format: "json", content: { compilerOptions: { strict: true } } },
+			},
+		};
+		const root = await genericFixture(environment);
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "init", "-q"], { cwd: root });
+		await reconcileNativeConfigs(root, true);
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "add", "package.json"], { cwd: root });
+		await rm(join(root, "tsconfig.json"));
+
+		// Exact bytes do not excuse tracking: check mode reports the violation
+		// and write mode refuses all-or-nothing, generating nothing.
+		const checked = await reconcileNativeConfigs(root);
+		const violation = checked.find((item) => item.file === "package.json");
+		expect(violation?.state).toBe("tracked");
+		expect(violation?.message).toContain("generated file tracked");
+		expect(violation?.message).toContain("remove it from the repo");
+		expect(violation?.message).toContain("gitignore it");
+		const refused = await reconcileNativeConfigs(root, true);
+		expect(refused.find((item) => item.file === "package.json")?.state).toBe("tracked");
+		await expect(readFile(join(root, "tsconfig.json"), "utf8")).rejects.toThrow();
+
+		// Removing it from the repo (the file stays on disk, gitignored in a real
+		// consumer) unblocks materialization of every declared file.
+		await execFileAsync("git", ["-c", "core.hooksPath=/dev/null", "rm", "--cached", "-q", "package.json"], {
+			cwd: root,
+		});
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+
+		environment.materialize_only = "yes";
+		await writeFile(join(root, "repo.dfconfig"), JSON.stringify({ repo: { environment } }));
+		await expect(reconcileNativeConfigs(root)).rejects.toThrow("materialize_only must be a boolean");
+	});
+});
+
 describe("native file modes", () => {
 	test("declared executable mode is applied on write and drift-checked", async () => {
 		const root = await genericFixture({
@@ -479,15 +605,13 @@ describe("native file modes", () => {
 			},
 		});
 		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
-		// The shebang stays on the first line; the seal follows it.
-		expect(await readFile(join(root, ".githooks/pre-commit"), "utf8")).toMatch(
-			/^#!\/bin\/sh\n# darkfactory-native-sha256: [0-9a-f]{64}\n# Generated from repo\.dfconfig; do not edit directly\.\nexec bun test\n$/u,
-		);
+		// Exact content only: the shebang is the first line and no seal follows it.
+		expect(await readFile(join(root, ".githooks/pre-commit"), "utf8")).toBe("#!/bin/sh\nexec bun test\n");
 		if (process.platform !== "win32") {
 			expect((await lstat(join(root, ".githooks/pre-commit"))).mode & 0o777).toBe(0o755);
 			expect((await lstat(join(root, "package.json"))).mode & 0o777).toBe(0o644);
 			// Losing the executable bit is drift even though the bytes are exact,
-			// and --write restores it without touching the sealed content.
+			// and --write restores it without touching the exact content.
 			await chmod(join(root, ".githooks/pre-commit"), 0o644);
 			const drift = await reconcileNativeConfigs(root);
 			expect(drift.find((item) => item.file === ".githooks/pre-commit")).toMatchObject({ state: "outdated" });
