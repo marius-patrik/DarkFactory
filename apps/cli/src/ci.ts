@@ -1,4 +1,9 @@
-import { requiredChecksForDetectedQuality } from "../../../packages/capability/src/actions.ts";
+import {
+	declaredChecksFromEnvironment,
+	isQualityActionKind,
+	qualityActionsForKind,
+	requiredChecksForDetectedQuality,
+} from "../../../packages/capability/src/actions.ts";
 import { runCiDoctor } from "../../../packages/github/src/ci/doctor.ts";
 import { installWorkflows, updateWorkflows } from "../../../packages/github/src/ci/installer.ts";
 import { type NativeConfigStatus, reconcileNativeConfigs } from "../../../packages/github/src/ci/native-config.ts";
@@ -102,15 +107,23 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 		}
 
 		case "quality": {
+			const kindArg = getOption(args, "--kind");
+			if (kindArg !== undefined && !isQualityActionKind(kindArg)) {
+				error(`--kind must be one of test, typecheck, lint, format_check (got ${JSON.stringify(kindArg)})`);
+				return 2;
+			}
 			try {
 				const drift = (await reconcileNativeConfigs(repoPath)).filter((item) => item.state !== "in_sync");
 				if (drift.length > 0) throw new Error(nativeConfigDriftMessage(drift));
 				const capabilitiesRoot = getOption(args, "--capabilities-root");
 				const state = await resolveDetectedQuality(repoPath, capabilitiesRoot);
 				assertQualityCoverage(state);
+				// A named bridge job runs exactly one kind and fails closed when that kind has
+				// no executable rows, so its exact check name can never go green vacuously.
+				const matrix = kindArg === undefined ? state.matrix : qualityActionsForKind(state.matrix, kindArg);
 				const workerArg = getOption(args, "--workers");
 				const workers = workerArg === undefined ? undefined : Number(workerArg);
-				const summary = await executeQualityPlan(repoPath, state.matrix, {
+				const summary = await executeQualityPlan(repoPath, matrix, {
 					...(workers === undefined ? {} : { workers }),
 					log: isJson ? undefined : log,
 				});
@@ -197,7 +210,10 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
 			}
-			const checks = requiredChecksForDetectedQuality(detected.resolution);
+			const checks = requiredChecksForDetectedQuality(
+				detected.resolution,
+				declaredChecksFromEnvironment(detected.evidence.repoDf.environment),
+			);
 			const prNumber = getOption(args, "--pr");
 			let ref = getOption(args, "--ref");
 
@@ -345,7 +361,10 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 				error(cause instanceof Error ? cause.message : String(cause));
 				return 1;
 			}
-			const checks = requiredChecksForDetectedQuality(detected.resolution);
+			const checks = requiredChecksForDetectedQuality(
+				detected.resolution,
+				declaredChecksFromEnvironment(detected.evidence.repoDf.environment),
+			);
 			const branch = getOption(args, "--branch") ?? detected.evidence.repoDf.identity?.default_branch ?? "main";
 			const dryRun = hasFlag(args, "--dry-run");
 			const verify = hasFlag(args, "--verify");
@@ -417,7 +436,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			}
 			log(`df ci commands:
   df ci native-config [--repo <path>] [--write]\n  df ci matrix  [--repo <path>] [--capabilities-root <path>]
-  df ci quality [--repo <path>] [--capabilities-root <path>] [--workers 1..32] [--json]
+  df ci quality [--repo <path>] [--capabilities-root <path>] [--kind test|typecheck|lint|format_check] [--workers 1..32] [--json]
   df ci install [--repo <path>] [--dry-run] [--force]
   df ci update  [--repo <path>] [--dry-run] [--force]
   df ci status  [--repo <path>] [--pr <n> | --ref <r>] [--json]

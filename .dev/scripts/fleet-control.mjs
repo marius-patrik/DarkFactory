@@ -80,87 +80,6 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 		"  repository-projects: write",
 		"jobs:",
 
-		"  quality:",
-		"    name: released-df-quality",
-		"    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'",
-		"    runs-on: ubuntu-latest",
-		"    steps:",
-		"      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0",
-		"      - name: Install SHA256-verified released df",
-		"        env:",
-		'          DF_TAG: "@@TAG@@"',
-		'          DF_SHA256: "@@DIGEST@@"',
-		"        run: |",
-		"          set -euo pipefail",
-		'          curl --fail --location --silent --show-error --retry 3 "https://github.com/@@UPSTREAM@@/releases/download/$DF_TAG/df-linux-x64.tar.gz" --output "$RUNNER_TEMP/df.tar.gz"',
-		'          echo "$DF_SHA256  $RUNNER_TEMP/df.tar.gz" | sha256sum --check -',
-		'          mkdir -p "$RUNNER_TEMP/darkfactory"',
-		'          tar -xzf "$RUNNER_TEMP/df.tar.gz" -C "$RUNNER_TEMP/darkfactory"',
-		"      - name: Materialize native config from repo.dfconfig",
-		"        run: |",
-		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci native-config --write --repo "$GITHUB_WORKSPACE"',
-		"      - name: Detect required quality actions",
-		"        id: detect",
-		"        run: |",
-		"          set -euo pipefail",
-		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci matrix --repo "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/df-quality.json"',
-		'          echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
-		'          echo "system-packages=$(jq -r .systemPackages "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
-		"      - name: Set up Bun",
-		"        uses: oven-sh/setup-bun@v2",
-		"      - name: Set up Node.js",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'node')",
-		"        uses: actions/setup-node@v4",
-		"        with:",
-		'          node-version: "24"',
-		"      - name: Enable Node package-manager shims",
-		"        run: corepack enable",
-		"      - name: Set up Python",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'python')",
-		"        uses: actions/setup-python@v5",
-		"        with:",
-		'          python-version: "3.13"',
-		"      - name: Install Python package managers and quality tooling",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'python')",
-		"        run: python -m pip install pytest black ruff mypy flake8 isort uv poetry pipenv",
-		"      - name: Set up Rust",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'rust')",
-		"        uses: dtolnay/rust-toolchain@stable",
-		"        with:",
-		"          components: rustfmt, clippy",
-		"      - name: Set up Go",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'go')",
-		"        uses: actions/setup-go@v5",
-		"        with:",
-		"          go-version: stable",
-		"      - name: Set up Deno",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'deno')",
-		"        uses: denoland/setup-deno@v2.0.5",
-		"        with:",
-		"          deno-version: v2.x",
-		"      - name: Set up Typst",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'typst')",
-		"        uses: typst-community/setup-typst@v5",
-		"      - name: Set up Lean",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'lean')",
-		"        uses: leanprover/lean-action@v1",
-		"        with:",
-		"          build: false",
-		"          test: false",
-		"      - name: Install TeX Live",
-		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'latex')",
-		"        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk",
-		"      - name: Install declared system packages",
-		"        if: steps.detect.outputs.system-packages != ''",
-		"        env:",
-		"          DF_SYSTEM_PACKAGES: @@SYSTEM_PACKAGES@@",
-		"        run: |",
-		"          sudo apt-get update",
-		"          sudo apt-get install -y --no-install-recommends $DF_SYSTEM_PACKAGES",
-		"      - name: Execute complete quality plan on one runner",
-		"        run: |",
-		"          set -euo pipefail",
-		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci quality --repo "$GITHUB_WORKSPACE" --workers 4',
 		"  agent:",
 		"    if: vars.AGENT_ENABLED == 'true' && (github.event_name == 'issues' || github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment')",
 		"    uses: @@UPSTREAM@@/.github/workflows/agent.yml@@AT@@",
@@ -192,12 +111,652 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 			.replaceAll("@@DIGEST@@", release.digest)
 			.replaceAll("@@SHA@@", release.sha)
 			.replaceAll("@@AT@@", "@" + release.sha)
-			.replaceAll("@@SYSTEM_PACKAGES@@", "$" + "{{ steps.detect.outputs.system-packages }}")
 			.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}") + "\n"
 	);
 }
 
-export function renderDefaultBridge(slug, sourceBranch = "main") {
+// Named required checks. Branch protection names exact check contexts, and a reusable
+// workflow reports "<caller> / <called>", so the jobs protection can name are flattened
+// into the bridge workflow itself: Typecheck, Lint and Format derive from the quality
+// matrix kinds, and every repository-declared check in `repo.environment.checks` becomes
+// one bridge job under its exact declared name. The declaration is canonical in
+// repo.dfconfig; this generator only derives jobs from it and fails closed on anything
+// it cannot derive exactly.
+export const NAMED_KIND_JOBS = [
+	{ id: "typecheck", name: "Typecheck", kind: "typecheck" },
+	{ id: "lint", name: "Lint", kind: "lint" },
+	{ id: "format", name: "Format", kind: "format_check" },
+];
+const RESERVED_CHECK_NAMES = new Set([...NAMED_KIND_JOBS.map((job) => job.name), "Test"]);
+const CHECK_EVENTS = ["push", "pull_request", "workflow_dispatch", "schedule"];
+const CHECK_TOOLS = ["bun", "node", "python", "rust", "go", "deno", "typst", "lean", "latex"];
+const CHECK_BROWSERS = ["chromium", "firefox", "webkit"];
+const CHECK_PERMISSION_SCOPES = [
+	"contents",
+	"issues",
+	"pull-requests",
+	"actions",
+	"checks",
+	"statuses",
+	"packages",
+	"id-token",
+];
+const SYSTEM_PACKAGE_NAME = /^[a-z0-9][a-z0-9+.-]*$/;
+
+export function checkJobId(name) {
+	return name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+}
+
+function checkObject(value, label) {
+	if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(label + " must be an object");
+	return value;
+}
+
+function checkFields(value, allowed, label) {
+	for (const field of Object.keys(value)) {
+		if (field.startsWith("$")) continue;
+		if (!allowed.includes(field)) throw new Error(label + " has unknown field " + JSON.stringify(field));
+	}
+}
+
+function checkStringList(value, label, allowed = null) {
+	if (value === undefined) return [];
+	if (!Array.isArray(value)) throw new Error(label + " must be a list");
+	const result = [];
+	for (const entry of value) {
+		if (typeof entry !== "string" || !entry.trim() || /[\r\n]/.test(entry))
+			throw new Error(label + " entries must be non-empty single-line strings");
+		if (allowed && !allowed.includes(entry))
+			throw new Error(label + " names unsupported value " + JSON.stringify(entry));
+		if (!result.includes(entry)) result.push(entry);
+	}
+	return result;
+}
+
+function checkStringMap(value, label, keyPattern) {
+	if (value === undefined) return {};
+	const map = checkObject(value, label);
+	const result = {};
+	for (const [key, entry] of Object.entries(map)) {
+		if (!keyPattern.test(key)) throw new Error(label + " names invalid key " + JSON.stringify(key));
+		if (typeof entry !== "string" || /[\r\n]/.test(entry))
+			throw new Error(label + "." + key + " must be a single-line string");
+		result[key] = entry;
+	}
+	return result;
+}
+
+function parseProvisioning(value, label) {
+	if (value === undefined) value = {};
+	const declared = checkObject(value, label);
+	checkFields(
+		declared,
+		[
+			"tools",
+			"system_packages",
+			"browsers",
+			"services",
+			"setup_command",
+			"env",
+			"timeout_minutes",
+			"runs_on",
+			"working_directory",
+		],
+		label,
+	);
+	const systemPackages = checkStringList(declared.system_packages, label + ".system_packages");
+	for (const entry of systemPackages) {
+		if (!SYSTEM_PACKAGE_NAME.test(entry))
+			throw new Error(label + ".system_packages names invalid apt package " + JSON.stringify(entry));
+	}
+	const services = {};
+	if (declared.services !== undefined) {
+		for (const [name, raw] of Object.entries(checkObject(declared.services, label + ".services"))) {
+			const serviceLabel = label + ".services." + name;
+			if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(serviceLabel + " is not a valid service name");
+			const service = checkObject(raw, serviceLabel);
+			checkFields(service, ["image", "env", "ports", "options"], serviceLabel);
+			if (typeof service.image !== "string" || !service.image.trim() || /\s/.test(service.image))
+				throw new Error(serviceLabel + ".image must be a container image reference");
+			const ports = [];
+			if (service.ports !== undefined) {
+				if (!Array.isArray(service.ports)) throw new Error(serviceLabel + ".ports must be a list");
+				for (const port of service.ports) {
+					const text = String(port);
+					if (!/^\d{1,5}(:\d{1,5})?$/.test(text)) throw new Error(serviceLabel + ".ports names invalid port " + text);
+					ports.push(text);
+				}
+			}
+			if (service.options !== undefined && (typeof service.options !== "string" || /[\r\n]/.test(service.options)))
+				throw new Error(serviceLabel + ".options must be a single-line string");
+			services[name] = {
+				image: service.image,
+				env: checkStringMap(service.env, serviceLabel + ".env", /^[A-Za-z_][A-Za-z0-9_]*$/),
+				ports,
+				options: service.options,
+			};
+		}
+	}
+	if (
+		declared.setup_command !== undefined &&
+		(typeof declared.setup_command !== "string" || !declared.setup_command.trim())
+	)
+		throw new Error(label + ".setup_command must be a non-empty string");
+	if (
+		declared.timeout_minutes !== undefined &&
+		(!Number.isInteger(declared.timeout_minutes) || declared.timeout_minutes < 1 || declared.timeout_minutes > 360)
+	)
+		throw new Error(label + ".timeout_minutes must be an integer between 1 and 360");
+	let runsOn = "ubuntu-latest";
+	if (declared.runs_on !== undefined) {
+		const labels = Array.isArray(declared.runs_on) ? declared.runs_on : [declared.runs_on];
+		if (labels.length === 0 || labels.some((entry) => typeof entry !== "string" || !/^[A-Za-z0-9._-]+$/.test(entry)))
+			throw new Error(label + ".runs_on must be a runner label or list of runner labels");
+		runsOn = labels.length === 1 ? labels[0] : labels;
+	}
+	if (declared.working_directory !== undefined) {
+		const directory = declared.working_directory;
+		if (
+			typeof directory !== "string" ||
+			!directory ||
+			directory.startsWith("/") ||
+			directory.includes("\\") ||
+			directory.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+		)
+			throw new Error(label + ".working_directory must be a relative repository path");
+	}
+	return {
+		tools: checkStringList(declared.tools, label + ".tools", CHECK_TOOLS),
+		systemPackages,
+		browsers: checkStringList(declared.browsers, label + ".browsers", CHECK_BROWSERS),
+		services,
+		setupCommand: declared.setup_command,
+		env: checkStringMap(declared.env, label + ".env", /^[A-Za-z_][A-Za-z0-9_]*$/),
+		timeoutMinutes: declared.timeout_minutes,
+		runsOn,
+		workingDirectory: declared.working_directory,
+	};
+}
+
+/**
+ * Normalize the canonical `repo.environment.checks` declaration (the raw object keyed by
+ * exact check name, or undefined) into the checks the bridge generator derives jobs from.
+ * Every field the template cannot derive exactly is a configuration error, never a
+ * silently dropped need.
+ */
+export function parseDeclaredChecks(declared) {
+	if (declared === undefined || declared === null) return [];
+	checkObject(declared, "repo.environment.checks");
+	const checks = [];
+	const ids = new Set([...NAMED_KIND_JOBS.map((job) => job.id), "test", "governed"]);
+	let testClaimedBy = null;
+	for (const [name, raw] of Object.entries(declared)) {
+		if (name.startsWith("$")) continue;
+		const label = "repo.environment.checks[" + JSON.stringify(name) + "]";
+		if (!name.trim() || name !== name.trim() || /[\r\n]/.test(name))
+			throw new Error("repo.environment.checks declares an invalid check name " + JSON.stringify(name));
+		if (RESERVED_CHECK_NAMES.has(name))
+			throw new Error(label + " redeclares a check derived from the quality matrix; remove it");
+		const id = checkJobId(name);
+		if (!id || ids.has(id)) throw new Error(label + " does not derive a unique bridge job id");
+		ids.add(id);
+		const entry = checkObject(raw, label);
+		checkFields(
+			entry,
+			["type", "command", "quality_kinds", "required_checkboxes", "events", "provisioning", "permissions"],
+			label,
+		);
+		const type = entry.type ?? "command";
+		if (type !== "command" && type !== "up_to_date") throw new Error(label + '.type must be "command" or "up_to_date"');
+		const qualityKinds = checkStringList(entry.quality_kinds, label + ".quality_kinds");
+		for (const kind of qualityKinds) {
+			if (kind !== "test")
+				throw new Error(
+					label + '.quality_kinds may only claim "test"; typecheck, lint and format_check have dedicated named jobs',
+				);
+			if (testClaimedBy)
+				throw new Error(
+					"repo.environment.checks: " + testClaimedBy + " and " + name + " both claim the test quality kind",
+				);
+			testClaimedBy = name;
+		}
+		const events =
+			entry.events === undefined
+				? type === "up_to_date"
+					? ["pull_request"]
+					: ["push", "pull_request", "workflow_dispatch"]
+				: checkStringList(entry.events, label + ".events", CHECK_EVENTS);
+		if (events.length === 0) throw new Error(label + ".events must name at least one event");
+		const permissions = checkStringMap(entry.permissions, label + ".permissions", /^[a-z-]+$/);
+		for (const [scope, level] of Object.entries(permissions)) {
+			if (!CHECK_PERMISSION_SCOPES.includes(scope) || !["read", "write", "none"].includes(level))
+				throw new Error(label + ".permissions." + scope + " must be a known scope at read, write or none");
+		}
+		if (type === "up_to_date") {
+			if (entry.command !== undefined || entry.provisioning !== undefined || qualityKinds.length > 0)
+				throw new Error(
+					label + " is up_to_date: it derives from the compare API and takes no command, provisioning or quality kinds",
+				);
+			if (events.length !== 1 || events[0] !== "pull_request")
+				throw new Error(label + '.events must be exactly ["pull_request"]; up-to-date is a pull request gate');
+			checks.push({
+				name,
+				id,
+				type,
+				qualityKinds,
+				events,
+				permissions,
+				requiredCheckboxes: checkStringList(entry.required_checkboxes, label + ".required_checkboxes"),
+				provisioning: parseProvisioning(undefined, label + ".provisioning"),
+			});
+			continue;
+		}
+		if (entry.required_checkboxes !== undefined)
+			throw new Error(label + ".required_checkboxes belongs to an up_to_date check");
+		if (entry.command !== undefined && (typeof entry.command !== "string" || !entry.command.trim()))
+			throw new Error(label + ".command must be a non-empty string");
+		if (entry.command === undefined && qualityKinds.length === 0)
+			throw new Error(label + " declares neither a command nor a claimed quality kind; the job would prove nothing");
+		const provisioning = parseProvisioning(entry.provisioning, label + ".provisioning");
+		if (
+			provisioning.browsers.length > 0 &&
+			qualityKinds.length === 0 &&
+			!provisioning.tools.includes("bun") &&
+			!provisioning.tools.includes("node")
+		)
+			throw new Error(label + ".provisioning.browsers needs a bun or node tool to install Playwright browsers");
+		checks.push({
+			name,
+			id,
+			type,
+			command: entry.command,
+			qualityKinds,
+			events,
+			permissions,
+			requiredCheckboxes: [],
+			provisioning,
+		});
+	}
+	return checks;
+}
+
+/** Declared checks read from a parsed combined configuration document. */
+export function declaredChecksFromConfig(document) {
+	return parseDeclaredChecks(document?.repo?.environment?.checks);
+}
+
+const yamlScalar = (value) => JSON.stringify(String(value));
+
+function installDfSteps(release, upstream) {
+	return [
+		"      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0",
+		"      - name: Install SHA256-verified released df",
+		"        env:",
+		"          DF_TAG: " + yamlScalar(release.tag),
+		"          DF_SHA256: " + yamlScalar(release.digest),
+		"        run: |",
+		"          set -euo pipefail",
+		'          curl --fail --location --silent --show-error --retry 3 "https://github.com/' +
+			upstream +
+			'/releases/download/$DF_TAG/df-linux-x64.tar.gz" --output "$RUNNER_TEMP/df.tar.gz"',
+		'          echo "$DF_SHA256  $RUNNER_TEMP/df.tar.gz" | sha256sum --check -',
+		'          mkdir -p "$RUNNER_TEMP/darkfactory"',
+		'          tar -xzf "$RUNNER_TEMP/df.tar.gz" -C "$RUNNER_TEMP/darkfactory"',
+		// Fresh checkouts may have no package.json until the declared native files are
+		// materialized, so materialization precedes detection and every declared command.
+		"      - name: Materialize native config from repo.dfconfig",
+		"        run: |",
+		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci native-config --write --repo "$GITHUB_WORKSPACE"',
+	];
+}
+
+function detectSteps() {
+	return [
+		"      - name: Detect required quality actions",
+		"        id: detect",
+		"        run: |",
+		"          set -euo pipefail",
+		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci matrix --repo "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/df-quality.json"',
+		'          echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
+		'          echo "system-packages=$(jq -r .systemPackages "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
+	];
+}
+
+function ecosystemSteps() {
+	const detected = (ecosystem) => "contains(fromJSON(steps.detect.outputs.ecosystems), '" + ecosystem + "')";
+	return [
+		"      - name: Set up Bun",
+		"        uses: oven-sh/setup-bun@v2",
+		"      - name: Set up Node.js",
+		"        if: " + detected("node"),
+		"        uses: actions/setup-node@v4",
+		"        with:",
+		'          node-version: "24"',
+		"      - name: Enable Node package-manager shims",
+		"        run: corepack enable",
+		"      - name: Set up Python",
+		"        if: " + detected("python"),
+		"        uses: actions/setup-python@v5",
+		"        with:",
+		'          python-version: "3.13"',
+		"      - name: Install Python package managers and quality tooling",
+		"        if: " + detected("python"),
+		"        run: python -m pip install pytest black ruff mypy flake8 isort uv poetry pipenv",
+		"      - name: Set up Rust",
+		"        if: " + detected("rust"),
+		"        uses: dtolnay/rust-toolchain@stable",
+		"        with:",
+		"          components: rustfmt, clippy",
+		"      - name: Set up Go",
+		"        if: " + detected("go"),
+		"        uses: actions/setup-go@v5",
+		"        with:",
+		"          go-version: stable",
+		"      - name: Set up Deno",
+		"        if: " + detected("deno"),
+		"        uses: denoland/setup-deno@v2.0.5",
+		"        with:",
+		"          deno-version: v2.x",
+		"      - name: Set up Typst",
+		"        if: " + detected("typst"),
+		"        uses: typst-community/setup-typst@v5",
+		"      - name: Set up Lean",
+		"        if: " + detected("lean"),
+		"        uses: leanprover/lean-action@v1",
+		"        with:",
+		"          build: false",
+		"          test: false",
+		"      - name: Install TeX Live",
+		"        if: " + detected("latex"),
+		"        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk",
+		"      - name: Install declared system packages",
+		"        if: steps.detect.outputs.system-packages != ''",
+		"        env:",
+		"          DF_SYSTEM_PACKAGES: ${{ steps.detect.outputs.system-packages }}",
+		"        run: |",
+		"          sudo apt-get update",
+		"          sudo apt-get install -y --no-install-recommends $DF_SYSTEM_PACKAGES",
+	];
+}
+
+function toolSteps(tools) {
+	const steps = [];
+	for (const tool of tools) {
+		if (tool === "bun") steps.push("      - name: Set up Bun", "        uses: oven-sh/setup-bun@v2");
+		else if (tool === "node")
+			steps.push(
+				"      - name: Set up Node.js",
+				"        uses: actions/setup-node@v4",
+				"        with:",
+				'          node-version: "24"',
+				"      - name: Enable Node package-manager shims",
+				"        run: corepack enable",
+			);
+		else if (tool === "python")
+			steps.push(
+				"      - name: Set up Python",
+				"        uses: actions/setup-python@v5",
+				"        with:",
+				'          python-version: "3.13"',
+			);
+		else if (tool === "rust")
+			steps.push(
+				"      - name: Set up Rust",
+				"        uses: dtolnay/rust-toolchain@stable",
+				"        with:",
+				"          components: rustfmt, clippy",
+			);
+		else if (tool === "go")
+			steps.push(
+				"      - name: Set up Go",
+				"        uses: actions/setup-go@v5",
+				"        with:",
+				"          go-version: stable",
+			);
+		else if (tool === "deno")
+			steps.push(
+				"      - name: Set up Deno",
+				"        uses: denoland/setup-deno@v2.0.5",
+				"        with:",
+				"          deno-version: v2.x",
+			);
+		else if (tool === "typst") steps.push("      - name: Set up Typst", "        uses: typst-community/setup-typst@v5");
+		else if (tool === "lean")
+			steps.push(
+				"      - name: Set up Lean",
+				"        uses: leanprover/lean-action@v1",
+				"        with:",
+				"          build: false",
+				"          test: false",
+			);
+		else if (tool === "latex")
+			steps.push(
+				"      - name: Install TeX Live",
+				"        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk",
+			);
+	}
+	return steps;
+}
+
+function provisioningSteps(provisioning) {
+	const steps = toolSteps(provisioning.tools);
+	if (provisioning.systemPackages.length > 0) {
+		steps.push(
+			"      - name: Install declared check system packages",
+			"        run: |",
+			"          sudo apt-get update",
+			"          sudo apt-get install -y --no-install-recommends " + provisioning.systemPackages.join(" "),
+		);
+	}
+	// Dependency setup precedes browser installation: Playwright itself is a
+	// repository dependency the setup command installs.
+	if (provisioning.setupCommand) {
+		steps.push("      - name: Declared check setup", "        run: " + yamlScalar(provisioning.setupCommand));
+	}
+	if (provisioning.browsers.length > 0) {
+		const runner = provisioning.tools.includes("bun") ? "bunx" : "npx";
+		steps.push(
+			"      - name: Install declared Playwright browsers",
+			"        run: " + runner + " playwright install --with-deps " + provisioning.browsers.join(" "),
+		);
+	}
+	return steps;
+}
+
+function jobHeader(id, name, events, provisioning, permissions) {
+	const eventGate = events.map((event) => "github.event_name == '" + event + "'").join(" || ");
+	const lines = [
+		"  " + id + ":",
+		"    name: " + yamlScalar(name),
+		// A pull_request `edited` run exists so the up-to-date checkbox gate re-evaluates;
+		// it must not rerun the heavy checks, and drafts report at ready_for_review instead.
+		"    if: ${{ (" +
+			eventGate +
+			") && github.event.action != 'edited' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}",
+		"    runs-on: " +
+			(Array.isArray(provisioning.runsOn) ? "[" + provisioning.runsOn.join(", ") + "]" : provisioning.runsOn),
+	];
+	if (provisioning.timeoutMinutes) lines.push("    timeout-minutes: " + provisioning.timeoutMinutes);
+	const scopes = Object.keys(permissions).length > 0 ? permissions : { contents: "read" };
+	lines.push("    permissions:");
+	for (const [scope, level] of Object.entries(scopes)) lines.push("      " + scope + ": " + level);
+	const services = Object.entries(provisioning.services);
+	if (services.length > 0) {
+		lines.push("    services:");
+		for (const [serviceName, service] of services) {
+			lines.push("      " + serviceName + ":", "        image: " + yamlScalar(service.image));
+			if (Object.keys(service.env).length > 0) {
+				lines.push("        env:");
+				for (const [key, value] of Object.entries(service.env))
+					lines.push("          " + key + ": " + yamlScalar(value));
+			}
+			if (service.ports.length > 0) {
+				lines.push("        ports:");
+				for (const port of service.ports) lines.push("          - " + yamlScalar(port));
+			}
+			if (service.options) lines.push("        options: " + yamlScalar(service.options));
+		}
+	}
+	if (Object.keys(provisioning.env).length > 0) {
+		lines.push("    env:");
+		for (const [key, value] of Object.entries(provisioning.env)) lines.push("      " + key + ": " + yamlScalar(value));
+	}
+	if (provisioning.workingDirectory) {
+		lines.push(
+			"    defaults:",
+			"      run:",
+			"        working-directory: " + yamlScalar(provisioning.workingDirectory),
+		);
+	}
+	lines.push("    steps:");
+	return lines;
+}
+
+function qualityJobLines(id, name, kind, release, upstream) {
+	const provisioning = parseProvisioning(undefined, "named check provisioning");
+	return [
+		...jobHeader(id, name, ["push", "pull_request", "workflow_dispatch"], provisioning, {}),
+		...installDfSteps(release, upstream),
+		...detectSteps(),
+		...ecosystemSteps(),
+		"      - name: Execute " + kind + " quality actions",
+		"        run: |",
+		"          set -euo pipefail",
+		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci quality --repo "$GITHUB_WORKSPACE" --kind ' +
+			kind +
+			" --workers 4",
+	];
+}
+
+function declaredJobLines(check, release, upstream) {
+	if (check.type === "up_to_date") {
+		const lines = [
+			"  " + check.id + ":",
+			"    name: " + yamlScalar(check.name),
+			"    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}",
+			"    runs-on: ubuntu-latest",
+			"    timeout-minutes: 5",
+			"    permissions:",
+			...(Object.keys(check.permissions).length > 0
+				? Object.entries(check.permissions).map(([scope, level]) => "      " + scope + ": " + level)
+				: ["      contents: read"]),
+			"    steps:",
+		];
+		if (check.requiredCheckboxes.length > 0) {
+			lines.push(
+				"      - name: Ready means the declared checkboxes are checked",
+				"        env:",
+				"          PR_BODY: ${{ github.event.pull_request.body }}",
+				"        run: |",
+				"          ok=1",
+			);
+			for (const label of check.requiredCheckboxes) {
+				const pattern = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll("'", "'\\''");
+				lines.push(
+					"          grep -qiE '^- \\[x\\] " +
+						pattern +
+						'\' <<<"$PR_BODY" || { echo "::error::Ready PR without checked checkbox: ' +
+						label.replaceAll('"', '\\"') +
+						'"; ok=0; }',
+				);
+			}
+			lines.push('          [ "$ok" = 1 ]');
+		}
+		lines.push(
+			"      - name: Head contains base tip",
+			"        env:",
+			"          GH_TOKEN: ${{ github.token }}",
+			"          BASE: ${{ github.event.pull_request.base.ref }}",
+			"          HEAD_SHA: ${{ github.event.pull_request.head.sha }}",
+			"        run: |",
+			'          status=$(gh api "repos/${{ github.repository }}/compare/$BASE...$HEAD_SHA" --jq .status)',
+			'          echo "compare $BASE...$HEAD_SHA: $status"',
+			'          case "$status" in',
+			'            ahead|identical) echo "Up to date with $BASE." ;;',
+			'            *) echo "::error::Branch is behind $BASE ($status). Update the branch so its head contains the base tip."; exit 1 ;;',
+			"          esac",
+		);
+		return lines;
+	}
+	const lines = [
+		...jobHeader(check.id, check.name, check.events, check.provisioning, check.permissions),
+		...installDfSteps(release, upstream),
+	];
+	if (check.qualityKinds.length > 0) lines.push(...detectSteps(), ...ecosystemSteps());
+	lines.push(...provisioningSteps(check.provisioning));
+	for (const kind of check.qualityKinds) {
+		lines.push(
+			"      - name: Execute " + kind + " quality actions",
+			"        run: |",
+			"          set -euo pipefail",
+			'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci quality --repo "$GITHUB_WORKSPACE" --kind ' +
+				kind +
+				" --workers 4",
+		);
+	}
+	if (check.command) lines.push("      - name: Declared check command", "        run: " + yamlScalar(check.command));
+	return lines;
+}
+
+/**
+ * The bridge workflow GitHub reads from the repository. With a pinned release it carries
+ * the flattened named jobs branch protection can require (Typecheck, Lint, Format, Test
+ * unless a declared check claims the test kind, and every `repo.environment.checks`
+ * declaration under its exact name) beside the governed caller for agent, issue-binding
+ * and approval automation. Without a release it renders the previous governed-only form,
+ * which the installer still recognizes as its own when replacing it.
+ */
+export function renderDefaultBridge(slug, sourceBranch = "main", options = null) {
+	if (!/^[A-Za-z0-9._/-]+$/.test(slug) || !/^[A-Za-z0-9._/-]+$/.test(sourceBranch))
+		throw new Error("Invalid bridge target");
+	if (!options?.release) return renderGovernedOnlyBridge(slug, sourceBranch);
+	const release = options.release;
+	verifyRelease(release);
+	const upstream = options.upstream ?? "marius-patrik/DarkFactory";
+	if (!/^[A-Za-z0-9._/-]+$/.test(upstream)) throw new Error("Invalid upstream slug");
+	const checks = parseDeclaredChecks(options.checks);
+	const lines = [
+		BRIDGE_MARKER,
+		"# GitHub requires issues, workflow_dispatch and schedules on the default branch.",
+		"# Named check jobs are flattened here so branch protection can require their exact",
+		"# names; configuration and the governed caller reside on the default branch.",
+		"name: DarkFactory Runtime",
+		"on:",
+		"  push:",
+		"    branches: [" + sourceBranch + "]",
+		"  pull_request:",
+		"    types: [opened, edited, synchronize, reopened, ready_for_review]",
+		"  issues:",
+		"    types: [opened, labeled, unlabeled, closed, reopened]",
+		"  issue_comment:",
+		"    types: [created]",
+		"  pull_request_review_comment:",
+		"    types: [created]",
+		"  pull_request_review:",
+		"    types: [submitted]",
+		"  workflow_dispatch:",
+		"  schedule:",
+		'    - cron: "43 5 * * *"',
+		"permissions:",
+		"  contents: write",
+		"  issues: write",
+		"  pull-requests: write",
+		"  actions: write",
+		"  repository-projects: write",
+		"jobs:",
+	];
+	for (const job of NAMED_KIND_JOBS) lines.push(...qualityJobLines(job.id, job.name, job.kind, release, upstream));
+	if (!checks.some((check) => check.qualityKinds.includes("test")))
+		lines.push(...qualityJobLines("test", "Test", "test", release, upstream));
+	for (const check of checks) lines.push(...declaredJobLines(check, release, upstream));
+	lines.push("  governed:", "    uses: ./.github/workflows/darkfactory-control.yml", "    secrets: inherit");
+	return lines.join("\n") + "\n";
+}
+
+function renderGovernedOnlyBridge(slug, sourceBranch = "main") {
 	if (!/^[A-Za-z0-9._/-]+$/.test(slug) || !/^[A-Za-z0-9._/-]+$/.test(sourceBranch))
 		throw new Error("Invalid bridge target");
 	return (
@@ -379,10 +938,27 @@ export async function retireLegacyControl({
 		legacy.files[CONTROL_CONFIG],
 		receiptPath,
 	);
+	// The bridge is installer-owned in either its flattened named-check form (derived
+	// from the receipt release and the declared checks in the installed config) or the
+	// previous governed-only form; anything else is not proven ours.
+	let bridgeOwned = renderDefaultBridge(slug, sourceBranch) === mainFiles[DEFAULT_BRIDGE];
+	if (!bridgeOwned) {
+		try {
+			const installed = JSON.parse(mainFiles[CONTROL_CONFIG]);
+			bridgeOwned =
+				renderDefaultBridge(slug, sourceBranch, {
+					release: receipt.release,
+					upstream,
+					checks: installed?.repo?.environment?.checks,
+				}) === mainFiles[DEFAULT_BRIDGE];
+		} catch {
+			bridgeOwned = false;
+		}
+	}
 	if (
 		expected[CONTROL_CONFIG] !== mainFiles[CONTROL_CONFIG] ||
 		expected[CONTROL_WORKFLOW] !== mainFiles[CONTROL_WORKFLOW] ||
-		renderDefaultBridge(slug, sourceBranch) !== mainFiles[DEFAULT_BRIDGE]
+		!bridgeOwned
 	)
 		return "retained: configuration differs";
 	const endpoint = "/repos/" + slug;

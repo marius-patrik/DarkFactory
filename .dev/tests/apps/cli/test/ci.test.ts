@@ -151,7 +151,7 @@ describe("df ci CLI commands", () => {
 		try {
 			await writeFile(join(temp, "package.json"), JSON.stringify({ name: "consumer", scripts: { test: "bun test" } }));
 			const { fetch } = scripted([
-				json({ check_runs: [{ name: "quality", status: "in_progress", conclusion: null }] }),
+				json({ check_runs: [{ name: "Typecheck", status: "in_progress", conclusion: null }] }),
 				json({ statuses: [] }),
 			]);
 			const repo = new GitHubRepository(new GitHubClient({ token: "test", fetch }), "owner", "repo");
@@ -175,10 +175,11 @@ describe("df ci CLI commands", () => {
 			const { fetch } = scripted([
 				json({ head: { ref: "mutable-branch", sha } }),
 				json({
-					check_runs: [
-						{ name: "quality", status: "completed", conclusion: "success" },
-						{ name: "verify-bound-issue", status: "completed", conclusion: "success" },
-					],
+					check_runs: ["Typecheck", "Lint", "Format", "Test"].map((name) => ({
+						name,
+						status: "completed",
+						conclusion: "success",
+					})),
 				}),
 				json({ statuses: [] }),
 			]);
@@ -201,10 +202,11 @@ describe("df ci CLI commands", () => {
 			await writeFile(join(temp, "package.json"), JSON.stringify({ name: "consumer", scripts: { test: "bun test" } }));
 			const { fetch } = scripted([
 				json({
-					check_runs: [
-						{ name: "quality", status: "completed", conclusion: "success" },
-						{ name: "verify-bound-issue", status: "completed", conclusion: "success" },
-					],
+					check_runs: ["Typecheck", "Lint", "Format", "Test"].map((name) => ({
+						name,
+						status: "completed",
+						conclusion: "success",
+					})),
 				}),
 				json({ statuses: [] }),
 			]);
@@ -215,6 +217,25 @@ describe("df ci CLI commands", () => {
 				log: (line) => output.push(line),
 			});
 			expect(JSON.parse(output.join("")).state).toBe("green");
+		} finally {
+			await rm(temp, { recursive: true, force: true });
+		}
+	});
+
+	it("rejects an unknown quality kind and fails closed with no actions", async () => {
+		const errors: string[] = [];
+		const context = { log: () => undefined, error: (line: string) => errors.push(line) };
+		expect(await runCiCli(["quality", "--kind", "smoke"], context)).toBe(2);
+		expect(errors.join("\n")).toContain("--kind must be one of");
+		const temp = await mkdtemp(join(tmpdir(), "df-ci-kind-empty-"));
+		try {
+			const kindErrors: string[] = [];
+			const code = await runCiCli(["quality", "--repo", temp, "--kind", "typecheck", "--json"], {
+				log: () => undefined,
+				error: (line) => kindErrors.push(line),
+			});
+			expect(code).toBe(1);
+			expect(kindErrors.join("\n")).toContain("No executable quality actions");
 		} finally {
 			await rm(temp, { recursive: true, force: true });
 		}

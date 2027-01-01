@@ -9,6 +9,7 @@ import {
 	DEFAULT_BRIDGE,
 	digestOf,
 	inspectManaged,
+	parseDeclaredChecks,
 	readLegacyControl,
 	renderControlConfig,
 	renderControlWorkflow,
@@ -38,38 +39,21 @@ test("the event bridge only calls the same-commit local workflow on main", () =>
 	assert.notEqual(legacy, bridge);
 });
 
-test("control workflow executes the released single-runner quality plan with immutable governance refs", () => {
+test("control workflow carries only governed automation; quality jobs are flattened into the bridge", () => {
 	const rendered = renderControlWorkflow(slug, release);
-	assert.match(rendered, /sha256sum --check/);
-	assert.match(rendered, / ci matrix --repo /);
-	assert.match(rendered, / ci quality --repo /);
-	// Generated config is materialized from repo.dfconfig after df installs
-	// and before matrix detection reads the tree.
-	assert.match(rendered, / ci native-config --write --repo /);
-	assert.ok(rendered.indexOf("ci native-config --write") < rendered.indexOf("ci matrix --repo"));
-	assert.ok(rendered.indexOf("Install SHA256-verified released df") < rendered.indexOf("ci native-config --write"));
-	assert.match(rendered, /name: Install declared system packages/);
-	assert.match(rendered, /steps\.detect\.outputs\.system-packages/);
-	assert.match(rendered, /apt-get install -y --no-install-recommends \$DF_SYSTEM_PACKAGES/);
-	assert.match(rendered, /name: Execute complete quality plan on one runner/);
-	assert.doesNotMatch(rendered, /Run detected quality action/);
+	// A reusable workflow reports "<caller> / <called>", which branch protection cannot
+	// name exactly, so no quality job lives behind the governed caller any more.
+	assert.doesNotMatch(rendered, /released-df-quality|ci quality|ci matrix/);
 	assert.match(rendered, /agent\.yml@a{40}/);
 	assert.match(rendered, /verify-pr-issue\.yml@a{40}/);
 	assert.match(rendered, /pr-approval-automerge\.yml@a{40}/);
 	assert.doesNotMatch(rendered, /ref: darkfactory|\.darkfactory-managed/);
-	assert.match(rendered, /Install Python package managers and quality tooling/);
-	assert.match(rendered, /python -m pip install pytest/);
-	assert.match(rendered, /--workers 4/);
 
 	const workflow = Bun.YAML.parse(rendered);
 	const bridge = Bun.YAML.parse(renderDefaultBridge(slug));
 	assert.ok(Object.hasOwn(workflow.on, "workflow_call"));
-	assert.deepEqual(Object.keys(workflow.jobs).sort(), ["agent", "approvals", "issue-binding", "quality"]);
+	assert.deepEqual(Object.keys(workflow.jobs).sort(), ["agent", "approvals", "issue-binding"]);
 	assert.equal(bridge.jobs.governed.uses, "./.github/workflows/darkfactory-control.yml");
-	assert.ok(workflow.jobs.quality.steps.every((step) => step.with?.ref !== "darkfactory"));
-	assert.equal(workflow.jobs["detect"], undefined);
-	assert.equal(workflow.jobs["execute-quality"], undefined);
-	assert.match(rendered, /\$RUNNER_TEMP\/darkfactory\/df-linux-x64/);
 	// Disabled automation gates the control jobs themselves, so no reusable workflow is called
 	// and no runner is queued while the switch is off.
 	assert.match(workflow.jobs.agent.if, /vars\.AGENT_ENABLED == 'true'/);
@@ -303,4 +287,123 @@ test("legacy installer ref with extra CI changes must remain if its PR did not m
 		["retained: unowned changes"],
 	);
 	assert.equal(calls.filter((x) => x.method === "DELETE").length, 0);
+});
+
+const declaredChecks = {
+	Verify: {
+		command: "bun .dev/scripts/verify.ts --shard=tests",
+		quality_kinds: ["test"],
+		provisioning: {
+			tools: ["bun"],
+			system_packages: ["ffmpeg"],
+			browsers: ["chromium"],
+			services: {
+				postgres: {
+					image: "postgres:16",
+					env: { POSTGRES_PASSWORD: "ci" },
+					ports: ["5432:5432"],
+					options: "--health-cmd pg_isready",
+				},
+			},
+			setup_command: "bun install --frozen-lockfile",
+			env: { CI: "true" },
+			timeout_minutes: 60,
+			runs_on: "ubuntu-24.04",
+		},
+	},
+	"Dead code": {
+		command: "bun run dead-code",
+		provisioning: { tools: ["bun"], setup_command: "bun install --frozen-lockfile" },
+	},
+	"Up to date with base": {
+		type: "up_to_date",
+		required_checkboxes: ["Contract complete", "Code review complete"],
+	},
+};
+
+test("bridge flattens named kind jobs and declared checks under their exact names", () => {
+	const bridge = renderDefaultBridge("marius-patrik/DockFlow", "dev", { release, checks: declaredChecks });
+	const parsed = Bun.YAML.parse(bridge);
+	assert.deepEqual(
+		Object.values(parsed.jobs)
+			.map((job) => job.name)
+			.filter(Boolean)
+			.sort(),
+		["Dead code", "Format", "Lint", "Typecheck", "Up to date with base", "Verify"],
+	);
+	assert.equal(parsed.jobs.governed.uses, "./.github/workflows/darkfactory-control.yml");
+	assert.ok(parsed.on.pull_request.types.includes("edited"));
+	// Each kind job materializes native config before detection and runs only its kind.
+	for (const [id, kind] of [
+		["typecheck", "typecheck"],
+		["lint", "lint"],
+		["format", "format_check"],
+		["verify", "test"],
+	]) {
+		const steps = parsed.jobs[id].steps.map((step) => step.run ?? "").join("\n");
+		assert.ok(steps.indexOf("ci native-config --write") < steps.indexOf("ci matrix --repo"), id);
+		assert.ok(steps.indexOf("ci matrix --repo") < steps.indexOf("ci quality --repo"), id);
+		assert.match(steps, new RegExp("ci quality .* --kind " + kind + " "));
+		assert.match(parsed.jobs[id].if, /github\.event\.action != 'edited'/);
+	}
+	// Verify claims the test kind, so no separate Test job is reported.
+	assert.equal(parsed.jobs.test, undefined);
+	// Declared provisioning derives services, packages, browsers, setup and env.
+	assert.equal(parsed.jobs.verify.services.postgres.image, "postgres:16");
+	assert.deepEqual(parsed.jobs.verify.services.postgres.ports, ["5432:5432"]);
+	assert.equal(parsed.jobs.verify.env.CI, "true");
+	assert.equal(parsed.jobs.verify["timeout-minutes"], 60);
+	assert.equal(parsed.jobs.verify["runs-on"], "ubuntu-24.04");
+	const verifySteps = parsed.jobs.verify.steps.map((step) => step.run ?? "").join("\n");
+	assert.match(verifySteps, /apt-get install -y --no-install-recommends ffmpeg/);
+	assert.match(verifySteps, /playwright install --with-deps chromium/);
+	assert.match(verifySteps, /bun install --frozen-lockfile/);
+	assert.match(verifySteps, /verify\.ts --shard=tests/);
+	// Dead code materializes before its command (no package.json in a fresh checkout).
+	const deadSteps = parsed.jobs["dead-code"].steps.map((step) => step.run ?? "").join("\n");
+	assert.ok(deadSteps.indexOf("ci native-config --write") < deadSteps.indexOf("bun run dead-code"));
+	// Up to date is the compare-API ancestor gate plus the declared checkbox gate, and
+	// it alone re-evaluates on a pull_request body edit.
+	const upToDate = parsed.jobs["up-to-date-with-base"];
+	assert.match(upToDate.if, /github\.event_name == 'pull_request'/);
+	assert.doesNotMatch(upToDate.if, /edited/);
+	const upSteps = upToDate.steps.map((step) => step.run ?? "").join("\n");
+	assert.match(upSteps, /Contract complete/);
+	assert.match(upSteps, /Code review complete/);
+	assert.match(upSteps, /compare\/\$BASE\.\.\.\$HEAD_SHA/);
+	assert.match(upSteps, /ahead\|identical/);
+});
+
+test("bridge reports Test when no declared check claims the test kind", () => {
+	const parsed = Bun.YAML.parse(renderDefaultBridge(slug, "main", { release }));
+	assert.deepEqual(
+		Object.values(parsed.jobs)
+			.map((job) => job.name)
+			.filter(Boolean)
+			.sort(),
+		["Format", "Lint", "Test", "Typecheck"],
+	);
+});
+
+test("declared checks fail closed on anything the template cannot derive exactly", () => {
+	assert.throws(() => parseDeclaredChecks({ Typecheck: { command: "x" } }), /redeclares/);
+	assert.throws(() => parseDeclaredChecks({ Verify: { quality_kinds: ["lint"] } }), /may only claim "test"/);
+	assert.throws(
+		() => parseDeclaredChecks({ Verify: { quality_kinds: ["test"] }, Smoke: { quality_kinds: ["test"] } }),
+		/both claim/,
+	);
+	assert.throws(() => parseDeclaredChecks({ Verify: {} }), /neither a command nor/);
+	assert.throws(() => parseDeclaredChecks({ Verify: { command: "x", bogus: true } }), /unknown field/);
+	assert.throws(
+		() => parseDeclaredChecks({ Verify: { command: "x", provisioning: { system_packages: ["ffmpeg; rm"] } } }),
+		/invalid apt package/,
+	);
+	assert.throws(
+		() => parseDeclaredChecks({ "Up to date with base": { type: "up_to_date", command: "x" } }),
+		/takes no command/,
+	);
+	assert.throws(
+		() => parseDeclaredChecks({ Verify: { command: "x", provisioning: { browsers: ["safari"] } } }),
+		/unsupported value/,
+	);
 });

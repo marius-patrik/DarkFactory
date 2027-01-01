@@ -373,14 +373,27 @@ export function planMainInstallation({
 		return { changes, conflicts: merged.conflicts.map((p) => `Divergent main/control configuration: ${p}`) };
 	}
 	let files;
+	let newBridge;
 	try {
 		files = controlFiles(slug, base, release, upstream, merged.content, receiptPath);
+		// The bridge carries the flattened named jobs, derived from the declared checks
+		// in the merged canonical config; an underivable declaration is a conflict, not
+		// a silently reduced bridge.
+		newBridge = renderDefaultBridge(slug, base, {
+			release,
+			upstream,
+			checks: merged.content ? JSON.parse(merged.content)?.repo?.environment?.checks : undefined,
+		});
 	} catch (error) {
 		return { changes, conflicts: [String(error)] };
 	}
 	const oldBridge = current(DEFAULT_BRIDGE);
-	const newBridge = renderDefaultBridge(slug, base);
-	if (oldBridge !== null && oldBridge !== newBridge && oldBridge !== renderLegacyDefaultBridge(slug, base)) {
+	if (
+		oldBridge !== null &&
+		oldBridge !== newBridge &&
+		oldBridge !== renderLegacyDefaultBridge(slug, base) &&
+		oldBridge !== renderDefaultBridge(slug, base)
+	) {
 		// The previous released-binary smoke is machine-generated and can be replaced,
 		// but only if its rendered bytes match the version it declares.
 		const tag = oldBridge.match(/^\s+DF_TAG: "([^"]+)"$/m)?.[1];

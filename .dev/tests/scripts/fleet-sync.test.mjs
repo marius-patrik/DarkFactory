@@ -153,10 +153,9 @@ test("migration replaces only a provably canonical old bridge and imports sealed
 test("reinstall is idempotent with valid receipt and no legacy branch", () => {
 	const files = controlFiles(slug, "main", next, "marius-patrik/DarkFactory");
 	const mainFiles = Object.fromEntries(
-		Object.entries({ ...files, [DEFAULT_BRIDGE]: renderDefaultBridge(slug) }).map(([path, content]) => [
-			path,
-			{ content, sha: "f".repeat(40) },
-		]),
+		Object.entries({ ...files, [DEFAULT_BRIDGE]: renderDefaultBridge(slug, "main", { release: next }) }).map(
+			([path, content]) => [path, { content, sha: "f".repeat(40) }],
+		),
 	);
 	const plan = planMainInstallation({
 		slug,
@@ -471,4 +470,46 @@ test("ambiguous GitHub mutations are never retried after HTTP 500", async () => 
 	} finally {
 		globalThis.fetch = original;
 	}
+});
+
+test("declared checks in the canonical config derive flattened bridge jobs; invalid ones conflict", () => {
+	const config = JSON.stringify({
+		repo: {
+			environment: {
+				checks: {
+					Verify: { command: "bun verify", quality_kinds: ["test"] },
+					"Up to date with base": { type: "up_to_date", required_checkboxes: ["Contract complete"] },
+				},
+			},
+		},
+		docs: {},
+		providers: {},
+	});
+	const plan = planMainInstallation({
+		slug,
+		base: "main",
+		release: next,
+		upstream: "marius-patrik/DarkFactory",
+		mainFiles: { [CONTROL_CONFIG]: { content: config } },
+		legacy: null,
+	});
+	assert.deepEqual(plan.conflicts, []);
+	const bridge = plan.changes.find((x) => x.path === DEFAULT_BRIDGE).content;
+	assert.match(bridge, /name: "Verify"/);
+	assert.match(bridge, /name: "Up to date with base"/);
+	assert.match(bridge, /name: "Typecheck"/);
+	const invalid = planMainInstallation({
+		slug,
+		base: "main",
+		release: next,
+		upstream: "marius-patrik/DarkFactory",
+		mainFiles: {
+			[CONTROL_CONFIG]: {
+				content: JSON.stringify({ repo: { environment: { checks: { Typecheck: { command: "x" } } } } }),
+			},
+		},
+		legacy: null,
+	});
+	assert.equal(invalid.changes.length, 0);
+	assert.match(invalid.conflicts.join(" "), /redeclares/);
 });
