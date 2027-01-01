@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { detectRepositoryEvidence } from "../../../core/src/repository-evidence.ts";
-import { type NativeConfigStatus, reconcileNativeConfigs } from "./native-config.ts";
+import { type NativeConfigState, type NativeConfigStatus, reconcileNativeConfigs } from "./native-config.ts";
 import {
 	renderWorkflowTemplate,
 	STANDARD_WORKFLOW_TEMPLATES,
@@ -37,7 +37,7 @@ interface UpdateReport {
 }
 interface WorkflowDriftItem {
 	file: string;
-	status: "in_sync" | "outdated" | "modified" | "unmanaged" | "missing";
+	status: NativeConfigState;
 	details?: string;
 }
 
