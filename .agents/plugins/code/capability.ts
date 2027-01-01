@@ -170,6 +170,12 @@ export const capability = defineCapability({
 			command: "cargo test --all-features --workspace",
 		},
 		{
+			kind: "typecheck",
+			description: "Type-check Rust with cargo check.",
+			ecosystems: ["rust"],
+			command: "cargo check --all-features --workspace --all-targets",
+		},
+		{
 			kind: "lint",
 			description: "Run Rust clippy.",
 			ecosystems: ["rust"],
