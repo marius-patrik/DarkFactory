@@ -68,8 +68,7 @@ function resolveMobileDimension(declared, base, label) {
 		throw new Error(label + ".width must be an integer between 240 and 1200");
 	if (!Number.isInteger(height) || height < 320 || height > 2000)
 		throw new Error(label + ".height must be an integer between 320 and 2000");
-	if (width >= height)
-		throw new Error(label + " must be portrait (width < height); it is the mobile dimension");
+	if (width >= height) throw new Error(label + " must be portrait (width < height); it is the mobile dimension");
 	return Object.freeze({ name: "mobile", width, height });
 }
 
@@ -104,11 +103,7 @@ export function resolveScreenshotViewports(declared, label = "viewports") {
 						JSON.stringify(surface) +
 						'; surface ids are lowercase and must not end in "-mobile" (reserved for the mobile capture file)',
 				);
-			surfaces[surface] = resolveMobileDimension(
-				declaredSurfaces[surface],
-				mobile,
-				label + ".surfaces." + surface,
-			);
+			surfaces[surface] = resolveMobileDimension(declaredSurfaces[surface], mobile, label + ".surfaces." + surface);
 		}
 	}
 	return Object.freeze({ mobile, surfaces: Object.freeze(surfaces) });

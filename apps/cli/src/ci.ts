@@ -445,7 +445,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						runUrl: getOption(args, "--run-url") || undefined,
 						canonicalDir,
 						viewports,
-				});
+					});
 					log(
 						`Screenshots: ${captures.length} captured for ${headSha.slice(0, 9)}; comment ${result.action}` +
 							(result.commentId ? ` (${result.commentId})` : "") +

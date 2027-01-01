@@ -190,7 +190,9 @@ export function validateScreenshotViewports(
 	}
 	for (const capture of mobile.values())
 		if (!desktop.has(capture.surface))
-			throw new Error(`screenshot ${capture.file} has no desktop capture for surface ${JSON.stringify(capture.surface)}`);
+			throw new Error(
+				`screenshot ${capture.file} has no desktop capture for surface ${JSON.stringify(capture.surface)}`,
+			);
 }
 
 /** Inputs for the one screenshots comment on a pull request. */
