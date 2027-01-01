@@ -122,6 +122,45 @@ describe("repository evidence and capability actions", () => {
 		);
 	});
 
+	test("declared system packages ride the matrix for their ecosystem only", async () => {
+		const root = await fixture();
+		await writeFile(
+			join(root, "repo.dfconfig"),
+			JSON.stringify({
+				repo: {
+					environment: {
+						setup: {
+							node: { system_packages: ["ffmpeg", "ffmpeg"] },
+							python: { system_packages: ["libglib2.0-dev"] },
+						},
+					},
+				},
+			}),
+		);
+		const evidence = await detectRepositoryEvidence(root);
+		const resolution = resolveRepositoryActions(evidence, [codeCapability, paperCapability, mathCapability]);
+		// Declaring packages keeps the capability-detected setup command.
+		const node = resolution.packages.find((entry) => entry.package.id === "node:.")!;
+		expect(node.actions.setup.command).toBeDefined();
+		expect(node.actions.setup.metadata).toEqual({ system_packages: ["ffmpeg"] });
+		const matrix = qualityMatrix(resolution);
+		expect(matrix.filter((entry) => entry.packageId === "node:.").every((entry) => entry.systemPackages === "ffmpeg")).toBe(true);
+		expect(
+			matrix.filter((entry) => entry.packageId === "python:python").every((entry) => entry.systemPackages === "libglib2.0-dev"),
+		).toBe(true);
+		expect(matrix.filter((entry) => entry.packageId === "typst:paper").every((entry) => entry.systemPackages === undefined)).toBe(true);
+	});
+
+	test("an invalid system package name fails closed", async () => {
+		const root = await fixture();
+		await writeFile(
+			join(root, "repo.dfconfig"),
+			JSON.stringify({ repo: { environment: { setup: { node: { system_packages: ["ffmpeg; rm -rf /"] } } } } }),
+		);
+		const evidence = await detectRepositoryEvidence(root);
+		expect(() => resolveRepositoryActions(evidence, [codeCapability])).toThrow("invalid apt package");
+	});
+
 	test("does not silently fall back when an action is unsupported", async () => {
 		const root = await fixture();
 		const evidence = await detectRepositoryEvidence(root);
