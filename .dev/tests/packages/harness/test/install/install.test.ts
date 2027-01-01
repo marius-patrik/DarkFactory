@@ -77,11 +77,11 @@ describe("the generated callers", () => {
 		}
 	});
 
-	test("reusable incident reporter callers grant Actions read without dropping issue writes", () => {
+	test("reusable incident reporter callers grant Actions write for runner-acquisition reruns without dropping issue writes", () => {
 		const caller = Bun.YAML.parse(renderCaller("report-failure", { pipelineRepo: "o/p", ref: "abc" })) as {
 			permissions: Record<string, string>;
 		};
-		expect(caller.permissions.actions).toBe("read");
+		expect(caller.permissions.actions).toBe("write");
 		expect(caller.permissions.issues).toBe("write");
 	});
 

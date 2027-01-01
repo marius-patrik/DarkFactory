@@ -1426,8 +1426,9 @@ async function reportFailureCommand(args: string[]): Promise<void> {
 	}
 	const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
 	if (!token) throw new Error("df report-failure needs GH_TOKEN or GITHUB_TOKEN");
-	const readToken = process.env.ACTIONS_READ_TOKEN;
-	if (!readToken) throw new Error("df report-failure needs ACTIONS_READ_TOKEN for Actions API verification");
+	const readToken = process.env.ACTIONS_TOKEN;
+	if (!readToken)
+		throw new Error("df report-failure needs ACTIONS_TOKEN for Actions API verification and runner-acquisition reruns");
 	const [owner, name] = slug.split("/");
 	const repo = new GitHubRepository(new GitHubClient({ token }), owner!, name!);
 	const log = (message: string) => console.log(message);
