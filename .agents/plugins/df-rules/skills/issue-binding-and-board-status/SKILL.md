@@ -31,15 +31,21 @@ operational failure may use one deduplicated incident record when durable follow
 Merged delivery branches are cleaned up when safe. A branch with unique unrepresented recovery/stack
 work is not deleted merely because another PR merged.
 
-Request/PR/project status uses one canonical reconciliation model with the seven states:
+Request/PR/project status uses one canonical reconciliation model. The declared board
+vocabulary (declared once in `repo.labels.statuses` in `repo.dfconfig`, in column order) is:
 
-- `Backlog`
-- `ToDo`
-- `In Progress`
-- `Blocked`
-- `Done`
-- `Superseded`
-- `Dropped`
+- `Backlog` — staged, not yet approved to be worked on
+- `Todo` — approved and ready to be worked on (this spelling; the live label is `Todo`)
+- `In Progress` — actively being worked on, no bound PR yet
+- `In Review` — a ready bound PR is awaiting review/merge
+- `Draft` — a draft bound PR exists; implementation is not finished
+- `Done` — terminal evidence recorded
+
+`Blocked`, `Superseded`, `Dropped` and the legacy `ToDo` spelling remain on the boards after
+`Done` only until #2783 makes the projection, status labels and reconciliation honour a
+declared vocabulary. Until then they are retained legacy columns, not part of the canonical
+vocabulary, and no new work is placed in them: removing them earlier would orphan the items
+sitting in them and canonical-seven enforcement would delete `In Review`/`Draft`/`Todo`.
 
 A Request reaches Done only from its own terminal evidence or explicit valid shared-Planning/
 multi-Request completion.
