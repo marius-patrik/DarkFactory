@@ -371,7 +371,7 @@ declaration, not proof that the pinned DarkFactory code enforces them yet.
 
 The `*.dfconfig` documents are the one canonical authored configuration: the
 root `repo.dfconfig` plus any nested scope documents discovered in the tree
-(for example `packages/lib/package.dfconfig`), whose declarations are relative
+(for example `packages/*/package.dfconfig`), whose declarations are relative
 to their directory and inherit shared templates and variables from ancestor
 scopes. Declared native files are projections of them that the generator
 materializes locally and in CI;
@@ -445,7 +445,7 @@ repo:
 ```
 
 ```yaml
-# packages/lib/package.dfconfig — exports derive from src/**, nothing verbatim
+# packages/*/package.dfconfig — exports derive from src/**, nothing verbatim
 repo:
   environment:
     native_files:
