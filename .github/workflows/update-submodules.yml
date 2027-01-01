@@ -59,7 +59,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.repository == 'marius-patrik/DarkFactory' && 'main' || '' }}
+          # This repository's own runs land their commit on its default branch, resolved from the
+          # event rather than named here: naming it stranded every scheduled run on a branch that
+          # no longer existed after the default branch was renamed. A consumer calling this
+          # workflow keeps the ref it was called from.
+          ref: ${{ github.repository == 'marius-patrik/DarkFactory' && github.event.repository.default_branch || '' }}
           submodules: recursive
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token || secrets.GH_PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
