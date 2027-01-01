@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { type Dirent, existsSync, lstatSync, readdirSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
 
 /** Recognized semantic blocks in a DarkFactory combined configuration document. */
 export type DarkFactoryConfigBlock = "repo" | "docs" | "providers" | "plugins";
@@ -17,7 +18,7 @@ export function darkFactoryDirectory(env: Readonly<Record<string, string | undef
 	return (env.DF_CONFIG_DIR?.trim() || ".agents").replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/$/u, "");
 }
 
-/** JSON document containing DarkFactory configuration blocks. */
+/** JSON/YAML document containing DarkFactory configuration blocks. */
 export interface DarkFactoryConfigDocument {
 	repo?: unknown;
 	docs?: unknown;
@@ -56,13 +57,83 @@ export function resolveConfigDocumentPath(
 	return candidates[0];
 }
 
-/** Parses one JSON-encoded DarkFactory combined configuration document. */
+/**
+ * One nested `*.dfconfig` document discovered below the repository root, for
+ * example `packages/lib/package.dfconfig`. `directory` is the
+ * repository-relative POSIX directory the document scopes ("" at the root);
+ * declarations inside it are relative to that directory and inherit from the
+ * root document and any ancestor nested documents.
+ */
+export interface NestedConfigDocument {
+	/** Absolute path of the document. */
+	path: string;
+	/** Repository-relative POSIX path of the document. */
+	relativePath: string;
+	/** Repository-relative POSIX directory the document scopes; "" at the root. */
+	directory: string;
+}
+
+/**
+ * Discover every nested `*.dfconfig` document in a repository, in
+ * ancestor-before-descendant order (shallower directory first, then path), so
+ * callers can build inheritance chains by directory ancestry. The root
+ * document itself is excluded; any other `*.dfconfig` file is a nested scope
+ * document, whatever its basename (`package.dfconfig`, `repo.dfconfig` in a
+ * subdirectory, `.dfconfig`, …). `.git` and `node_modules` are never entered,
+ * symlinked directories are never followed, and a symlinked `*.dfconfig`
+ * file is refused rather than read through: configuration must live in the
+ * repository it configures.
+ */
+export function discoverNestedConfigDocuments(root: string, rootDocumentPath?: string): NestedConfigDocument[] {
+	const repositoryRoot = resolve(root);
+	const excluded = rootDocumentPath === undefined ? undefined : resolve(rootDocumentPath);
+	const found: NestedConfigDocument[] = [];
+	function walk(directory: string): void {
+		let entries: Dirent<string>[];
+		try {
+			entries = readdirSync(directory, { withFileTypes: true });
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+			throw error;
+		}
+		for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+			const path = join(directory, entry.name);
+			if (entry.isDirectory()) {
+				if (entry.name !== ".git" && entry.name !== "node_modules") walk(path);
+				continue;
+			}
+			if (!entry.name.endsWith(".dfconfig")) continue;
+			if (excluded !== undefined && resolve(path) === excluded) continue;
+			if (entry.isSymbolicLink() || !lstatSync(path).isFile())
+				throw new Error(
+					`Nested DarkFactory configuration ${relative(repositoryRoot, path)} is not a regular file; symlinked configuration is refused.`,
+				);
+			const relativePath = relative(repositoryRoot, path).replaceAll("\\", "/");
+			const slash = relativePath.lastIndexOf("/");
+			found.push({ path, relativePath, directory: slash === -1 ? "" : relativePath.slice(0, slash) });
+		}
+	}
+	walk(repositoryRoot);
+	const depth = (document: NestedConfigDocument): number =>
+		document.directory === "" ? 0 : document.directory.split("/").length;
+	return found.sort((a, b) => depth(a) - depth(b) || a.relativePath.localeCompare(b.relativePath));
+}
+
+/**
+ * Parses one DarkFactory configuration document. Both JSON and YAML syntax
+ * are accepted in every `*.dfconfig` file, root or nested, and documents of
+ * either syntax inherit from each other freely: JSON is a subset of YAML, so
+ * one YAML 1.2 parser reads both. Parsing fails closed: duplicate mapping
+ * keys, multiple documents, tabs in indentation and any other syntax error
+ * are rejected, never partially read. YAML anchors, aliases and merge keys
+ * are resolved by the parser. The document must contain one object.
+ */
 export function parseConfigDocument(source: string, path: string): DarkFactoryConfigDocument {
 	let value: unknown;
 	try {
-		value = JSON.parse(source) as unknown;
+		value = parseYaml(source, { uniqueKeys: true, merge: true }) as unknown;
 	} catch (error) {
-		throw new Error(`Invalid DarkFactory configuration JSON at ${path}: ${String(error)}`);
+		throw new Error(`Invalid DarkFactory configuration (JSON or YAML) at ${path}: ${String(error)}`);
 	}
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
 		throw new Error(`DarkFactory configuration at ${path} must contain an object.`);

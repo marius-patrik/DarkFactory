@@ -625,3 +625,581 @@ describe("native file modes", () => {
 		expect(() => renderNativeFile("hook", { format: "text", content: "x", mode: "100777" })).toThrow("mode");
 	});
 });
+
+async function rawFixture(files: Record<string, string>): Promise<string> {
+	const root = await mkdtemp(join(tmpdir(), "df-native-minimal-"));
+	roots.push(root);
+	for (const [relative, content] of Object.entries(files)) {
+		await mkdir(join(root, dirname(relative)), { recursive: true });
+		await writeFile(join(root, relative), content);
+	}
+	return root;
+}
+
+describe("minimal DRY declarations: templates, vars, groups, derivation, nested scopes", () => {
+	test("DockFlow-shaped fixture: YAML root + per-package package.dfconfig renders byte-identical", async () => {
+		const rootConfig = [
+			"repo:",
+			"  environment:",
+			"    materialize_only: true",
+			"    native_file_vars:",
+			"      version: 0.1.6241",
+			"      license: AGPL-3.0-only",
+			"    native_file_templates:",
+			"      package:",
+			"        format: json",
+			"        required_vars: [version, license]",
+			"        vars: { scope: '@dockflow' }",
+			"        content:",
+			"          name: '${scope}/${dir}'",
+			"          version: '${version}'",
+			"          private: true",
+			"          type: module",
+			"          license: '${license}'",
+			"          exports: {}",
+			"          scripts:",
+			"            typecheck: tsc --noEmit -p tsconfig.json",
+			"      plugin-package:",
+			"        template: package",
+			"        content:",
+			"          name: '@dockflow/plugin-${dir}'",
+			"          scripts:",
+			"            build: bun build src/index.ts",
+			"      package-tsconfig:",
+			"        format: json",
+			"        content: { extends: ../../tsconfig.json, include: [src] }",
+			"      plugin-tsconfig:",
+			"        format: json",
+			"        content: { extends: ../../tsconfig.app.json, include: [src] }",
+			"    native_file_groups:",
+			"      - { paths: 'packages/*/tsconfig.json', template: package-tsconfig }",
+			"      - { paths: 'plugins/*/tsconfig.json', template: plugin-tsconfig }",
+			"",
+		].join("\n");
+		const deriveExports = [
+			"        derive:",
+			"          exports:",
+			"            files: src",
+			"            extensions: ['.ts', '.tsx']",
+			"            exclude: ['**/*.test.*', '**/*.d.ts']",
+			"            key: '.${subpath}'",
+			"            value: { types: './src/${file}', default: './src/${file}' }",
+		];
+		const libConfig = [
+			"repo:",
+			"  environment:",
+			"    native_files:",
+			"      package.json:",
+			"        template: package",
+			...deriveExports,
+			"        content:",
+			"          dependencies: { zod: 4.6.6 }",
+			"",
+		].join("\n");
+		const vectorConfig = [
+			"repo:",
+			"  environment:",
+			"    native_files:",
+			"      package.json:",
+			"        template: plugin-package",
+			...deriveExports,
+			"        content:",
+			"          dependencies: { '@dockflow/lib': 'workspace:*', react: '^18.2.0' }",
+			"",
+		].join("\n");
+		// Mixed syntax: this nested document is JSON under a YAML root, and it
+		// overrides the grouped tsconfig for its own directory only.
+		const appearanceConfig = JSON.stringify(
+			{
+				repo: {
+					environment: {
+						native_files: {
+							"package.json": {
+								template: "plugin-package",
+								derive: {
+									exports: {
+										files: "src",
+										extensions: [".ts", ".tsx"],
+										exclude: ["**/*.test.*", "**/*.d.ts"],
+										key: ".${subpath}",
+										value: { types: "./src/${file}", default: "./src/${file}" },
+									},
+								},
+								content: { dependencies: {} },
+							},
+							"tsconfig.json": { content: { include: ["src", "tests"] } },
+						},
+					},
+				},
+			},
+			null,
+			2,
+		);
+
+		const files: Record<string, string> = {
+			"repo.dfconfig": rootConfig,
+			"packages/lib/package.dfconfig": libConfig,
+			"packages/lib/src/index.ts": "export {};\n",
+			"packages/lib/src/util/index.ts": "export {};\n",
+			"packages/lib/src/components/button.tsx": "export {};\n",
+			"packages/lib/src/foo.test.ts": "export {};\n",
+			"packages/lib/src/types.d.ts": "export {};\n",
+			"plugins/vector/package.dfconfig": vectorConfig,
+			"plugins/vector/src/index.ts": "export {};\n",
+			"plugins/vector/src/client.ts": "export {};\n",
+			"plugins/vector/src/server/index.ts": "export {};\n",
+			"plugins/appearance/package.dfconfig": appearanceConfig,
+			"plugins/appearance/src/index.ts": "export {};\n",
+		};
+		const libModules: string[] = [];
+		for (let index = 0; index < 60; index++) {
+			const name = `mod-${String(index).padStart(2, "0")}`;
+			libModules.push(name);
+			files[`packages/lib/src/${name}.ts`] = "export {};\n";
+		}
+		const root = await rawFixture(files);
+
+		const exportEntry = (file: string) => ({ types: `./src/${file}`, default: `./src/${file}` });
+		const libExports: Record<string, unknown> = {
+			".": exportEntry("index.ts"),
+			"./components/button": exportEntry("components/button.tsx"),
+		};
+		for (const name of libModules) libExports[`./${name}`] = exportEntry(`${name}.ts`);
+		libExports["./util"] = exportEntry("util/index.ts");
+		const expected: Record<string, unknown> = {
+			"packages/lib/package.json": {
+				name: "@dockflow/lib",
+				version: "0.1.6241",
+				private: true,
+				type: "module",
+				license: "AGPL-3.0-only",
+				exports: libExports,
+				scripts: { typecheck: "tsc --noEmit -p tsconfig.json" },
+				dependencies: { zod: "4.6.6" },
+			},
+			"packages/lib/tsconfig.json": { extends: "../../tsconfig.json", include: ["src"] },
+			"plugins/vector/package.json": {
+				name: "@dockflow/plugin-vector",
+				version: "0.1.6241",
+				private: true,
+				type: "module",
+				license: "AGPL-3.0-only",
+				exports: {
+					".": exportEntry("index.ts"),
+					"./client": exportEntry("client.ts"),
+					"./server": exportEntry("server/index.ts"),
+				},
+				scripts: { typecheck: "tsc --noEmit -p tsconfig.json", build: "bun build src/index.ts" },
+				dependencies: { "@dockflow/lib": "workspace:*", react: "^18.2.0" },
+			},
+			"plugins/vector/tsconfig.json": { extends: "../../tsconfig.app.json", include: ["src"] },
+			"plugins/appearance/package.json": {
+				name: "@dockflow/plugin-appearance",
+				version: "0.1.6241",
+				private: true,
+				type: "module",
+				license: "AGPL-3.0-only",
+				exports: { ".": exportEntry("index.ts") },
+				scripts: { typecheck: "tsc --noEmit -p tsconfig.json", build: "bun build src/index.ts" },
+				dependencies: {},
+			},
+			"plugins/appearance/tsconfig.json": { extends: "../../tsconfig.app.json", include: ["src", "tests"] },
+		};
+
+		const written = await reconcileNativeConfigs(root, true);
+		expect(written.map((item) => item.file).sort()).toEqual(Object.keys(expected).sort());
+		expect(written.every((item) => item.state === "in_sync")).toBe(true);
+		for (const [file, content] of Object.entries(expected))
+			expect(await readFile(join(root, file), "utf8")).toBe(JSON.stringify(content, null, 2) + "\n");
+		expect((await reconcileNativeConfigs(root)).every((item) => item.state === "in_sync")).toBe(true);
+
+		// Line savings on this fixture: the four dfconfig documents against a
+		// verbatim native_files declaration of the same six files (content
+		// lines plus three declaration lines per file).
+		const minimalLines = [rootConfig, libConfig, vectorConfig, appearanceConfig].reduce<number>(
+			(total, document) => total + document.split("\n").length,
+			0,
+		);
+		const verbatimLines = Object.values(expected).reduce<number>(
+			(total, content) => total + JSON.stringify(content, null, 2).split("\n").length + 3,
+			0,
+		);
+		expect(minimalLines).toBeLessThan(verbatimLines / 2);
+		expect({ minimalLines, verbatimLines }).toEqual({ minimalLines: 106, verbatimLines: 351 });
+	});
+
+	test("templates deep-merge, substitute vars, and leave shell/Actions syntax literal", async () => {
+		const root = await genericFixture({
+			native_file_vars: { runner: "ubuntu-latest" },
+			native_file_templates: {
+				workflow: {
+					format: "yaml",
+					vars: { runner: "template-default" },
+					content: {
+						name: "${name}",
+						on: { push: { branches: ["dev"] } },
+						jobs: {
+							test: {
+								"runs-on": "${runner}",
+								steps: [
+									// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expression, asserted literal
+									{ run: "echo $HOME ${HOME} ${{ github.sha }} $${literal}" },
+									{ run: "bun test" },
+								],
+							},
+						},
+					},
+				},
+				unit: {
+					format: "text",
+					vars: { port: "8080" },
+					content: "[Unit]\nDescription=${description}\n[Service]\nExecStart=/usr/bin/${binary} --port ${port}\n",
+				},
+			},
+			native_files: {
+				".github/workflows/ci.yml": {
+					template: "workflow",
+					vars: { name: "CI" },
+					content: { jobs: { test: { steps: [{ run: "bun run check" }] } } },
+				},
+				".github/workflows/nightly.yml": {
+					template: "workflow",
+					vars: { name: "Nightly", runner: "self-hosted" },
+					content: { on: { push: null, schedule: [{ cron: "0 0 * * *" }] } },
+				},
+				"ops/systemd/app.service": {
+					template: "unit",
+					vars: { description: "App", binary: "app" },
+				},
+				"ops/systemd/worker.service": {
+					template: "unit",
+					mode: "100644",
+					vars: { description: "Worker", binary: "worker", port: "9090" },
+				},
+			},
+		});
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+		const ci = JSON.parse(await readFile(join(root, ".github/workflows/ci.yml"), "utf8")) as Record<string, any>;
+		expect(ci.name).toBe("CI");
+		// Environment vars beat template defaults; arrays replace, not concat.
+		expect(ci.jobs.test["runs-on"]).toBe("ubuntu-latest");
+		expect(ci.jobs.test.steps).toEqual([{ run: "bun run check" }]);
+		const nightly = JSON.parse(await readFile(join(root, ".github/workflows/nightly.yml"), "utf8")) as Record<
+			string,
+			any
+		>;
+		expect(nightly.jobs.test["runs-on"]).toBe("self-hosted");
+		// null deletes (merge patch); the inherited steps keep shell and
+		// Actions syntax literal and the escape renders one literal ${...}.
+		expect(nightly.on).toEqual({ schedule: [{ cron: "0 0 * * *" }] });
+		expect(nightly.jobs.test.steps[0].run).toBe("echo $HOME ${HOME} ${{ github.sha }} ${literal}");
+		expect(await readFile(join(root, "ops/systemd/app.service"), "utf8")).toBe(
+			"[Unit]\nDescription=App\n[Service]\nExecStart=/usr/bin/app --port 8080\n",
+		);
+		expect(await readFile(join(root, "ops/systemd/worker.service"), "utf8")).toContain("--port 9090");
+	});
+
+	test("derives workspace lists, tsconfig paths and references from directories", async () => {
+		const root = await rawFixture({
+			"repo.dfconfig": JSON.stringify({
+				repo: {
+					environment: {
+						native_files: {
+							"package.json": {
+								format: "json",
+								content: { name: "root", private: true, workspaces: [] },
+								derive: {
+									workspaces: { dirs: ["packages", "plugins"], exclude: ["legacy"], value: "${path}" },
+								},
+							},
+							"tsconfig.json": {
+								format: "json",
+								content: { compilerOptions: { paths: {} }, references: [] },
+								derive: {
+									"compilerOptions.paths": {
+										dirs: "packages",
+										key: "@scope/${dir}",
+										value: ["./${path}/src/index.ts"],
+									},
+									references: {
+										dirs: ["packages", "plugins"],
+										exclude: ["legacy"],
+										value: { path: "./${path}" },
+									},
+								},
+							},
+						},
+					},
+				},
+			}),
+			"packages/lib/src/index.ts": "export {};\n",
+			"packages/core/src/index.ts": "export {};\n",
+			"plugins/vector/src/index.ts": "export {};\n",
+			"plugins/legacy/src/index.ts": "export {};\n",
+		});
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+		expect(JSON.parse(await readFile(join(root, "package.json"), "utf8"))).toEqual({
+			name: "root",
+			private: true,
+			workspaces: ["packages/core", "packages/lib", "plugins/vector"],
+		});
+		expect(JSON.parse(await readFile(join(root, "tsconfig.json"), "utf8"))).toEqual({
+			compilerOptions: {
+				paths: { "@scope/core": ["./packages/core/src/index.ts"], "@scope/lib": ["./packages/lib/src/index.ts"] },
+			},
+			references: [{ path: "./packages/core" }, { path: "./packages/lib" }, { path: "./plugins/vector" }],
+		});
+	});
+
+	test("nested scopes inherit and shadow templates and vars across mixed syntax", async () => {
+		const root = await rawFixture({
+			"repo.dfconfig": [
+				"repo:",
+				"  environment:",
+				"    native_file_vars: { who: root-env }",
+				"    native_file_templates:",
+				'      greeting: { format: text, vars: { who: template-default }, content: "root ${who}\\n" }',
+				"",
+			].join("\n"),
+			"packages/package.dfconfig": [
+				"repo:",
+				"  environment:",
+				"    native_file_vars: { who: packages }",
+				"    native_file_templates:",
+				'      greeting: { format: text, content: "packages ${who} ${dir}\\n" }',
+				"",
+			].join("\n"),
+			"packages/lib/package.dfconfig": JSON.stringify({
+				repo: { environment: { native_files: { "hello.txt": { template: "greeting" } } } },
+			}),
+			"plugins/vector/package.dfconfig": [
+				"repo:",
+				"  environment:",
+				"    native_files:",
+				"      hello.txt: { template: greeting, vars: { who: vector } }",
+				"",
+			].join("\n"),
+		});
+		expect((await reconcileNativeConfigs(root, true)).every((item) => item.state === "in_sync")).toBe(true);
+		// Ancestor scope shadows the template and the shared variable.
+		expect(await readFile(join(root, "packages/lib/hello.txt"), "utf8")).toBe("packages packages lib\n");
+		// Outside that ancestor, the root template applies; file vars win.
+		expect(await readFile(join(root, "plugins/vector/hello.txt"), "utf8")).toBe("root vector\n");
+	});
+
+	test("JSON root inherits into a YAML nested document; discovery exclude skips fixtures", async () => {
+		const root = await rawFixture({
+			"repo.dfconfig": JSON.stringify({
+				repo: {
+					environment: {
+						dfconfig_discovery_exclude: ["tests/fixtures/**"],
+						native_file_templates: {
+							note: { format: "text", content: "note for ${dir}\n" },
+						},
+					},
+				},
+			}),
+			"packages/lib/package.dfconfig": "repo:\n  environment:\n    native_files:\n      note.txt: { template: note }\n",
+			"tests/fixtures/demo/package.dfconfig":
+				"repo:\n  environment:\n    native_files:\n      note.txt: { template: note }\n",
+		});
+		const written = await reconcileNativeConfigs(root, true);
+		expect(written.map((item) => item.file)).toEqual(["packages/lib/note.txt"]);
+		expect(await readFile(join(root, "packages/lib/note.txt"), "utf8")).toBe("note for lib\n");
+	});
+
+	test("nested documents work without a root document", async () => {
+		const root = await rawFixture({
+			"packages/lib/package.dfconfig":
+				'repo:\n  environment:\n    native_files:\n      note.txt: { format: text, content: "nested only\\n" }\n',
+		});
+		expect((await reconcileNativeConfigs(root, true)).map((item) => item.file)).toEqual(["packages/lib/note.txt"]);
+		expect(await readFile(join(root, "packages/lib/note.txt"), "utf8")).toBe("nested only\n");
+	});
+
+	test("minimal declarations fail closed", async () => {
+		const cases: Array<[Record<string, unknown>, string]> = [
+			[{ native_files: { "x.json": { format: "json", content: {}, bogus: 1 } } }, "unknown field"],
+			[{ native_files: { "x.json": { template: "missing" } } }, "unknown template"],
+			[
+				{
+					native_file_templates: { t: { format: "json", required_vars: ["needed"], content: { name: "${needed}" } } },
+					native_files: { "x.json": { template: "t" } },
+				},
+				"no layer provides",
+			],
+			[
+				{
+					native_file_templates: { t: { format: "json", content: { name: "x" } } },
+					native_files: { "x.json": { template: "t", vars: { unused: "1" } } },
+				},
+				"never used",
+			],
+			[
+				{
+					native_file_templates: { t: { format: "json", content: { name: "${dir}" } } },
+					native_files: { "x.json": { template: "t", vars: { dir: "nope" } } },
+				},
+				"reserved automatic variable",
+			],
+			[
+				{
+					native_file_templates: {
+						a: { template: "b", content: {} },
+						b: { template: "a", content: {} },
+					},
+					native_files: { "x.json": { template: "a" } },
+				},
+				"template cycle",
+			],
+			[
+				{
+					native_file_templates: { t: { format: "text", content: "${a}\n" } },
+					native_files: { "x.txt": { template: "t", vars: { a: "${b}", b: "${a}" } } },
+				},
+				"references itself in a cycle",
+			],
+			[
+				{
+					native_files: {
+						"x.json": {
+							format: "json",
+							content: { exports: {} },
+							derive: { exports: { files: "src", bogus: true, key: ".${subpath}", value: "./${file}" } },
+						},
+					},
+				},
+				"unknown field",
+			],
+			[
+				{
+					native_files: {
+						"x.json": {
+							format: "json",
+							content: {},
+							derive: { exports: { files: "src", key: ".${subpath}", value: "./${file}" } },
+						},
+					},
+				},
+				"no placeholder",
+			],
+			[
+				{
+					native_file_groups: [{ paths: "nowhere/*/x.json", format: "json", content: {} }],
+				},
+				"matches no directory",
+			],
+			[
+				{
+					native_file_groups: [
+						{ paths: "x.json", format: "json", content: {} },
+						{ paths: "x.json", format: "json", content: {} },
+					],
+				},
+				"two native_file_groups",
+			],
+			[{ dfconfig_discovery_exclude: ["tests/**"] }, "matches no nested dfconfig"],
+		];
+		for (const [environment, message] of cases) {
+			const root = await genericFixture(environment);
+			await mkdir(join(root, "src"), { recursive: true });
+			await writeFile(join(root, "src/index.ts"), "export {};\n");
+			await expect(reconcileNativeConfigs(root)).rejects.toThrow(message);
+		}
+
+		// Derivation failures: duplicate keys, empty and missing sources,
+		// unknown derive variables.
+		const duplicate = await rawFixture({
+			"repo.dfconfig": JSON.stringify({
+				repo: {
+					environment: {
+						native_files: {
+							"package.json": {
+								format: "json",
+								content: { exports: {} },
+								derive: {
+									exports: { files: "src", extensions: [".ts"], key: ".${subpath}", value: "./src/${file}" },
+								},
+							},
+						},
+					},
+				},
+			}),
+			"src/foo.ts": "export {};\n",
+			"src/foo/index.ts": "export {};\n",
+		});
+		await expect(reconcileNativeConfigs(duplicate)).rejects.toThrow("duplicate key");
+
+		const empty = await rawFixture({
+			"repo.dfconfig": JSON.stringify({
+				repo: {
+					environment: {
+						native_files: {
+							"package.json": {
+								format: "json",
+								content: { exports: {} },
+								derive: {
+									exports: {
+										files: "src",
+										extensions: [".ts"],
+										exclude: ["**/*.test.ts"],
+										key: ".${subpath}",
+										value: "./src/${file}",
+									},
+								},
+							},
+						},
+					},
+				},
+			}),
+			"src/foo.test.ts": "export {};\n",
+		});
+		await expect(reconcileNativeConfigs(empty)).rejects.toThrow("derived no entries");
+
+		const missingSource = await genericFixture({
+			native_files: {
+				"package.json": {
+					format: "json",
+					content: { exports: {} },
+					derive: { exports: { files: "nope", key: ".${subpath}", value: "./${file}" } },
+				},
+			},
+		});
+		await expect(reconcileNativeConfigs(missingSource)).rejects.toThrow("does not exist");
+
+		const unknownDeriveVar = await rawFixture({
+			"repo.dfconfig": JSON.stringify({
+				repo: {
+					environment: {
+						native_files: {
+							"package.json": {
+								format: "json",
+								content: { exports: {} },
+								derive: { exports: { files: "src", key: "./${nope}", value: "./src/${file}" } },
+							},
+						},
+					},
+				},
+			}),
+			"src/index.ts": "export {};\n",
+		});
+		await expect(reconcileNativeConfigs(unknownDeriveVar)).rejects.toThrow("unknown variable");
+
+		// Nested documents fail closed on root-only and unknown declarations.
+		for (const [nested, message] of [
+			["repo:\n  environment:\n    materialize_only: true\n", "root-document only"],
+			["repo:\n  environment:\n    bogus: {}\n", "unknown field"],
+			["native_files: {}\n", "may only declare"],
+			["repo:\n  identity: { repo: x }\n", "belongs in the root document"],
+		] as Array<[string, string]>) {
+			const root = await rawFixture({
+				"repo.dfconfig": "{}\n",
+				"packages/lib/package.dfconfig": nested,
+			});
+			await expect(reconcileNativeConfigs(root)).rejects.toThrow(message);
+		}
+
+		// Standalone rendering refuses context-dependent declarations.
+		expect(() => renderNativeFile("x.json", { template: "t" })).toThrow("needs repository context");
+	});
+});
