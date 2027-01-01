@@ -832,23 +832,24 @@ describe("release.yml", () => {
 });
 
 describe("branch roles", () => {
-	// There is one branch. The integration branch `develop` was renamed onto `main`, so every
-	// workflow follows the same ref and the promotion gate that asserted "a pull request into main
-	// came from develop" went with it — it was unsatisfiable without a `develop` to require, and it
-	// was the weaker of the two gates, so the surviving lane keeps the full one.
+	// There is one branch: `dev` is the default and integration branch and there is no `main`.
+	// Every workflow follows the same ref and the promotion gate that asserted "a pull request
+	// into the release branch came from the integration branch" went with the second lane — it
+	// was unsatisfiable without a second branch to require, and it was the weaker of the two
+	// gates, so the surviving lane keeps the full one.
 	it("test_every_workflow_follows_the_one_branch: quality and release share a trunk", () => {
 		const identity = repoConfig().identity;
-		expect(identity.default_branch).toBe("main");
-		expect(identity.development_branch).toBe("main");
+		expect(identity.default_branch).toBe("dev");
+		expect(identity.development_branch).toBe("dev");
 		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
-			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
+			expect(push.branches, `${name} must follow the trunk`).toEqual(["dev"]);
 		}
 		// Pages is intentionally stricter than ordinary quality automation:
-		// even a successful main push is not release publication authority.
+		// even a successful dev push is not release publication authority.
 		expect(triggers(parseWorkflow("deploy-docs.yml")).push).toBeUndefined();
 		const mergeGroup = triggers(parseWorkflow("ci.yml")).merge_group as { branches: string[] };
-		expect(mergeGroup.branches).toEqual(["main"]);
+		expect(mergeGroup.branches).toEqual(["dev"]);
 	});
 
 	it("test_the_promotion_gate_is_gone: nothing asserts a develop branch exists", () => {

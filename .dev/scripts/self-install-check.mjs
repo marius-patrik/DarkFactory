@@ -14,7 +14,7 @@ export async function verifySelfInstallation(root) {
 	assert.equal(receipt.managedBy, "DarkFactory");
 	assert.equal(receipt.schema, 2);
 	assert.equal(receipt.slug, "marius-patrik/DarkFactory");
-	assert.equal(receipt.sourceBranch, "main");
+	assert.equal(receipt.sourceBranch, "dev");
 	for (const [path, value] of [
 		[CONTROL_CONFIG, configText],
 		[CONTROL_WORKFLOW, workflowText],
@@ -43,7 +43,7 @@ export async function verifySelfInstallation(root) {
 	assert.doesNotMatch(selfWorkflow, /@darkfactory|ref: darkfactory/);
 	assert.match(receipt.release.tag, /^v[0-9]/);
 	assert.match(receipt.release.sha, /^[a-f0-9]{40}$/);
-	console.log("DarkFactory self-installation on main verified:", receipt.release.tag);
+	console.log("DarkFactory self-installation on dev verified:", receipt.release.tag);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -2,14 +2,14 @@
   "managedBy": "DarkFactory",
   "schema": 2,
   "slug": "marius-patrik/DarkFactory",
-  "sourceBranch": "main",
+  "sourceBranch": "dev",
   "release": {
     "tag": "v0.291.6",
     "sha": "368eb9d75d5d828e7ac17fe590d4dc17b028cebc",
     "digest": "9b601ce17446348fbbac74597067855be7c05f004670cd14d9d77dd40ab545e0"
   },
   "fileHashes": {
-    "repo.dfconfig": "f193b9a4cd3bd37cb34ffa45d507583bee979ff1f3c65e426186b3180089613b",
+    "repo.dfconfig": "de72af08fcd1b02e1d80551a52999c4dd7e9aa509a53d091ab5a8eb5e16536f8",
     ".github/workflows/darkfactory-control.yml": "4f669a2ada4463328eb9fb48ebca2efc95ddceb08e54d8f3cf7cb9929423ba0c"
   }
 }
