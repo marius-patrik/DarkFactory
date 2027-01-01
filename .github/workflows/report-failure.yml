@@ -47,7 +47,10 @@ on:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
 
 permissions:
-  actions: read
+  # Write, not read: a run whose jobs were cancelled before acquiring a runner executed
+  # nothing, so the observer reruns its failed jobs (bounded attempts) instead of filing an
+  # incident for GitHub capacity. Every other failure still only reads and files.
+  actions: write
   contents: read
   issues: write
 
@@ -147,4 +150,4 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
-          ACTIONS_READ_TOKEN: ${{ github.token }}
+          ACTIONS_TOKEN: ${{ github.token }}
