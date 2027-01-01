@@ -15,6 +15,7 @@ import {
 import {
 	listScreenshotCaptures,
 	openCanonicalScreenshotPullRequest,
+	parseScreenshotViewportsEnv,
 	publishScreenshotComment,
 } from "../../../packages/github/src/ci/screenshots.ts";
 import {
@@ -418,6 +419,11 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			const action = args[1];
 			const dir = getOption(args, "--dir") ?? process.env.DF_SCREENSHOTS_DIR ?? "df-screenshots";
 			const canonicalDir = getOption(args, "--canonical-dir") ?? ".dev/screenshots";
+			// The bridge generator derives this from the declaration's canonical viewport
+			// definition; absent only for manual runs, which skip mobile validation.
+			const viewports = process.env.DF_SCREENSHOT_VIEWPORTS
+				? parseScreenshotViewportsEnv(process.env.DF_SCREENSHOT_VIEWPORTS)
+				: undefined;
 			const headSha = getOption(args, "--head") ?? process.env.DF_SCREENSHOT_HEAD_SHA ?? process.env.GITHUB_SHA ?? "";
 			try {
 				if (action === "publish") {
@@ -438,7 +444,8 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						artifactUrl: getOption(args, "--artifact-url") || undefined,
 						runUrl: getOption(args, "--run-url") || undefined,
 						canonicalDir,
-					});
+						viewports,
+				});
 					log(
 						`Screenshots: ${captures.length} captured for ${headSha.slice(0, 9)}; comment ${result.action}` +
 							(result.commentId ? ` (${result.commentId})` : "") +
@@ -462,6 +469,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						repoRoot: repoPath,
 						dir,
 						canonicalDir,
+						viewports,
 						base,
 						issue,
 						headSha,
