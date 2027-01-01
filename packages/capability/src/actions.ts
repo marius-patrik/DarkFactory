@@ -7,8 +7,19 @@ import type {
 } from "./abi.ts";
 import { discoverCapabilities, resolveCapabilities } from "./loader.ts";
 
-/** Per-ecosystem command/versions override declared in the canonical repository contract. */
-type ActionOverride = { command?: string; enabled?: boolean; versions?: readonly string[] };
+/**
+ * Per-ecosystem command/versions override declared in the canonical repository contract.
+ * `system_packages` is meaningful on the `setup` override: apt packages the governed runner must
+ * install before any quality action of that ecosystem runs (ffmpeg, Tauri's glib/gtk/webkit
+ * development libraries, ...). Detection cannot see them, so the repository declares them once
+ * here and every governed workflow derives its provisioning step from the matrix.
+ */
+type ActionOverride = {
+	command?: string;
+	enabled?: boolean;
+	versions?: readonly string[];
+	system_packages?: readonly string[];
+};
 
 /** Canonical exception declaring that one action has no implementation for one ecosystem. */
 interface NotApplicableDeclaration {
@@ -151,6 +162,26 @@ function notApplicableException(
 	return declaration ? { ...declaration, ecosystem: pkg.ecosystem } : undefined;
 }
 
+const SYSTEM_PACKAGE_NAME = /^[a-z0-9][a-z0-9+.-]*$/;
+
+/**
+ * Validates declared system packages fail-closed: a name that is not a plain apt package name is a
+ * configuration error, never shell text interpolated into a governed workflow.
+ */
+function declaredSystemPackages(override: ActionOverride | undefined, ecosystem: string): readonly string[] {
+	const declared = override?.system_packages;
+	if (declared === undefined) return [];
+	if (!Array.isArray(declared))
+		throw new Error(`setup.${ecosystem}.system_packages must be a list of apt package names`);
+	const packages: string[] = [];
+	for (const entry of declared) {
+		if (typeof entry !== "string" || !SYSTEM_PACKAGE_NAME.test(entry))
+			throw new Error(`setup.${ecosystem}.system_packages names invalid apt package ${JSON.stringify(entry)}`);
+		if (!packages.includes(entry)) packages.push(entry);
+	}
+	return packages;
+}
+
 function explicitOverride(
 	evidence: RepositoryActionEvidence,
 	pkg: CapabilityPackageContext,
@@ -201,6 +232,10 @@ function resolveOne(
 		};
 	}
 	const override = explicitOverride(evidence, pkg, kind);
+	// System packages ride on the setup action's metadata so the quality matrix can provision every
+	// job of this ecosystem, whether the setup command itself is declared or capability-detected.
+	const systemPackages = kind === "setup" ? declaredSystemPackages(override, pkg.ecosystem) : [];
+	const provisioning: Record<string, unknown> = systemPackages.length > 0 ? { system_packages: systemPackages } : {};
 	if (override) {
 		if (override.enabled === false) {
 			return {
@@ -222,7 +257,7 @@ function resolveOne(
 				description: `${kind} declared in repo block`,
 				command: override.command,
 				source: "repo.dfconfig",
-				metadata: override.versions ? { versions: override.versions } : undefined,
+				metadata: { ...(override.versions ? { versions: override.versions } : {}), ...provisioning },
 			};
 		}
 	}
@@ -256,6 +291,7 @@ function resolveOne(
 		const metadata = {
 			...(match.result.metadata ?? {}),
 			...(override?.versions ? { versions: override.versions } : {}),
+			...provisioning,
 		};
 		return {
 			kind,
@@ -277,6 +313,7 @@ function resolveOne(
 		description: `No applicable ${kind} action`,
 		source: "unsupported",
 		reason: "missing action",
+		...(Object.keys(provisioning).length > 0 ? { metadata: provisioning } : {}),
 	};
 }
 
@@ -332,6 +369,8 @@ interface QualityMatrixEntry {
 	version?: string;
 	setupCommand?: string;
 	setupCwd?: string;
+	/** Space-joined apt packages declared in `environment.setup.<ecosystem>.system_packages`. */
+	systemPackages?: string;
 }
 
 /** Deterministic executable matrix consumed by CI and required-check synchronization. */
@@ -339,6 +378,10 @@ export function qualityMatrix(resolution: ResolvedRepositoryActions): readonly Q
 	const result: QualityMatrixEntry[] = [];
 	for (const { package: pkg, actions } of resolution.packages) {
 		const setup = actions.setup;
+		const declaredPackages = setup.metadata?.system_packages;
+		const systemPackages = Array.isArray(declaredPackages)
+			? declaredPackages.filter((value): value is string => typeof value === "string" && value.length > 0)
+			: [];
 		for (const kind of REQUIRED_QUALITY_ACTIONS) {
 			const action = actions[kind];
 			if (!action?.supported || !action.command) continue;
@@ -359,6 +402,7 @@ export function qualityMatrix(resolution: ResolvedRepositoryActions): readonly Q
 					...(version ? { version } : {}),
 					...(setup.supported && setup.command ? { setupCommand: setup.command } : {}),
 					...(setup.supported && setup.command ? { setupCwd: pkg.packageManagerRoot } : {}),
+					...(systemPackages.length > 0 ? { systemPackages: systemPackages.join(" ") } : {}),
 				});
 			}
 		}

@@ -133,9 +133,47 @@ because the bridge passes `secrets: inherit`.
 4. Run `df ci matrix --repo "$GITHUB_WORKSPACE"`.
 5. Create one matrix job per detected quality action.
 6. Install the ecosystem toolchain named by the matrix entry.
-7. Run its setup command, then its quality command in its directory.
-8. `released-df-quality` passes only when detection and every detected action
+7. Install the system packages the repository declared for that ecosystem
+   (provisioning contract below).
+8. Run its setup command, then its quality command in its directory.
+9. `released-df-quality` passes only when detection and every detected action
    pass.
+
+#### Provisioning contract: declared system packages
+
+Detection cannot see operating-system libraries a quality action needs, so the
+repository declares them once in `repo.dfconfig`, per ecosystem, under
+`repo.environment.setup.<ecosystem>.system_packages`. `df ci matrix` carries
+them on every matrix entry of that ecosystem as `systemPackages`, and the
+governed workflow installs them with apt before the setup command. Names must
+be plain apt package names; anything else is a configuration error and matrix
+resolution fails closed rather than interpolating shell text.
+
+DockFlow's declaration (ffmpeg for the node media tests, Tauri's Linux
+libraries for the native Rust crate):
+
+```json
+"environment": {
+  "setup": {
+    "node": { "system_packages": ["ffmpeg"] },
+    "rust": {
+      "system_packages": [
+        "libglib2.0-dev",
+        "libgtk-3-dev",
+        "libwebkit2gtk-4.1-dev",
+        "libsoup-3.0-dev",
+        "libjavascriptcoregtk-4.1-dev",
+        "librsvg2-dev",
+        "libayatana-appindicator3-dev",
+        "patchelf"
+      ]
+    }
+  }
+}
+```
+
+Declaring packages does not replace the setup command: a `setup` override
+with only `system_packages` keeps the capability-detected setup command.
 
 This duplicates some DockFlow CI coverage by design during transition. It is
 not a replacement for DockFlow's own required checks until the detected matrix

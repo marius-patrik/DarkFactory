@@ -43,6 +43,9 @@ test("control workflow executes the released single-runner quality plan with imm
 	assert.match(rendered, /sha256sum --check/);
 	assert.match(rendered, / ci matrix --repo /);
 	assert.match(rendered, / ci quality --repo /);
+	assert.match(rendered, /name: Install declared system packages/);
+	assert.match(rendered, /steps\.detect\.outputs\.system-packages/);
+	assert.match(rendered, /apt-get install -y --no-install-recommends \$DF_SYSTEM_PACKAGES/);
 	assert.match(rendered, /name: Execute complete quality plan on one runner/);
 	assert.doesNotMatch(rendered, /Run detected quality action/);
 	assert.match(rendered, /agent\.yml@a{40}/);

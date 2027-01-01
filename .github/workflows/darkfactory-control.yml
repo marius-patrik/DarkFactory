@@ -81,6 +81,13 @@ jobs:
           test: false
       - if: matrix.ecosystem == 'latex'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk
+      - name: Install declared system packages
+        if: matrix.systemPackages != ''
+        env:
+          DF_SYSTEM_PACKAGES: ${{ matrix.systemPackages }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $DF_SYSTEM_PACKAGES
       - if: matrix.setupCommand != ''
         env:
           DF_SETUP_COMMAND: ${{ matrix.setupCommand }}
