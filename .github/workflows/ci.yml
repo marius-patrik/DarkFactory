@@ -29,7 +29,7 @@ jobs:
     name: quality
     if: always()
     needs: [docs-check, nix-agent]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Enforce required companion jobs
         env:
@@ -57,6 +57,16 @@ jobs:
           path: .darkfactory-runtime
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          # The lockfile lives at the runtime root: this repository's
+          # own bun.lock when self-hosting, the pinned runtime's in a
+          # consumer. Hash both; whichever exists keys the cache.
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock', '.darkfactory-runtime/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
       - name: Install DarkFactory runtime
         run: |
           ROOT="$GITHUB_WORKSPACE"
@@ -137,7 +147,7 @@ jobs:
 
   docs-check:
     name: docs-check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -214,6 +224,14 @@ jobs:
         if: steps.docs.outputs.present == 'true'
         uses: oven-sh/setup-bun@v2
 
+      - name: Cache Bun dependencies
+        if: steps.docs.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock', '.darkfactory-runtime/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
       - name: Install DarkFactory runtime
         if: steps.docs.outputs.present == 'true'
         run: |
