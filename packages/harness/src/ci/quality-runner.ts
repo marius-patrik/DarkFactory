@@ -68,7 +68,15 @@ export async function executeQualityPlan(
 			const envPath = [join(cwd, "node_modules", ".bin"), join(root, "node_modules", ".bin"), env.PATH ?? ""].join(
 				delimiter,
 			);
-			return runVerify({ command, worktree: cwd, timeoutMs: timeout, env: { ...env, PATH: envPath } });
+			// A failing suite's assertion sits mid-output, far from the tail
+			// summary; keep enough output that exact failures survive.
+			return runVerify({
+				command,
+				worktree: cwd,
+				timeoutMs: timeout,
+				tailBytes: 256 * 1024,
+				env: { ...env, PATH: envPath },
+			});
 		});
 	function safeDirectory(path: string): string {
 		const full = resolve(root, path);
