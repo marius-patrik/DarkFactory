@@ -394,8 +394,11 @@ Capabilities should handle project/repository-specific setup wherever possible, 
 
 All consumers, like DarkFactory itself, keep **one canonical configuration and their managed
 GitHub Actions workflows on the repository default branch**. A permanent `darkfactory`
-control branch is not part of installation. The small event workflow calls the
-same-commit local reusable workflow; released engine artifacts and upstream
+control branch is not part of installation. The small event workflow carries the flattened named check jobs branch protection
+requires (`Typecheck`, `Lint`, `Format`, `Test` unless a `repo.environment.checks`
+declaration claims the test kind, plus every declared check under its exact name;
+`df ci quality --kind` fails closed on an empty kind) and calls the
+same-commit local reusable workflow for governed automation; released engine artifacts and upstream
 governance workflows remain independently pinned to immutable release SHAs.
 
 Install/update proposes an atomic, reviewable PR with `repo.dfconfig`,

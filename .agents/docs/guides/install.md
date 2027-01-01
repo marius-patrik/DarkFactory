@@ -142,15 +142,19 @@ because the bridge passes `secrets: inherit`.
    Generated config files are not in the repository (see below), so detection
    and quality commands would otherwise read a tree without them.
 5. Run `df ci matrix --repo "$GITHUB_WORKSPACE"`.
-6. Create one matrix job per detected quality action. Each such job is a fresh
-   checkout, so it installs the pinned `df` and materializes native config
-   again before its setup and quality commands.
-7. Install the ecosystem toolchain named by the matrix entry.
-8. Install the system packages the repository declared for that ecosystem
-   (provisioning contract below).
-9. Run its setup command, then its quality command in its directory.
-10. `released-df-quality` passes only when detection and every detected action
-    pass.
+6. The bridge workflow carries flattened named jobs — `Typecheck`, `Lint`,
+   `Format`, and `Test` unless a declared check claims the test kind — because
+   branch protection requires exact check names and a reusable workflow only
+   reports `<caller> / <called>`. Each named job is a fresh checkout, so it
+   installs the pinned `df`, materializes native config, detects the matrix,
+   installs the detected ecosystem toolchains and declared system packages,
+   then runs `df ci quality --kind <kind>`, which fails closed when that kind
+   has no executable actions. A pull-request `edited` run re-evaluates only the
+   up-to-date checkbox gate, never the heavy named jobs; drafts report at
+   `ready_for_review`.
+7. Repository-declared checks (below) run as their own flattened bridge jobs
+   under their exact declared names. The governed caller keeps only agent,
+   issue-binding and approval automation.
 
 #### Provisioning contract: declared system packages
 
@@ -188,9 +192,62 @@ libraries for the native Rust crate):
 Declaring packages does not replace the setup command: a `setup` override
 with only `system_packages` keeps the capability-detected setup command.
 
-This duplicates some DockFlow CI coverage by design during transition. It is
-not a replacement for DockFlow's own required checks until the detected matrix
-is proven equivalent on `dev`.
+#### Declared named checks: `repo.environment.checks`
+
+Checks the quality matrix cannot derive — a repository's own verify shards,
+dead-code gate, base-ancestry gate — are declared once in `repo.dfconfig`,
+keyed by the exact GitHub check name, and the fleet generator derives one
+flattened bridge job per entry. Repository specifics (commands, labels,
+provisioning) live in that declaration, never in the template; anything the
+generator cannot derive exactly is a configuration error.
+
+```json
+"environment": {
+  "checks": {
+    "Verify": {
+      "command": "bun .dev/scripts/verify.ts --shard=tests",
+      "quality_kinds": ["test"],
+      "provisioning": {
+        "tools": ["bun"],
+        "system_packages": ["ffmpeg"],
+        "browsers": ["chromium"],
+        "services": { "postgres": { "image": "postgres:16", "ports": ["5432:5432"] } },
+        "setup_command": "bun install --frozen-lockfile",
+        "env": { "CI": "true" },
+        "timeout_minutes": 60,
+        "runs_on": "ubuntu-24.04"
+      }
+    },
+    "Dead code": {
+      "command": "bun run dead-code",
+      "provisioning": { "tools": ["bun"], "setup_command": "bun install --frozen-lockfile" }
+    },
+    "Up to date with base": {
+      "type": "up_to_date",
+      "required_checkboxes": ["Contract complete", "Code review complete"]
+    }
+  }
+}
+```
+
+- `command` runs after materialization and declared provisioning.
+  `quality_kinds` may only claim `test` (typecheck/lint/format_check have
+  dedicated named jobs); the claiming job also runs
+  `df ci quality --kind test`, and no separate `Test` job is reported. At
+  most one check may claim it, and `Typecheck`/`Lint`/`Format`/`Test` cannot
+  be redeclared.
+- `provisioning` declares what the job needs: `tools`
+  (bun/node/python/rust/go/deno/typst/lean/latex), apt `system_packages`,
+  Playwright `browsers` (chromium/firefox/webkit, installed with deps),
+  GitHub `services` (`image`, optional `env`/`ports`/`options`),
+  `setup_command`, `env`, `timeout_minutes`, `runs_on` (label or label list)
+  and `working_directory`. `events` may narrow or extend the default
+  push/pull_request/workflow_dispatch set with `schedule`; `permissions`
+  overrides the default read-only job permissions.
+- `type: "up_to_date"` derives the base-ancestry gate: no checkout, the
+  compare API must report the head `ahead`/`identical` to the base, and every
+  `required_checkboxes` label must be checked in the PR body. It is the one
+  job a pull-request `edited` run re-evaluates.
 
 ### CI failure comment path
 
@@ -455,7 +512,7 @@ credential incident.
 |---|---|---|
 | Issue or schedule events do nothing | Workflows not on default branch `dev` | Merge install to `dev`; branch-only workflows do not receive those events |
 | Quality jobs fail on many packages | Stale install branch, missing setup, or real DockFlow failures | Rebase onto `dev`, read first failing job log, compare with DockFlow CI on same head |
-| `released-df-quality` fails with no action log | Detection or a matrix job failed | Inspect `detect` output and failed matrix job |
+| A named check (`Typecheck`, `Lint`, `Format`, `Test`, declared) fails with no action log | Detection or materialization failed before the kind ran | Inspect the job's detect/materialize steps |
 | Issue-binding fails | Missing `Advances #n` or `Closes #n` | Fix PR body and checklist |
 | Agent job skipped | `AGENT_ENABLED` is not `true` | Expected until credentials and routing are verified |
 | Agent job fails before model call | Missing provider secret or App key | Check secret names only; add missing credential through GitHub settings |

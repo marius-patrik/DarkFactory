@@ -85,6 +85,8 @@ interface RepositoryDfEvidence {
 		 */
 		not_applicable?: Readonly<Record<string, Readonly<Record<string, { reason: string; [key: string]: unknown }>>>>;
 		release?: Readonly<Record<string, RepositoryActionOverride>>;
+		/** Named required checks keyed by exact GitHub check name; parsed by the capability contract. */
+		checks?: Readonly<Record<string, unknown>>;
 	};
 	[key: string]: unknown;
 }

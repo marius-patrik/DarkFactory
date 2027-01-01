@@ -335,8 +335,11 @@ describe("required check contexts", () => {
 	});
 
 	it("test_required_checks_match_final_stable_contexts: deletion-bound metadata mirrors the TS contract", () => {
+		// The bridge reports flattened named jobs, so those exact names are the required
+		// contexts; the aggregate quality job remains only in this repository's own CI.
 		const declared = requiredChecksForDetectedQuality({ packages: [], gaps: [] } as never);
-		expect(declared.map((check) => check.name)).toEqual(["quality", REQUEST_BINDING_REQUIRED_CHECK]);
+		expect(declared.map((check) => check.name)).toEqual(["Typecheck", "Lint", "Format", "Test"]);
+		expect(declared.every((check) => check.workflow === "darkfactory.yml")).toBe(true);
 		expect(ci.jobs.quality?.name).toBe("quality");
 		// The bound-issue check is a job id, and the job id is what a check run is named after.
 		// The file the TypeScript contract names is the template a consumer is installed, so the

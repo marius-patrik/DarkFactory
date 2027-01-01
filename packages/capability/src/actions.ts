@@ -49,6 +49,12 @@ interface RepositoryActionEvidence {
 			not_applicable?: Readonly<
 				Partial<Record<CapabilityActionKind, Readonly<Record<string, NotApplicableDeclaration>>>>
 			>;
+			/**
+			 * Named required checks declared by the repository, keyed by the exact GitHub check
+			 * name the bridge workflow reports. The fleet generator derives one flattened bridge
+			 * job per entry; see `declaredChecksFromEnvironment`.
+			 */
+			checks?: Readonly<Record<string, unknown>>;
 		};
 	};
 }
@@ -441,17 +447,140 @@ export const QUALITY_REQUIRED_CHECK = "quality" as const;
 /** Governance check that remains independent from language/package quality detection. */
 export const REQUEST_BINDING_REQUIRED_CHECK = "verify-bound-issue" as const;
 
-/** Required GitHub checks for one detected repository. */
+/** Quality action kinds `df ci quality --kind` and the named bridge jobs select by. */
+export const QUALITY_ACTION_KINDS = REQUIRED_QUALITY_ACTIONS;
+
+/** Whether a string names one executable quality action kind. */
+export function isQualityActionKind(value: string): value is QualityActionKind {
+	return (REQUIRED_QUALITY_ACTIONS as readonly string[]).includes(value);
+}
+
+/**
+ * The executable matrix rows of one kind, failing closed when there are none: a named check
+ * (Typecheck, Lint, Format, or a declared check claiming the test kind) must never report
+ * green for a kind no detected package actually executes.
+ */
+export function qualityActionsForKind(
+	matrix: readonly QualityMatrixEntry[],
+	kind: QualityActionKind,
+): readonly QualityMatrixEntry[] {
+	const selected = matrix.filter((entry) => entry.kind === kind);
+	if (selected.length === 0)
+		throw new Error(`No executable ${kind} quality actions detected; refusing a vacuous green ${kind} check`);
+	return selected;
+}
+
+/** Exact GitHub check names the flattened bridge jobs report for the derived quality kinds. */
+export const NAMED_KIND_CHECKS: Readonly<Record<Exclude<QualityActionKind, "test">, string>> = {
+	typecheck: "Typecheck",
+	lint: "Lint",
+	format_check: "Format",
+};
+
+/** Check name reported for the test kind when no declared check claims it. */
+export const TEST_REQUIRED_CHECK = "Test" as const;
+
+/** Bridge workflow file every named/declared check job is flattened into. */
+export const BRIDGE_WORKFLOW = "darkfactory.yml" as const;
+
+/** Deterministic bridge job id for one exact check name. */
+export function checkJobId(name: string): string {
+	return name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/gu, "-")
+		.replace(/^-+|-+$/gu, "");
+}
+
+/** One repository-declared named check, as read from `repo.environment.checks`. */
+export interface DeclaredCheck {
+	/** Exact GitHub check name; the declaration key. */
+	name: string;
+	/** `command` runs the declared command; `up_to_date` is the base-ancestor/checkbox gate. */
+	type: "command" | "up_to_date";
+	/**
+	 * Quality kinds this job also executes via `df ci quality --kind`. Only `test` may be
+	 * claimed: typecheck/lint/format_check already have dedicated named bridge jobs, while
+	 * the test kind is reported under the repository's own declared name (e.g. Verify).
+	 */
+	qualityKinds: readonly QualityActionKind[];
+}
+
+const RESERVED_CHECK_NAMES: ReadonlySet<string> = new Set([...Object.values(NAMED_KIND_CHECKS), TEST_REQUIRED_CHECK]);
+
+/**
+ * Parse the canonical `repo.environment.checks` declaration: an object keyed by exact check
+ * name. This reader validates the fields required-check derivation depends on (name, type,
+ * claimed quality kinds) and fails closed on a malformed declaration; the fleet generator
+ * validates the full provisioning declaration when it emits the bridge jobs.
+ */
+export function declaredChecksFromEnvironment(
+	environment: RepositoryActionEvidence["repoDf"]["environment"],
+): readonly DeclaredCheck[] {
+	const declared = environment?.checks;
+	if (declared === undefined) return [];
+	if (!declared || typeof declared !== "object" || Array.isArray(declared))
+		throw new Error("repo.environment.checks must be an object keyed by exact check name");
+	const checks: DeclaredCheck[] = [];
+	const claimed = new Map<QualityActionKind, string>();
+	for (const [name, value] of Object.entries(declared)) {
+		if (name.startsWith("$")) continue;
+		if (!name.trim() || name !== name.trim() || /[\r\n]/u.test(name))
+			throw new Error(`repo.environment.checks declares an invalid check name ${JSON.stringify(name)}`);
+		if (RESERVED_CHECK_NAMES.has(name))
+			throw new Error(
+				`repo.environment.checks must not redeclare ${name}; that check is derived from the quality matrix`,
+			);
+		if (!value || typeof value !== "object" || Array.isArray(value))
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] must be an object`);
+		const entry = value as Record<string, unknown>;
+		const type = entry.type ?? "command";
+		if (type !== "command" && type !== "up_to_date")
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}].type must be "command" or "up_to_date"`);
+		const rawKinds = entry.quality_kinds ?? [];
+		if (!Array.isArray(rawKinds))
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}].quality_kinds must be a list`);
+		const qualityKinds: QualityActionKind[] = [];
+		for (const kind of rawKinds) {
+			if (kind !== "test")
+				throw new Error(
+					`repo.environment.checks[${JSON.stringify(name)}].quality_kinds may only claim "test"; ` +
+						"typecheck, lint and format_check have dedicated named jobs",
+				);
+			if (qualityKinds.includes(kind)) continue;
+			const prior = claimed.get(kind);
+			if (prior) throw new Error(`repo.environment.checks: ${prior} and ${name} both claim the ${kind} quality kind`);
+			claimed.set(kind, name);
+			qualityKinds.push(kind);
+		}
+		if (type === "up_to_date" && qualityKinds.length > 0)
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] is up_to_date and cannot claim quality kinds`);
+		checks.push({ name, type, qualityKinds });
+	}
+	return checks;
+}
+
+/**
+ * Required GitHub checks for one detected repository: exactly the names the flattened bridge
+ * jobs report — Typecheck, Lint and Format from the quality matrix, every declared check
+ * under its declared name, and Test when no declared check claims the test kind. The former
+ * aggregate `quality` / `verify-bound-issue` names are not reported by the bridge (the
+ * bound-issue gate reports nested under the governed caller), so they are not listed here.
+ */
 export function requiredChecksForDetectedQuality(
 	_resolution: ResolvedRepositoryActions,
+	declaredChecks: readonly DeclaredCheck[] = [],
 ): readonly { name: string; required: true; workflow: string; job: string }[] {
-	return [
-		{ name: QUALITY_REQUIRED_CHECK, required: true, workflow: "ci.yml", job: QUALITY_REQUIRED_CHECK },
-		{
-			name: REQUEST_BINDING_REQUIRED_CHECK,
-			required: true,
-			workflow: "verify-bound-issue.yml",
-			job: REQUEST_BINDING_REQUIRED_CHECK,
-		},
-	];
+	const kindJobIds: Readonly<Record<Exclude<QualityActionKind, "test">, string>> = {
+		typecheck: "typecheck",
+		lint: "lint",
+		format_check: "format",
+	};
+	const checks: { name: string; required: true; workflow: string; job: string }[] = (
+		Object.entries(NAMED_KIND_CHECKS) as [Exclude<QualityActionKind, "test">, string][]
+	).map(([kind, name]) => ({ name, required: true, workflow: BRIDGE_WORKFLOW, job: kindJobIds[kind] }));
+	for (const declared of declaredChecks)
+		checks.push({ name: declared.name, required: true, workflow: BRIDGE_WORKFLOW, job: checkJobId(declared.name) });
+	if (!declaredChecks.some((declared) => declared.qualityKinds.includes("test")))
+		checks.push({ name: TEST_REQUIRED_CHECK, required: true, workflow: BRIDGE_WORKFLOW, job: "test" });
+	return checks;
 }

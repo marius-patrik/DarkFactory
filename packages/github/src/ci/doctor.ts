@@ -1,4 +1,4 @@
-import { requiredChecksForDetectedQuality } from "../../../capability/src/actions.ts";
+import { declaredChecksFromEnvironment, requiredChecksForDetectedQuality } from "../../../capability/src/actions.ts";
 import { type DetectedQualityState, resolveDetectedQuality } from "../../../harness/src/ci/detected.ts";
 import type { GitHubRepository } from "../repository.ts";
 import { checkWorkflowsDrift } from "./installer.ts";
@@ -97,7 +97,10 @@ export async function runCiDoctor(
 		};
 	} else {
 		try {
-			const checks = requiredChecksForDetectedQuality(detected.resolution);
+			const checks = requiredChecksForDetectedQuality(
+				detected.resolution,
+				declaredChecksFromEnvironment(detected.evidence.repoDf.environment),
+			);
 			const expected = computeRequiredChecks(checks);
 			const defaultBranch = branch ?? detected.evidence.repoDf.identity?.default_branch ?? "main";
 			const verification = await verifyBranchProtection(repo, expected, defaultBranch);
