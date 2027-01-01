@@ -84,7 +84,7 @@ describe("identity", () => {
 	test("a malformed manifest fails closed", async () => {
 		const dir = await scratch();
 		await writeFile(join(dir, MANIFEST_PATH), "{ this is not json");
-		await expect(loadRepositoryManifest(dir)).rejects.toThrow("Invalid DarkFactory configuration JSON");
+		await expect(loadRepositoryManifest(dir)).rejects.toThrow("Invalid DarkFactory configuration (JSON or YAML)");
 	});
 
 	test("a repo consumer does not read provider fields", async () => {

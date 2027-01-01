@@ -105,7 +105,7 @@ describe("local configuration and credential sources", () => {
 	test("rejects malformed config without exposing its contents", async () => {
 		const temp = await mkdtemp(join(tmpdir(), "df-test-"));
 		await writeFile(join(temp, "config.dfconfig"), "{secret-content");
-		await expect(loadDfConfig(temp)).rejects.toThrow("Invalid DarkFactory configuration JSON");
+		await expect(loadDfConfig(temp)).rejects.toThrow("Invalid DarkFactory configuration (JSON or YAML)");
 		await writeFile(join(temp, "config.dfconfig"), JSON.stringify({ providers: { cooldownTtlMs: 0 } }));
 		await expect(loadDfConfig(temp)).rejects.toThrow("positive integer");
 	});

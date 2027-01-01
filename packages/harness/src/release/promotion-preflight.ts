@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { CAPABILITY_ABI_VERSION } from "../../../capability/src/abi.ts";
+import { parseConfigDocument } from "../../../protocol/src/config-document.ts";
 import {
 	assertPromotionEvidence,
 	assertTechnicalCandidate,
@@ -85,7 +86,9 @@ async function governance(token: string): Promise<void> {
 	);
 }
 function localVersion(a: TechnicalCandidate, ctx: PromotionContext): void {
-	const config = JSON.parse(readFileSync("repo.dfconfig", "utf8"));
+	const config = parseConfigDocument(readFileSync("repo.dfconfig", "utf8"), "repo.dfconfig") as {
+		repo?: { versioning?: { mode?: string; tag_prefix?: string } };
+	};
 	// No VERSION file or package.json version field: the counted version lives in git tags
 	// (resolveRelease in versioning.ts), so only the declared mode/prefix and the candidate
 	// version itself are authorities here.
