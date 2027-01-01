@@ -594,17 +594,20 @@ describe("issue templates", () => {
 			body: Array<{ attributes: { label?: string } }>;
 		};
 		expect(template.body.map((block) => block.attributes.label)).toContain("Verbatim User Request");
-		expect(template.labels).toEqual(["Request"]);
+		expect(template.labels).toEqual(["Request", "Backlog"]);
 	});
 
 	it("test_area_lists_match_the_manifest: the hand-written taxonomy agrees with the one declaration", () => {
+		// Area names only in the template: descriptions and keywords live once in
+		// repo.dfconfig (repo.areas) and are not copied into the template, so the
+		// two cannot drift. The names themselves must still match the declaration.
 		const content = readFileSync(join(issueTemplateDir, "request.yml"), "utf8");
-		const found: Record<string, string> = {};
-		for (const match of content.matchAll(/^\s+- "([a-z]+) - (.+) \(area:\1\)"$/gm)) {
-			found[match[1] as string] = match[2] as string;
+		const found: string[] = [];
+		for (const match of content.matchAll(/^\s+- "([a-z]+)"$/gm)) {
+			found.push(match[1] as string);
 		}
-		expect(Object.keys(found).length).toBeGreaterThan(0);
-		expect(found).toEqual(declaredAreas());
+		expect(found.length).toBeGreaterThan(0);
+		expect(found.sort()).toEqual(Object.keys(declaredAreas()).sort());
 	});
 
 	it("test_pull_request_template_uses_manifest_scopes_without_copying_them", () => {
@@ -832,23 +835,24 @@ describe("release.yml", () => {
 });
 
 describe("branch roles", () => {
-	// There is one branch. The integration branch `develop` was renamed onto `main`, so every
-	// workflow follows the same ref and the promotion gate that asserted "a pull request into main
-	// came from develop" went with it — it was unsatisfiable without a `develop` to require, and it
-	// was the weaker of the two gates, so the surviving lane keeps the full one.
+	// There is one branch: `dev` is the default and integration branch and there is no `main`.
+	// Every workflow follows the same ref and the promotion gate that asserted "a pull request
+	// into the release branch came from the integration branch" went with the second lane — it
+	// was unsatisfiable without a second branch to require, and it was the weaker of the two
+	// gates, so the surviving lane keeps the full one.
 	it("test_every_workflow_follows_the_one_branch: quality and release share a trunk", () => {
 		const identity = repoConfig().identity;
-		expect(identity.default_branch).toBe("main");
-		expect(identity.development_branch).toBe("main");
+		expect(identity.default_branch).toBe("dev");
+		expect(identity.development_branch).toBe("dev");
 		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
-			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
+			expect(push.branches, `${name} must follow the trunk`).toEqual(["dev"]);
 		}
 		// Pages is intentionally stricter than ordinary quality automation:
-		// even a successful main push is not release publication authority.
+		// even a successful dev push is not release publication authority.
 		expect(triggers(parseWorkflow("deploy-docs.yml")).push).toBeUndefined();
 		const mergeGroup = triggers(parseWorkflow("ci.yml")).merge_group as { branches: string[] };
-		expect(mergeGroup.branches).toEqual(["main"]);
+		expect(mergeGroup.branches).toEqual(["dev"]);
 	});
 
 	it("test_the_promotion_gate_is_gone: nothing asserts a develop branch exists", () => {

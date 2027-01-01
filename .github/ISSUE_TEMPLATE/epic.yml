@@ -24,9 +24,9 @@ body:
     attributes:
       label: "Entry Gate"
       description: >
-        What must be true before this epic may leave `Backlog`: decisions resolved (D1-D8 in
-        `PRD.md`), epics completed, spikes measured.
-      placeholder: "Blocked by D4 (sandbox isolation) and E1 (harness registry)."
+        What must be true before this epic may leave `Backlog`: decisions resolved and recorded
+        as ADRs in `.agents/ADRs.md`, epics completed, spikes measured.
+      placeholder: "Blocked by #123 (decision) and #124 (child request)."
     validations:
       required: true
 
@@ -36,8 +36,8 @@ body:
       label: "Acceptance Criteria"
       description: "How we know the whole epic is done, not just any single child."
       placeholder: |
-        - [ ] Adding a new brand preset requires zero code changes
-        - [ ] Performance budget from D7 is met and measured in CI
+        - [ ] Every child Request is closed or explicitly dropped with a recorded reason
+        - [ ] The epic-level outcome is verified live, not only by green CI
     validations:
       required: true
 

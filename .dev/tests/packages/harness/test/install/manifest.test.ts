@@ -46,8 +46,8 @@ describe("identity", () => {
 		// The Pages URL follows the repository name, so it follows the declared slug rather than a
 		// name of its own.
 		expect(loaded.homepage()).toBe("https://marius-patrik.github.io/DarkFactory/");
-		expect(loaded.defaultBranch()).toBe("main");
-		expect(loaded.developmentBranch()).toBe("main");
+		expect(loaded.defaultBranch()).toBe("dev");
+		expect(loaded.developmentBranch()).toBe("dev");
 	});
 
 	test("identity is read from the declaration", async () => {

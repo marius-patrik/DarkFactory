@@ -140,13 +140,13 @@ describe("shared repository settings", () => {
 	it("test_this_repository_declares_one_lane: a lane is a fact about the repository", () => {
 		// Which branch is protected, and how hard, is not a property of the pipeline, so it is asserted
 		// against this repository's document rather than in a test double. It was two lanes --
-		// `develop` carrying the full gate and `main` a weaker release lane -- until the integration
-		// branch was renamed onto `main`, which left one lane carrying the full gate.
+		// `develop` carrying the full gate and `main` a weaker release lane -- until the branches
+		// collapsed onto the single `dev` default/integration branch carrying the full gate.
 		const document = JSON.parse(readFileSync(join(repoRoot, "repo.dfconfig"), "utf8"));
 		const lanes = document.repo.protection.lanes as Array<Record<string, unknown>>;
 		expect(lanes.length, "the single lane is declared").toBe(1);
 		const trunk = lanes[0];
-		expect(trunk?.branch).toBe("main");
+		expect(trunk?.branch).toBe("dev");
 		expect(trunk?.required_checks, "the surviving lane is the full gate, not the weaker one").toEqual([
 			"quality",
 			"verify-bound-issue",

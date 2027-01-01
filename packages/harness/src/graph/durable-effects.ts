@@ -124,7 +124,19 @@ async function reclaimOrphanCleanupLock(directory: string, cleanupPath: string):
 		throw error;
 	}
 	try {
-		const owner = await readOptionalJson<Partial<GraphLockOwner>>(cleanupPath);
+		let owner: Partial<GraphLockOwner> | undefined;
+		try {
+			owner = await readOptionalJson<Partial<GraphLockOwner>>(cleanupPath);
+		} catch (error) {
+			// The cleaner may have created the lock but not yet written its
+			// identity; that is contention, not corruption. A torn identity
+			// that never completes still fails closed for an operator.
+			if (!(error instanceof SyntaxError)) throw error;
+			const age = Date.now() - (await stat(cleanupPath)).mtimeMs;
+			if (age > 5_000)
+				throw new Error(`Unidentifiable graph cleanup lock ${cleanupPath} requires operator reconciliation`);
+			return;
+		}
 		if (!owner) return;
 		if (!confirmedDeadLocalOwner(owner)) {
 			const age = Date.now() - (await stat(cleanupPath)).mtimeMs;

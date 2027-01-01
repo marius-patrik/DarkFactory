@@ -2,12 +2,12 @@ name: Branch Policy
 
 on:
   # The `pull_request` trigger and the `main-source` job it served are both gone. `main-source`
-  # asserted that a pull request into `main` came *from* `develop`, which is unsatisfiable once the
-  # integration branch has been renamed onto `main` -- there is no `develop` left to require. It was
-  # also the weaker of the two gates (one check, no approvals), so collapsing to a single lane loses
-  # nothing: `main` keeps the full gate (`quality` + `verify-bound-issue`, one approval, strict).
+  # asserted that a pull request into the release branch came *from* the integration branch, which
+  # is unsatisfiable with a single branch. It was also the weaker of the two gates (one check, no
+  # approvals), so collapsing to a single lane loses nothing: `dev`, the default and integration
+  # branch, keeps the full gate (`quality` + `verify-bound-issue`, one approval, strict).
   push:
-    branches: [main]
+    branches: [dev]
     # What the reconcile actually reads: the configuration document (default branch, development
     # branch, required checks) and the two scripts that apply it. `repo.df` and `config.df` were
     # named here and are not repository files, so the one file the policy is derived from was not

@@ -81,7 +81,7 @@ jobs:
           path: .darkfactory-pipeline
           fetch-depth: 0
 
-      - name: Verify pinned pipeline belongs to trusted main history
+      - name: Verify pinned pipeline belongs to trusted dev history
         if: inputs.pipeline-ref != ''
         env:
           DF_PIPELINE_REF: ${{ inputs.pipeline-ref }}
@@ -90,8 +90,8 @@ jobs:
           set -euo pipefail
           test "$DF_PIPELINE_REPO" = "marius-patrik/DarkFactory"
           [[ "$DF_PIPELINE_REF" =~ ^[a-f0-9]{40}$ ]]
-          git -C .darkfactory-pipeline fetch --no-tags origin main
-          git -C .darkfactory-pipeline merge-base --is-ancestor "$DF_PIPELINE_REF" origin/main
+          git -C .darkfactory-pipeline fetch --no-tags origin dev
+          git -C .darkfactory-pipeline merge-base --is-ancestor "$DF_PIPELINE_REF" origin/dev
 
       - name: Resolve the pinned pipeline
         # ROOT is the same resolution the other converted workflows use: a repository pinned to a

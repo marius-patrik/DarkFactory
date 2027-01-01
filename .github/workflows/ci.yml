@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
   # No `branches` filter on `pull_request`. That filter matches the pull request's *base* ref, so
   # scoping it to `develop` left every stacked pull request in the delivery chain with zero
   # check-runs: no `detect`, no `quality`, and a `CLEAN` mergeStateStatus computed from nothing
@@ -14,7 +14,7 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
   merge_group:
-    branches: [main]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -53,7 +53,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: "marius-patrik/DarkFactory"
-          ref: "main"
+          # Pinned to the v0.295.0 release, never a mutable branch: a consumer's
+          # quality runtime must not move under it between runs.
+          ref: "f8b41c0da9dd0d227b855c8ddfacdee0f8d1e6b9"
           path: .darkfactory-runtime
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -217,7 +219,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: "marius-patrik/DarkFactory"
-          ref: "main"
+          # Pinned to the v0.295.0 release, never a mutable branch: a consumer's
+          # quality runtime must not move under it between runs.
+          ref: "f8b41c0da9dd0d227b855c8ddfacdee0f8d1e6b9"
           path: .darkfactory-runtime
 
       - name: Set up Bun

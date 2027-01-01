@@ -269,10 +269,11 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ inputs.pipeline-repo || 'marius-patrik/DarkFactory' }}
-          # `main` is the pipeline repository's default branch. The previous `darkfactory` default
-          # names a branch that no longer exists, so this checkout failed and the agent container
-          # was never built for an external run.
-          ref: ${{ inputs.pipeline-ref || 'main' }}
+          # An external run with no pinned pipeline-ref falls back to the v0.295.0
+          # release SHA, never a mutable branch. (The previous `darkfactory` default
+          # named a branch that no longer exists, so this checkout failed and the
+          # agent container was never built for an external run.)
+          ref: ${{ inputs.pipeline-ref || 'f8b41c0da9dd0d227b855c8ddfacdee0f8d1e6b9' }}
           path: .darkfactory-pipeline
 
       - name: Install Nix

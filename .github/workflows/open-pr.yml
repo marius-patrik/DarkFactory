@@ -16,9 +16,9 @@ on:
         required: true
         type: string
       base:
-        description: 'Target base branch'
+        description: 'Target base branch (empty means the repository default branch)'
         required: false
-        default: 'main'
+        default: ''
         type: string
       draft:
         description: 'Create as draft PR'
@@ -44,9 +44,9 @@ on:
         required: true
         type: string
       base:
-        description: 'Target base branch'
+        description: 'Target base branch (empty means the repository default branch)'
         required: false
-        default: 'main'
+        default: ''
         type: string
       draft:
         description: 'Create as draft PR'
@@ -105,13 +105,15 @@ jobs:
           IS_DRAFT: ${{ inputs.draft }}
         run: |
           TARGET_BASE="$BASE"
-          if [ -z "$TARGET_BASE" ] || [ "$TARGET_BASE" = "main" ]; then
-            if ! gh api "repos/$GH_REPO/branches/$TARGET_BASE" --silent 2>/dev/null; then
-              DETECTED_BASE=$(gh repo view "$GH_REPO" --json defaultBranchRef -q .defaultBranchRef.name 2>/dev/null || true)
-              if [ -n "$DETECTED_BASE" ]; then
-                echo "Base branch '$TARGET_BASE' not found; falling back to default branch '$DETECTED_BASE'"
-                TARGET_BASE="$DETECTED_BASE"
-              fi
+          # Empty means the repository's default branch, resolved dynamically;
+          # no branch name is assumed. A legacy explicit `main` that does not
+          # exist in this repository falls back the same way, while a consumer
+          # whose default really is `main` keeps it.
+          if [ -z "$TARGET_BASE" ] || { [ "$TARGET_BASE" = "main" ] && ! gh api "repos/$GH_REPO/branches/$TARGET_BASE" --silent 2>/dev/null; }; then
+            DETECTED_BASE=$(gh repo view "$GH_REPO" --json defaultBranchRef -q .defaultBranchRef.name 2>/dev/null || true)
+            if [ -n "$DETECTED_BASE" ]; then
+              echo "Base branch '${TARGET_BASE:-<empty>}' not usable; falling back to default branch '$DETECTED_BASE'"
+              TARGET_BASE="$DETECTED_BASE"
             fi
           fi
 

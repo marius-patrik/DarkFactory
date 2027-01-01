@@ -1,6 +1,6 @@
 # Operating a governed Request
 
-**Source of authority:** [README product lifecycle](../../../.agents/PRD.md), [finish plan #2070](https://github.com/marius-patrik/DarkFactory/issues/2070) and current linked Request/Planning.
+**Source of authority:** [README product lifecycle](../../../.agents/PRD.md) and current linked Request/Planning. [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070) is the stale v1.0.0 programme issue, pending a restate-against-`dev`-or-close decision, and is not an authority.
 
 ## Intake and planning
 
