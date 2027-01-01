@@ -594,17 +594,20 @@ describe("issue templates", () => {
 			body: Array<{ attributes: { label?: string } }>;
 		};
 		expect(template.body.map((block) => block.attributes.label)).toContain("Verbatim User Request");
-		expect(template.labels).toEqual(["Request"]);
+		expect(template.labels).toEqual(["Request", "Backlog"]);
 	});
 
 	it("test_area_lists_match_the_manifest: the hand-written taxonomy agrees with the one declaration", () => {
+		// Area names only in the template: descriptions and keywords live once in
+		// repo.dfconfig (repo.areas) and are not copied into the template, so the
+		// two cannot drift. The names themselves must still match the declaration.
 		const content = readFileSync(join(issueTemplateDir, "request.yml"), "utf8");
-		const found: Record<string, string> = {};
-		for (const match of content.matchAll(/^\s+- "([a-z]+) - (.+) \(area:\1\)"$/gm)) {
-			found[match[1] as string] = match[2] as string;
+		const found: string[] = [];
+		for (const match of content.matchAll(/^\s+- "([a-z]+)"$/gm)) {
+			found.push(match[1] as string);
 		}
-		expect(Object.keys(found).length).toBeGreaterThan(0);
-		expect(found).toEqual(declaredAreas());
+		expect(found.length).toBeGreaterThan(0);
+		expect(found.sort()).toEqual(Object.keys(declaredAreas()).sort());
 	});
 
 	it("test_pull_request_template_uses_manifest_scopes_without_copying_them", () => {
