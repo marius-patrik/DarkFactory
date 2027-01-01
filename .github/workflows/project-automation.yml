@@ -34,6 +34,11 @@ on:
         required: false
         type: string
         default: "marius-patrik/DarkFactory"
+      project-enabled:
+        description: "Whether board automation should run. Mirrors the DF_PROJECT_AUTOMATION_ENABLED repository variable; only 'false' disables it."
+        required: false
+        type: string
+        default: ""
     secrets:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
       GH_PROJECT_TOKEN: {required: false}
@@ -54,6 +59,11 @@ concurrency:
 
 jobs:
   automate-project:
+    # Gate on the job, not in a step: with DF_PROJECT_AUTOMATION_ENABLED=false no runner is
+    # queued for any issue/PR/push/schedule event. Unset preserves the always-on behaviour an
+    # installation had before the switch existed; only an explicit 'false' disables it. The
+    # installed caller renders the same gate, so the reusable workflow is not even called.
+    if: vars.DF_PROJECT_AUTOMATION_ENABLED != 'false' && inputs.project-enabled != 'false'
     runs-on: ubuntu-latest
     env:
       # The secrets context cannot be read from a step-level `if`, so the test

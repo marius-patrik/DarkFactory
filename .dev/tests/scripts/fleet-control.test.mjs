@@ -65,6 +65,11 @@ test("control workflow executes the released single-runner quality plan with imm
 	assert.equal(workflow.jobs["detect"], undefined);
 	assert.equal(workflow.jobs["execute-quality"], undefined);
 	assert.match(rendered, /\$RUNNER_TEMP\/darkfactory\/df-linux-x64/);
+	// Disabled automation gates the control jobs themselves, so no reusable workflow is called
+	// and no runner is queued while the switch is off.
+	assert.match(workflow.jobs.agent.if, /vars\.AGENT_ENABLED == 'true'/);
+	assert.match(workflow.jobs.approvals.if, /vars\.DF_APPROVAL_AUTOMATION_ENABLED != 'false'/);
+	assert.match(workflow.jobs.approvals.if, /github\.event\.issue\.pull_request != null/);
 });
 
 test("generated manifest keeps caller's other domains and scopes the boards", () => {

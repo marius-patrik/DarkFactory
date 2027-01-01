@@ -78,6 +78,8 @@ describe("Default pipeline source", () => {
 		const rendered = renderWorkflowTemplate("df-dispatch.yml", {});
 
 		expect(rendered).toContain(`uses: ${DEFAULT_PIPELINE_REPO}/.github/workflows/agent.yml@${DEFAULT_PIPELINE_REF}`);
+		// A disabled agent queues no runner: the dispatch job itself is gated, not a step in it.
+		expect(rendered).toContain("if: vars.AGENT_ENABLED == 'true'");
 		// A `uses:` line with a dangling `@` is not a legal action reference.
 		expect(rendered).not.toMatch(/\.github\/workflows\/agent\.yml@"$/m);
 	});
@@ -109,6 +111,8 @@ describe("declared credential names", () => {
 	// the reader, the issuer and the re-installer have to spell it the same way.
 	it("declares the names rather than leaving them stranded", () => {
 		expect(repoConfig().app.credentials?.agent_enabled_variable).toBe("AGENT_ENABLED");
+		expect(repoConfig().app.credentials?.project_automation_enabled_variable).toBe("DF_PROJECT_AUTOMATION_ENABLED");
+		expect(repoConfig().app.credentials?.approval_automation_enabled_variable).toBe("DF_APPROVAL_AUTOMATION_ENABLED");
 		expect(repoConfig().app.credentials?.project_token_secret).toBe("GH_PROJECT_TOKEN");
 	});
 

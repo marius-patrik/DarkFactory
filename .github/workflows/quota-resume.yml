@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: "marius-patrik/DarkFactory"
+      agent-enabled:
+        description: "Whether the agent should run. Mirrors the AGENT_ENABLED repository variable."
+        required: false
+        type: string
+        default: ""
     secrets:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
       GH_PROJECT_TOKEN: {required: false}
@@ -34,6 +39,9 @@ concurrency:
 
 jobs:
   sweep:
+    # The sweep only resumes agent runs, so a disabled agent means there is nothing to resume:
+    # gate on the job so the quarter-hourly schedule queues no runner while AGENT_ENABLED is off.
+    if: vars.AGENT_ENABLED == 'true' || inputs.agent-enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

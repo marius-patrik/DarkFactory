@@ -165,6 +165,35 @@ describe("the generated callers", () => {
 		expect(caller.jobs.agent?.with["agent-enabled"]).toBe(expression("vars.AGENT_ENABLED"));
 	});
 
+	test("disabled automation gates the caller job, so no runner is queued and nothing is called", () => {
+		// The gate has to sit on the caller job itself: `on:` cannot read `vars`, and a gate inside
+		// the reusable workflow still spawns the caller run and queues its job before skipping.
+		const gates: Record<string, string> = {
+			agent: "vars.AGENT_ENABLED == 'true'",
+			"project-automation": "vars.DF_PROJECT_AUTOMATION_ENABLED != 'false'",
+			"pr-approval-automerge": "vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false'",
+		};
+		for (const [name, gate] of Object.entries(gates)) {
+			const caller = Bun.YAML.parse(renderCaller(name, { pipelineRepo: "o/p", ref: "abc" })) as {
+				jobs: Record<string, { if?: string; with: Record<string, string> }>;
+			};
+			expect(caller.jobs[name]?.if, `${name} caller must gate on its disable variable`).toBe(gate);
+		}
+		// The forwarded mirror inputs keep the reusable workflow's own gate honest.
+		const project = Bun.YAML.parse(renderCaller("project-automation", { pipelineRepo: "o/p", ref: "abc" })) as {
+			jobs: Record<string, { with: Record<string, string> }>;
+		};
+		expect(project.jobs["project-automation"]?.with["project-enabled"]).toBe(
+			expression("vars.DF_PROJECT_AUTOMATION_ENABLED"),
+		);
+		const approvals = Bun.YAML.parse(renderCaller("pr-approval-automerge", { pipelineRepo: "o/p", ref: "abc" })) as {
+			jobs: Record<string, { with: Record<string, string> }>;
+		};
+		expect(approvals.jobs["pr-approval-automerge"]?.with["approval-enabled"]).toBe(
+			expression("vars.DF_APPROVAL_AUTOMATION_ENABLED"),
+		);
+	});
+
 	test("open-pr declares and forwards every input the called workflow declares", async () => {
 		// A called workflow receives nothing from the caller's `inputs` context automatically.
 		const caller = Bun.YAML.parse(renderCaller("open-pr", { pipelineRepo: "o/p", ref: "abc" })) as {

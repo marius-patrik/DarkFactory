@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: "marius-patrik/DarkFactory"
+      approval-enabled:
+        description: "Whether approval/automerge automation should run. Mirrors the DF_APPROVAL_AUTOMATION_ENABLED repository variable; only 'false' disables it."
+        required: false
+        type: string
+        default: ""
     secrets:
       DARKFACTORY_APP_PRIVATE_KEY: {required: false}
       GH_PROJECT_TOKEN: {required: false}
@@ -33,6 +38,14 @@ permissions:
 
 jobs:
   on-approval:
+    # Gate on the job, not in a step: with DF_APPROVAL_AUTOMATION_ENABLED=false no runner is
+    # queued for any review/comment event. Unset preserves the always-on behaviour an
+    # installation had before the switch existed. A comment on a plain issue is not an approval
+    # either, so it queues nothing instead of spawning a runner that declines in-process.
+    if: >-
+      vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false'
+      && inputs.approval-enabled != 'false'
+      && (github.event_name != 'issue_comment' || github.event.issue.pull_request != null)
     runs-on: ubuntu-latest
     env:
       # The secrets context cannot be read from a step-level `if`, so the test is hoisted to the

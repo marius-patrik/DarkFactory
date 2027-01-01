@@ -331,6 +331,43 @@ describe("required check contexts", () => {
 	});
 });
 
+describe("disabled automation spawns no runner", () => {
+	// A gate inside a step, or only in the reusable workflow behind an ungated caller, still
+	// consumes the queue: the run spawns, a runner is acquired, and only then does it exit.
+	// Every automation workflow therefore gates its own job on its disable variable, and the
+	// installed callers and control workflow gate theirs (asserted in the install/fleet suites).
+	it("gates board, approvals, quota and incident jobs at job level", () => {
+		const project = String(parseWorkflow("project-automation.yml").jobs["automate-project"]?.if ?? "");
+		expect(project).toContain("vars.DF_PROJECT_AUTOMATION_ENABLED != 'false'");
+		expect(project).toContain("inputs.project-enabled != 'false'");
+
+		const approvals = String(parseWorkflow("pr-approval-automerge.yml").jobs["on-approval"]?.if ?? "");
+		expect(approvals).toContain("vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false'");
+		expect(approvals).toContain("inputs.approval-enabled != 'false'");
+		// A comment on a plain issue is not an approval and must queue nothing.
+		expect(approvals).toContain("github.event.issue.pull_request != null");
+
+		const quota = String(parseWorkflow("quota-resume.yml").jobs.sweep?.if ?? "");
+		expect(quota).toContain("vars.AGENT_ENABLED == 'true'");
+
+		const agent = String(parseWorkflow("agent.yml").jobs["run-agent"]?.if ?? "");
+		expect(agent).toContain("vars.AGENT_ENABLED == 'true'");
+
+		// Skipped/cancelled/neutral conclusions are not actionable: a disabled automation run
+		// completing as skipped must not spawn the incident reporter either.
+		const report = String(parseWorkflow("report-failure.yml").jobs.report?.if ?? "");
+		for (const conclusion of ["failure", "timed_out", "startup_failure", "success"]) {
+			expect(report).toContain(`github.event.workflow_run.conclusion == '${conclusion}'`);
+		}
+		expect(report).not.toContain("conclusion == 'skipped'");
+		expect(report).not.toContain("conclusion == 'cancelled'");
+
+		const control = parseWorkflow("darkfactory-control.yml");
+		expect(String(control.jobs.agent?.if ?? "")).toContain("vars.AGENT_ENABLED == 'true'");
+		expect(String(control.jobs.approvals?.if ?? "")).toContain("vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false'");
+	});
+});
+
 describe("agent.yml", () => {
 	const agent = parseWorkflow("agent.yml");
 	const container = steps(agent, "run-agent").find((step) => step.name === "Dispatch agent in container");
