@@ -102,6 +102,7 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 		"          set -euo pipefail",
 		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci matrix --repo "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/df-quality.json"',
 		'          echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
+		'          echo "system-packages=$(jq -r .systemPackages "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"',
 		"      - name: Set up Bun",
 		"        uses: oven-sh/setup-bun@v2",
 		"      - name: Set up Node.js",
@@ -146,6 +147,13 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 		"      - name: Install TeX Live",
 		"        if: contains(fromJSON(steps.detect.outputs.ecosystems), 'latex')",
 		"        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk",
+		"      - name: Install declared system packages",
+		"        if: steps.detect.outputs.system-packages != ''",
+		"        env:",
+		"          DF_SYSTEM_PACKAGES: @@SYSTEM_PACKAGES@@",
+		"        run: |",
+		"          sudo apt-get update",
+		"          sudo apt-get install -y --no-install-recommends $DF_SYSTEM_PACKAGES",
 		"      - name: Execute complete quality plan on one runner",
 		"        run: |",
 		"          set -euo pipefail",
@@ -181,6 +189,7 @@ export function renderControlWorkflow(slug, release, upstream = "marius-patrik/D
 			.replaceAll("@@DIGEST@@", release.digest)
 			.replaceAll("@@SHA@@", release.sha)
 			.replaceAll("@@AT@@", "@" + release.sha)
+			.replaceAll("@@SYSTEM_PACKAGES@@", "$" + "{{ steps.detect.outputs.system-packages }}")
 			.replaceAll("@@AGENT_ENABLED@@", "$" + "{{ vars.AGENT_ENABLED }}") + "\n"
 	);
 }

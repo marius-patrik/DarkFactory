@@ -60,6 +60,7 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/.darkfactory-runtime" ]; then ROOT="$GITHUB_WORKSPACE/.darkfactory-runtime"; fi
           bun "$ROOT/apps/cli/src/bin.ts" ci matrix --repo "$GITHUB_WORKSPACE" --capabilities-root "$ROOT/.agents/plugins" > "$RUNNER_TEMP/df-quality.json"
           echo "ecosystems=$(jq -c .ecosystems "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
+          echo "system-packages=$(jq -r .systemPackages "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
           echo "managers=$(jq -c '[.packages[].packageManager] | unique' "$RUNNER_TEMP/df-quality.json")" >> "$GITHUB_OUTPUT"
           if [ "$(jq '.gaps | length' "$RUNNER_TEMP/df-quality.json")" -gt 0 ]; then
             echo "has-gaps=true" >> "$GITHUB_OUTPUT"
@@ -111,6 +112,13 @@ jobs:
       - name: Install TeX Live
         if: contains(fromJSON(steps.inventory.outputs.ecosystems), 'latex')
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended latexmk
+      - name: Install declared system packages
+        if: steps.inventory.outputs.system-packages != ''
+        env:
+          DF_SYSTEM_PACKAGES: ${{ steps.inventory.outputs.system-packages }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $DF_SYSTEM_PACKAGES
       - name: Execute quality actions in one runner
         run: |
           set -euo pipefail

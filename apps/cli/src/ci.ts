@@ -76,6 +76,9 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						packages: state.evidence.packages,
 						domains: state.evidence.domains,
 						ecosystems: state.evidence.ecosystems,
+						systemPackages: [...new Set(state.matrix.flatMap((entry) => entry.systemPackages?.split(" ") ?? []))].join(
+							" ",
+						),
 						matrix: state.matrix,
 						gaps: state.resolution.gaps,
 						notApplicable: state.resolution.notApplicable,
