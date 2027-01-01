@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import { detectDrift } from "../../../../../../packages/harness/src/secrets/drift.ts";
 import type { PushMap, VaultMeta } from "../../../../../../packages/keychain/src/index.ts";
 import { json, scripted } from "../github/helpers.ts";

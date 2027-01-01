@@ -1,19 +1,20 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 
+const repoRoot = join(import.meta.dir, "..", "..", "..", "..", "..", "..");
+const cli = join(repoRoot, "apps", "cli", "src", "cli.ts");
+const graph = join(repoRoot, "packages", "harness", "assets", "graph.darkfactory.json");
+
 test("df graph validate accepts the bundled standalone graph", () => {
-	const result = Bun.spawnSync(
-		[process.execPath, "apps/cli/src/cli.ts", "graph", "validate", "packages/harness/assets/graph.darkfactory.json"],
-		{
-			cwd: join(import.meta.dir, "../../../../../.."),
-		},
-	);
+	const result = Bun.spawnSync([process.execPath, cli, "graph", "validate", graph], {
+		cwd: join(repoRoot, "packages", "harness"),
+	});
 	expect(result.exitCode).toBe(0);
 	expect(result.stdout.toString()).toContain("valid workflow graph v1");
 });
 
 test("df graph plan reads event and state files", async () => {
-	const root = join(import.meta.dir, "../../../../../..");
+	const root = join(repoRoot, "packages", "harness");
 	const event = join(import.meta.dir, "event.tmp.json");
 	const state = join(import.meta.dir, "state.tmp.json");
 	await Bun.write(
@@ -23,18 +24,7 @@ test("df graph plan reads event and state files", async () => {
 	await Bun.write(state, JSON.stringify({ run_id: "r1", current_node: "request-intake", outputs: {}, hints: [] }));
 	try {
 		const result = Bun.spawnSync(
-			[
-				process.execPath,
-				"apps/cli/src/cli.ts",
-				"graph",
-				"plan",
-				"--graph",
-				"packages/harness/assets/graph.darkfactory.json",
-				"--event",
-				event,
-				"--state",
-				state,
-			],
+			[process.execPath, cli, "graph", "plan", "--graph", graph, "--event", event, "--state", state],
 			{ cwd: root },
 		);
 		expect(result.exitCode).toBe(0);

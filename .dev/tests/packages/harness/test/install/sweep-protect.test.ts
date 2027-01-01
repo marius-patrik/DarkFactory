@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import { readDeclaredLanes } from "../../../../../../packages/harness/src/install/sweep-protect.ts";
 import { json, scripted } from "../github/helpers.ts";
 

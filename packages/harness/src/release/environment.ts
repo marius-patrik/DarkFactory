@@ -359,7 +359,7 @@ function detect(root: string): ReleasePackage[] {
 	// A directory with both pyproject.toml and setup.py is one Python package, not two.
 	const deduplicated = new Map<string, ReleasePackage>();
 	for (const candidate of found) {
-		const key = `${candidate.path} ${candidate.ecosystem}`;
+		const key = `${candidate.path}.dev/scripts/packages/harness/scripts/${candidate.ecosystem}`;
 		const existing = deduplicated.get(key);
 		if (!existing || (existing.name === null && candidate.name !== null)) deduplicated.set(key, candidate);
 	}

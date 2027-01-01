@@ -28,8 +28,8 @@ interface TypeScriptApiExtractionOptions {
 async function extractTypeScriptApi(options: TypeScriptApiExtractionOptions): Promise<JSONOutput.ProjectReflection> {
 	const app = await Application.bootstrap({
 		name: options.name,
-		entryPoints: [...options.entryPoints],
-		tsconfig: options.tsconfig,
+		entryPoints: options.entryPoints.map((entry) => entry.replaceAll("\\", "/")),
+		tsconfig: options.tsconfig.replaceAll("\\", "/"),
 		skipErrorChecking: false,
 		emit: "none",
 		validation: {

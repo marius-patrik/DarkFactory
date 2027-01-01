@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { renderWorkflowTemplate } from "../../../../../../packages/harness/src/ci/templates.ts";
+import { renderWorkflowTemplate } from "../../../../../../packages/github/src/ci/templates.ts";
 import {
 	DEFAULT_PIPELINE_REF,
 	DEFAULT_PIPELINE_REPO,

@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 const sodium: typeof import("libsodium-wrappers") = require("libsodium-wrappers");
 
-import { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
-import { GitHubRepository } from "../../../../../../packages/harness/src/github/repository.ts";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
+import { GitHubRepository } from "../../../../../../packages/github/src/repository.ts";
 import { pushSecrets } from "../../../../../../packages/harness/src/secrets/push.ts";
 import type { PushMap, Vault } from "../../../../../../packages/keychain/src/index.ts";
 import { json, scripted } from "../github/helpers.ts";

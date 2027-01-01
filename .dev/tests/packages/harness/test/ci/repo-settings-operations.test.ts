@@ -7,8 +7,8 @@ import {
 	type ProjectRef,
 	type RepoSettingsBoardPort,
 	type RepoSettingsManifestView,
-} from "../../../../../../packages/harness/src/ci/repo-settings.ts";
-import type { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
+} from "../../../../../../packages/github/src/ci/repo-settings.ts";
+import type { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import { CANONICAL_STATUSES } from "../../../../../../packages/protocol/src/workflow.ts";
 
 /**

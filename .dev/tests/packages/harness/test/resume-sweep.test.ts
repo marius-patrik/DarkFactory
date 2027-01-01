@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GitHubRepository } from "../../../../../packages/harness/src/github/repository";
+import type { GitHubRepository } from "../../../../../packages/github/src/repository";
 import {
 	parseQuotaRecord,
 	QUOTA_VARIABLE_PREFIX,

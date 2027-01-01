@@ -89,9 +89,69 @@ describe("@darkfactory/auth browser client", () => {
 		expect(localStorage.getItem("df-auth-session")).toBeNull();
 	});
 
+	test("a pending refresh cannot resurrect an account after logout", async () => {
+		persistSession({ id: "old", expiresAt: 2_000 });
+		let complete!: (value: { id: string; expiresAt: number }) => void;
+		const refresh = new Promise<{ id: string; expiresAt: number }>((resolve) => {
+			complete = resolve;
+		});
+		const pending = restoreSessionWithRefresh(() => refresh, 3_000);
+		clearSession();
+		complete({ id: "old", expiresAt: 5_000 });
+		expect(await pending).toBeNull();
+		expect(restoreSession(3_000)).toBeNull();
+	});
+
+	test("stale refresh success or failure cannot replace a newer login", async () => {
+		for (const fail of [false, true]) {
+			persistSession({ id: "old", expiresAt: 2_000 });
+			let complete!: () => void;
+			const gate = new Promise<void>((resolve) => {
+				complete = resolve;
+			});
+			const pending = restoreSessionWithRefresh(async () => {
+				await gate;
+				if (fail) throw new Error("Expired broker token");
+				return { id: "old", expiresAt: 5_000 };
+			}, 3_000);
+			persistSession({ id: "new", expiresAt: 10_000 });
+			complete();
+			expect(await pending).toEqual({ id: "new", expiresAt: 10_000 });
+			expect(restoreSession(3_000)?.id).toBe("new");
+		}
+	});
+
+	test("a broker cannot silently replace the refreshed session identity", async () => {
+		persistSession({ id: "old", expiresAt: 2_000 });
+		expect(await restoreSessionWithRefresh(async () => ({ id: "other", expiresAt: 5_000 }), 3_000)).toBeNull();
+		expect(restoreSession(3_000)).toBeNull();
+	});
+
 	test("clearSession removes the opaque browser descriptor", () => {
 		persistSession({ id: "opaque-session", expiresAt: Date.now() + 10_000 });
 		clearSession();
 		expect(restoreSession()).toBeNull();
+	});
+});
+
+describe("@darkfactory/auth negative callback handling", () => {
+	beforeEach(() => {
+		installStorage("localStorage");
+		installStorage("sessionStorage");
+	});
+	test("OAuth error callbacks and ambiguous codes consume CSRF material", async () => {
+		const url = await initiateAuth("client", "https://example.test/callback", "read:user");
+		const state = new URL(url).searchParams.get("state")!;
+		expect(() => completeAuthCallback(new URLSearchParams({ state, error: "access_denied" }))).toThrow("denied");
+		expect(() => completeAuthCallback(new URLSearchParams({ state, code: "replay" }))).toThrow(
+			"No pending authentication flow",
+		);
+		const next = await initiateAuth("client", "https://example.test/callback", "read:user");
+		const secondState = new URL(next).searchParams.get("state")!;
+		expect(() => completeAuthCallback(`state=${secondState}&code=a&code=b`)).toThrow("ambiguous");
+	});
+	test("rejects non-HTTPS OAuth callback destinations before persisting PKCE state", async () => {
+		await expect(initiateAuth("client", "http://attacker.test/callback", "read:user")).rejects.toThrow("HTTPS");
+		expect(sessionStorage.length).toBe(0);
 	});
 });
