@@ -136,7 +136,7 @@ jobs:
           test "$DF_DETECT" = "success"
           if [ "$DF_HAS_ACTIONS" = "true" ]; then test "$DF_QUALITY" = "success"; fi
   agent:
-    if: github.event_name == 'issues' || github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment'
+    if: vars.AGENT_ENABLED == 'true' && (github.event_name == 'issues' || github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment')
     uses: marius-patrik/DarkFactory/.github/workflows/agent.yml@368eb9d75d5d828e7ac17fe590d4dc17b028cebc
     with:
       pipeline-ref: "368eb9d75d5d828e7ac17fe590d4dc17b028cebc"
@@ -151,7 +151,7 @@ jobs:
       pipeline-repo: marius-patrik/DarkFactory
     secrets: inherit
   approvals:
-    if: github.event_name == 'pull_request_review' || github.event_name == 'issue_comment'
+    if: vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false' && (github.event_name == 'pull_request_review' || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null))
     uses: marius-patrik/DarkFactory/.github/workflows/pr-approval-automerge.yml@368eb9d75d5d828e7ac17fe590d4dc17b028cebc
     with:
       pipeline-ref: "368eb9d75d5d828e7ac17fe590d4dc17b028cebc"

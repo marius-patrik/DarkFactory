@@ -75,7 +75,8 @@ Set variables, never secrets, with `gh variable set`:
 | `PROJECT_NUMBER` | `98` | Fallback project number for DarkFactory board code |
 | `DARKFACTORY_APP_ID` | `4861004` | GitHub App id used to mint installation tokens |
 | `AGENT_ENABLED` | `false` initially | Enables DarkFactory agent workflow when `true` |
-| `DF_PROJECT_AUTOMATION_ENABLED` | `false` initially | Enables project reconciliation when `true` |
+| `DF_PROJECT_AUTOMATION_ENABLED` | `false` initially | Enables project reconciliation when `true`; `false` gates the project job so no runner is queued |
+| `DF_APPROVAL_AUTOMATION_ENABLED` | unset (enabled) | Set `false` to disable approval/automerge; the approvals job is then gated so no runner is queued |
 | `AGENT_MODEL_CHAIN` | unset initially | Optional model chain override read by the agent workflow |
 
 Example:
@@ -86,6 +87,13 @@ gh variable set DARKFACTORY_APP_ID --repo marius-patrik/DockFlow --body 4861004
 gh variable set AGENT_ENABLED --repo marius-patrik/DockFlow --body false
 gh variable set DF_PROJECT_AUTOMATION_ENABLED --repo marius-patrik/DockFlow --body false
 ```
+
+Disabled automation spawns nothing: GitHub evaluates `on:` triggers without the `vars` context,
+so a matching event still creates a run record, but every DarkFactory automation job (agent,
+project, approvals, quota-resume) is gated at job-`if` level on its variable above. A gated-off
+job queues no runner and calls no reusable workflow; it completes as skipped immediately instead
+of starting, checking the switch in a step, and exiting. The agent is opt-in (`true` only);
+project and approval automation run when installed unless explicitly set to `false`.
 
 ## Secrets
 

@@ -57,7 +57,10 @@ domains, then re-run the install workflow to reconcile the labels.
 what to create, and a name with no pointer to its declaration is the duplication that declaration
 removes.
 
-Set \`AGENT_ENABLED\` to \`true\` only once you want the runner working.
+Set \`AGENT_ENABLED\` to \`true\` only once you want the runner working. Board automation and
+approval/automerge run when installed; set \`DF_PROJECT_AUTOMATION_ENABLED\` or
+\`DF_APPROVAL_AUTOMATION_ENABLED\` to \`false\` to switch either off. A disabled automation queues
+no runner at all - its caller job is gated on the variable, so events spawn nothing.
 
 ### 3. Documentation
 
