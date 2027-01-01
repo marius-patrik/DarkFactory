@@ -426,6 +426,12 @@ test("screenshots check derives artifact/comment PR evidence and landing-only ca
 	assert.match(pr.if, /github\.event_name == 'pull_request'/);
 	assert.deepEqual(pr.permissions, { contents: "read", "pull-requests": "write" });
 	assert.equal(pr.env.DF_SCREENSHOTS_DIR, "df-screenshots");
+	// No viewports declaration: the named default mobile dimension reaches the
+	// capture command (and the publisher's validation) through the job env.
+	assert.deepEqual(JSON.parse(pr.env.DF_SCREENSHOT_VIEWPORTS), {
+		mobile: { name: "mobile", width: 390, height: 844 },
+		surfaces: {},
+	});
 	const prSteps = pr.steps.map((step) => step.run ?? step.uses ?? "").join("\n");
 	assert.match(prSteps, /actions\/upload-artifact@v4/);
 	assert.match(prSteps, /ci screenshots publish/);
@@ -461,5 +467,40 @@ test("screenshots check derives artifact/comment PR evidence and landing-only ca
 	assert.throws(
 		() => parseDeclaredChecks({ Shots: { type: "screenshots", command: "x", canonical_dir: "../x" } }),
 		/relative repository path/,
+	);
+});
+
+test("screenshots viewports override reaches both jobs at the declared non-default dimensions", () => {
+	const bridge = renderDefaultBridge(slug, "main", {
+		release,
+		checks: {
+			Shots: {
+				type: "screenshots",
+				command: "capture",
+				canonical_issue: 1012,
+				viewports: {
+					mobile: { width: 430, height: 932 },
+					surfaces: { shell: { width: 412, height: 915 }, explorer: false },
+				},
+			},
+		},
+	});
+	const parsed = Bun.YAML.parse(bridge);
+	const expected = {
+		mobile: { name: "mobile", width: 430, height: 932 },
+		surfaces: { explorer: null, shell: { name: "mobile", width: 412, height: 915 } },
+	};
+	assert.deepEqual(JSON.parse(parsed.jobs.shots.env.DF_SCREENSHOT_VIEWPORTS), expected);
+	assert.deepEqual(JSON.parse(parsed.jobs["shots-canonical"].env.DF_SCREENSHOT_VIEWPORTS), expected);
+	assert.throws(
+		() =>
+			parseDeclaredChecks({
+				Shots: { type: "screenshots", command: "x", viewports: { mobile: { width: 932, height: 430 } } },
+			}),
+		/portrait/,
+	);
+	assert.throws(
+		() => parseDeclaredChecks({ Verify: { command: "x", viewports: { mobile: false } } }),
+		/belong to a screenshots check/,
 	);
 });

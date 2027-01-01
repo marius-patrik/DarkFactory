@@ -1,13 +1,27 @@
 import { execFile } from "node:child_process";
 import { copyFile, mkdir, readdir, readFile, stat } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
+import { mobileViewportForSurface, type ResolvedScreenshotViewports } from "./screenshot-viewports.mjs";
+
+export {
+	DEFAULT_MOBILE_SCREENSHOT_VIEWPORT,
+	mobileViewportForSurface,
+	parseScreenshotViewportsEnv,
+	resolveScreenshotViewports,
+	type ResolvedScreenshotViewports,
+	type ScreenshotViewport,
+	screenshotViewportsEnv,
+} from "./screenshot-viewports.mjs";
 
 /**
  * PR screenshots without touching the PR head.
  *
  * The capture command a repository declares (`type: "screenshots"` in
  * `repo.environment.checks`) writes one `<surface>.png` per surface into
- * `$DF_SCREENSHOTS_DIR`, plus an optional `manifest.json`. DarkFactory owns
+ * `$DF_SCREENSHOTS_DIR`, plus one `<surface>-mobile.png` per surface at the
+ * resolved mobile viewport (`$DF_SCREENSHOT_VIEWPORTS`, canonical definition
+ * in `screenshot-viewports.mjs`: a named default dimension with per-repo and
+ * per-surface overrides), plus an optional `manifest.json`. DarkFactory owns
  * everything after capture: the bridge uploads the PNGs as a workflow
  * artifact, this module upserts one marker comment on the PR linking that
  * artifact, and the canonical one-per-surface files in the repository are
@@ -21,10 +35,16 @@ export const SCREENSHOT_COMMENT_MARKER = "<!-- darkfactory-screenshots -->";
 
 /** One captured surface: a PNG file plus any errors the capture recorded for it. */
 export interface ScreenshotCapture {
-	/** Surface id, derived from the PNG file name (`shell.png` -> `shell`). */
+	/** Surface id (`shell.png` and `shell-mobile.png` are both surface `shell`). */
 	surface: string;
+	/** Which viewport this capture is: the surface's own, or the resolved mobile dimension. */
+	viewport: "desktop" | "mobile";
 	/** File name inside the screenshots directory. */
 	file: string;
+	/** Actual PNG width in pixels, read from the IHDR chunk. */
+	width: number;
+	/** Actual PNG height in pixels, read from the IHDR chunk. */
+	height: number;
 	/** PNG size in bytes. */
 	bytes: number;
 	/** Capture errors recorded in `manifest.json` for this surface, if any. */
@@ -33,6 +53,14 @@ export interface ScreenshotCapture {
 
 const SURFACE_FILE = /^([a-z0-9][a-z0-9-]*)\.png$/u;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Actual pixel dimensions from a PNG's IHDR chunk, or null when absent/malformed. */
+function pngDimensions(bytes: Buffer): { width: number; height: number } | null {
+	if (bytes.length < 24 || bytes.toString("ascii", 12, 16) !== "IHDR") return null;
+	const width = bytes.readUInt32BE(16);
+	const height = bytes.readUInt32BE(20);
+	return width > 0 && height > 0 ? { width, height } : null;
+}
 
 async function manifestErrors(dir: string): Promise<Map<string, string[]>> {
 	const errors = new Map<string, string[]>();
@@ -68,9 +96,10 @@ async function manifestErrors(dir: string): Promise<Map<string, string[]>> {
  * List the captures in a screenshots directory, sorted by surface.
  *
  * A missing directory is an empty capture set (the change touched no UI
- * surface). Anything that is not `<surface>.png` or `manifest.json`, and any
- * `.png` that is not actually PNG bytes, is a configuration error: silently
- * publishing or canonizing junk would be worse than failing the job.
+ * surface). Anything that is not `<surface>.png`, `<surface>-mobile.png` or
+ * `manifest.json`, and any `.png` that is not actually PNG bytes with an IHDR
+ * dimension, is a configuration error: silently publishing or canonizing
+ * junk would be worse than failing the job.
  *
  * @param dir Directory the capture command wrote into.
  * @returns Captures sorted by surface id.
@@ -87,24 +116,83 @@ export async function listScreenshotCaptures(dir: string): Promise<ScreenshotCap
 	const captures: ScreenshotCapture[] = [];
 	for (const name of names.sort()) {
 		if (name === "manifest.json") continue;
-		const surface = SURFACE_FILE.exec(name)?.[1];
-		if (!surface)
+		const stem = SURFACE_FILE.exec(name)?.[1];
+		if (!stem)
 			throw new Error(
-				`screenshots directory contains ${JSON.stringify(name)}; expected one <surface>.png per surface plus optional manifest.json`,
+				`screenshots directory contains ${JSON.stringify(name)}; expected one <surface>.png plus one <surface>-mobile.png per surface, plus optional manifest.json`,
 			);
 		const path = join(dir, name);
 		const meta = await stat(path);
 		if (!meta.isFile()) throw new Error(`screenshot ${name} is not a regular file`);
-		const head = (await readFile(path)).subarray(0, PNG_SIGNATURE.length);
-		if (!head.equals(PNG_SIGNATURE)) throw new Error(`screenshot ${name} is not PNG bytes`);
+		const bytes = await readFile(path);
+		if (!bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE))
+			throw new Error(`screenshot ${name} is not PNG bytes`);
+		const dimensions = pngDimensions(bytes);
+		if (!dimensions) throw new Error(`screenshot ${name} has no PNG IHDR dimensions`);
+		const mobile = stem.endsWith("-mobile");
+		const surface = mobile ? stem.slice(0, -"-mobile".length) : stem;
 		captures.push({
 			surface,
+			viewport: mobile ? "mobile" : "desktop",
 			file: name,
+			width: dimensions.width,
+			height: dimensions.height,
 			bytes: meta.size,
-			errors: errors.get(surface) ?? [],
+			errors: errors.get(stem) ?? errors.get(surface) ?? [],
 		});
 	}
 	return captures;
+}
+
+/**
+ * Fail closed unless every captured surface also has its mobile capture at
+ * exactly the resolved dimension.
+ *
+ * The resolved viewports come from the one canonical definition
+ * (`screenshot-viewports.mjs`): the named default mobile dimension unless the
+ * declaration overrode it per repository or per surface, or disabled mobile
+ * capture for that surface. A mobile PNG at any other dimension — including
+ * the default when an override was declared — is a configuration error, as
+ * is a mobile capture for a surface that was not captured, or one whose
+ * mobile capture is disabled.
+ *
+ * @param captures Captures listed from the screenshots directory.
+ * @param viewports Resolved viewports for this repository declaration.
+ */
+export function validateScreenshotViewports(
+	captures: readonly ScreenshotCapture[],
+	viewports: ResolvedScreenshotViewports,
+): void {
+	const desktop = new Set(captures.filter((capture) => capture.viewport === "desktop").map((c) => c.surface));
+	const mobile = new Map(
+		captures.filter((capture) => capture.viewport === "mobile").map((capture) => [capture.surface, capture]),
+	);
+	for (const surface of desktop) {
+		const expected = mobileViewportForSurface(viewports, surface);
+		const capture = mobile.get(surface);
+		if (!expected) {
+			if (capture)
+				throw new Error(
+					`screenshot ${capture.file} exists but mobile capture is disabled for surface ${JSON.stringify(surface)}`,
+				);
+			continue;
+		}
+		if (!capture)
+			throw new Error(
+				`surface ${JSON.stringify(surface)} has no mobile capture; expected ${surface}-mobile.png at ` +
+					`${expected.width}x${expected.height} (resolved mobile viewport)`,
+			);
+		if (capture.width !== expected.width || capture.height !== expected.height)
+			throw new Error(
+				`screenshot ${capture.file} is ${capture.width}x${capture.height}; expected the resolved mobile ` +
+					`viewport ${expected.width}x${expected.height} for surface ${JSON.stringify(surface)}`,
+			);
+	}
+	for (const capture of mobile.values())
+		if (!desktop.has(capture.surface))
+			throw new Error(
+				`screenshot ${capture.file} has no desktop capture for surface ${JSON.stringify(capture.surface)}`,
+			);
 }
 
 /** Inputs for the one screenshots comment on a pull request. */
@@ -119,6 +207,8 @@ export interface ScreenshotCommentInput {
 	runUrl?: string;
 	/** Canonical directory the landing job replaces, named for the reviewer. */
 	canonicalDir?: string;
+	/** Resolved viewports; when present, mobile captures are validated before publishing. */
+	viewports?: ResolvedScreenshotViewports;
 }
 
 /**
@@ -132,10 +222,15 @@ export function renderScreenshotComment(input: ScreenshotCommentInput): string {
 	if (input.captures.length === 0) {
 		lines.push("No UI surface was captured for this head.");
 	} else {
-		lines.push("| Surface | File | Size | Capture errors |", "| --- | --- | ---: | --- |");
+		lines.push(
+			"| Surface | Viewport | File | Dimensions | Size | Capture errors |",
+			"| --- | --- | --- | --- | ---: | --- |",
+		);
 		for (const capture of input.captures) {
 			const errors = capture.errors.length > 0 ? capture.errors.join("; ") : "—";
-			lines.push(`| ${capture.surface} | \`${capture.file}\` | ${capture.bytes} B | ${errors} |`);
+			lines.push(
+				`| ${capture.surface} | ${capture.viewport} | \`${capture.file}\` | ${capture.width}x${capture.height} | ${capture.bytes} B | ${errors} |`,
+			);
 		}
 		lines.push("");
 		if (input.artifactUrl) lines.push(`[Download the screenshot artifact](${input.artifactUrl})`);
@@ -178,6 +273,7 @@ export async function publishScreenshotComment(
 	pr: number,
 	input: ScreenshotCommentInput,
 ): Promise<{ action: "created" | "updated" | "skipped"; commentId?: number }> {
+	if (input.viewports) validateScreenshotViewports(input.captures, input.viewports);
 	const existing = (await store.listComments(pr)).find((comment) =>
 		(comment.body ?? "").includes(SCREENSHOT_COMMENT_MARKER),
 	);
@@ -217,16 +313,19 @@ export function validateCanonicalDir(canonicalDir: string): string {
  * file name; surfaces not captured keep their existing canonical file, and
  * nothing accumulates. Byte-identical captures change nothing.
  *
- * @param options Repository root, capture directory and canonical directory.
+ * @param options Repository root, capture directory, canonical directory and
+ * resolved viewports (mobile captures validated when present).
  * @returns Repository-relative paths whose bytes changed, sorted.
  */
 export async function replaceCanonicalScreenshots(options: {
 	repoRoot: string;
 	dir: string;
 	canonicalDir: string;
+	viewports?: ResolvedScreenshotViewports;
 }): Promise<string[]> {
 	const canonicalDir = validateCanonicalDir(options.canonicalDir);
 	const captures = await listScreenshotCaptures(options.dir);
+	if (options.viewports) validateScreenshotViewports(captures, options.viewports);
 	if (captures.length === 0) return [];
 	const root = resolve(options.repoRoot);
 	const targetDir = resolve(root, canonicalDir);
@@ -302,6 +401,7 @@ export async function openCanonicalScreenshotPullRequest(options: {
 	repoRoot: string;
 	dir: string;
 	canonicalDir: string;
+	viewports?: ResolvedScreenshotViewports;
 	base: string;
 	issue: number;
 	headSha: string;
