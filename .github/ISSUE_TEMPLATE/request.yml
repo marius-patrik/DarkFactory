@@ -1,7 +1,7 @@
 name: "User Request"
 description: "File a user request for a new feature, bug fix, or enhancement."
 title: "Request: "
-labels: ["Request"]
+labels: ["Request", "Backlog"]
 body:
   - type: markdown
     attributes:
@@ -13,6 +13,12 @@ body:
         independently reviewed and automatically fixed/re-reviewed until clean, then waits for one
         explicit owner **Planning Approval** before implementation begins. There is no separate
         Interpretation approval or mandatory child Plan issue.
+
+        Board status starts at `Backlog`. The canonical vocabulary is
+        Backlog / Todo / In Progress / In Review / Draft / Done: `Todo` means approved and
+        ready to be worked on, a draft bound PR means `Draft`, a ready bound PR means
+        `In Review`. Delivery PRs bind this issue with `Advances #<issue>` for partial
+        delivery or `Closes #<issue>` only for terminal delivery.
 
   - type: textarea
     id: verbatim_request
@@ -31,12 +37,14 @@ body:
     attributes:
       label: "Area / Component"
       description: "Primary area affected. See `.agents/plugins/df-rules/skills/commits-and-repository-taxonomy/SKILL.md` for the full taxonomy."
+      # Area names only: descriptions and keywords live once in repo.dfconfig
+      # (repo.areas) and are not copied here, so they cannot drift.
       options:
-        - "agents - Agent runtime, routing, providers, planning/review orchestration and model execution (area:agents)"
-        - "governance - Agent rules, branch protection, required checks, project board taxonomy (area:governance)"
-        - "release - Versioning modes, tagging, asset packaging, release notes (area:release)"
-        - "docs - Documentation compiler, TSDoc/API reference, architecture records and shared web documentation surfaces (area:docs)"
-        - "ci - GitHub Actions workflows, containers, runner scripts, repository automation (area:ci)"
+        - "agents"
+        - "governance"
+        - "release"
+        - "docs"
+        - "ci"
     validations:
       required: true
 
@@ -44,7 +52,7 @@ body:
     id: type
     attributes:
       label: "Request Type"
-      description: "Maps to the Conventional Commit type used on every commit for this work."
+      description: "The type label declared in repo.dfconfig (repo.labels.types). Note the one mapping: the `bug` label is the `fix` Conventional Commit type; every other label is its own commit type."
       options:
         - "feat (new feature)"
         - "bug (bug fix)"
@@ -75,7 +83,25 @@ body:
         - [ ] Unit tests cover the new behaviour
         - [ ] The environment-declared documentation build passes with zero warnings
     validations:
-      required: false
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "The outcome in one or two sentences: what is true when this is done, and for whom."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: screenshots
+    attributes:
+      label: "UI evidence"
+      options:
+        - label: "This changes UI: screenshots of the changed surfaces are required before merge"
+        - label: "No UI change: screenshots are not applicable (state why in Additional Context)"
+    validations:
+      required: true
 
   - type: textarea
     id: additional_context
