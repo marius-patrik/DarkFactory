@@ -198,6 +198,23 @@ describe("workflow inventory", () => {
 		}
 		expect(malformed).toEqual([]);
 	});
+
+	it("every script a workflow runs from this repository exists at the path it names", () => {
+		// The restructure moved scripts/ into .dev/scripts/ and one fleet step
+		// kept the old path, so the workflow failed with MODULE_NOT_FOUND while
+		// every unit test stayed green. Paths under .darkfactory-pipeline/ are
+		// the separate pipeline checkout in consumer workflows, not this tree.
+		const missing: string[] = [];
+		for (const name of workflowNames()) {
+			const scripts = workflowScripts(parseWorkflow(name));
+			for (const match of scripts.matchAll(/\b(?:node|bun) ([A-Za-z0-9_./-]+\.(?:mjs|ts|js))\b/g)) {
+				const path = match[1] ?? "";
+				if (!path || path.startsWith(".darkfactory-pipeline/")) continue;
+				if (!existsSync(join(repoRoot, path))) missing.push(`${name}: ${path}`);
+			}
+		}
+		expect(missing).toEqual([]);
+	});
 });
 
 describe("ci.yml", () => {
