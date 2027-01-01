@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import * as ts from "typescript";
+import { parseConfigDocument } from "../../protocol/src/config-document.ts";
 import { resolveDocsConfigPath } from "./config.ts";
 import type { DocsPage } from "./content.ts";
 
@@ -115,7 +116,7 @@ export function generatedReferencePages(repoRoot: string): DocsPage[] {
 	if (!existsSync(resolve(repoRoot, cliPath))) throw new Error(`Missing CLI source: ${cliPath}`);
 	const lines = cliUsageFromSource(readFileSync(resolve(repoRoot, cliPath), "utf8"));
 	const configPath = resolveDocsConfigPath(repoRoot);
-	const config = JSON.parse(readFileSync(configPath, "utf8")) as unknown;
+	const config = parseConfigDocument(readFileSync(configPath, "utf8"), configPath);
 	const rows = listPaths(config);
 	if (!rows.some((row) => row.includes("docs.version"))) throw new Error("Combined config lacks docs.version.");
 	return [
@@ -135,7 +136,7 @@ export function generatedReferencePages(repoRoot: string): DocsPage[] {
 			title: "Configuration field reference",
 			source: relative(repoRoot, configPath).replaceAll("\\", "/"),
 			markdown:
-				"# Configuration field reference\n\nSource-backed JSON key paths and value types, with no values or secrets. Producer fields are not consumer defaults.\n\n| Field | JSON type |\n| --- | --- |\n" +
+				"# Configuration field reference\n\nSource-backed configuration key paths and value types, with no values or secrets. Producer fields are not consumer defaults.\n\n| Field | Type |\n| --- | --- |\n" +
 				rows.join("\n") +
 				"\n",
 		},
