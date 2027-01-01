@@ -340,8 +340,8 @@ export function parseDeclaredChecks(declared) {
 				throw new Error(
 					label + " is up_to_date: it derives from the compare API and takes no command, provisioning or quality kinds",
 				);
-			if (!events.includes("pull_request"))
-				throw new Error(label + ".events must include pull_request; up-to-date is a pull request gate");
+			if (events.length !== 1 || events[0] !== "pull_request")
+				throw new Error(label + '.events must be exactly ["pull_request"]; up-to-date is a pull request gate');
 			checks.push({
 				name,
 				id,
@@ -360,6 +360,14 @@ export function parseDeclaredChecks(declared) {
 			throw new Error(label + ".command must be a non-empty string");
 		if (entry.command === undefined && qualityKinds.length === 0)
 			throw new Error(label + " declares neither a command nor a claimed quality kind; the job would prove nothing");
+		const provisioning = parseProvisioning(entry.provisioning, label + ".provisioning");
+		if (
+			provisioning.browsers.length > 0 &&
+			qualityKinds.length === 0 &&
+			!provisioning.tools.includes("bun") &&
+			!provisioning.tools.includes("node")
+		)
+			throw new Error(label + ".provisioning.browsers needs a bun or node tool to install Playwright browsers");
 		checks.push({
 			name,
 			id,
@@ -369,7 +377,7 @@ export function parseDeclaredChecks(declared) {
 			events,
 			permissions,
 			requiredCheckboxes: [],
-			provisioning: parseProvisioning(entry.provisioning, label + ".provisioning"),
+			provisioning,
 		});
 	}
 	return checks;
@@ -543,15 +551,17 @@ function provisioningSteps(provisioning) {
 			"          sudo apt-get install -y --no-install-recommends " + provisioning.systemPackages.join(" "),
 		);
 	}
+	// Dependency setup precedes browser installation: Playwright itself is a
+	// repository dependency the setup command installs.
+	if (provisioning.setupCommand) {
+		steps.push("      - name: Declared check setup", "        run: " + yamlScalar(provisioning.setupCommand));
+	}
 	if (provisioning.browsers.length > 0) {
 		const runner = provisioning.tools.includes("bun") ? "bunx" : "npx";
 		steps.push(
 			"      - name: Install declared Playwright browsers",
 			"        run: " + runner + " playwright install --with-deps " + provisioning.browsers.join(" "),
 		);
-	}
-	if (provisioning.setupCommand) {
-		steps.push("      - name: Declared check setup", "        run: " + yamlScalar(provisioning.setupCommand));
 	}
 	return steps;
 }
@@ -630,7 +640,9 @@ function declaredJobLines(check, release, upstream) {
 			"    runs-on: ubuntu-latest",
 			"    timeout-minutes: 5",
 			"    permissions:",
-			"      contents: read",
+			...(Object.keys(check.permissions).length > 0
+				? Object.entries(check.permissions).map(([scope, level]) => "      " + scope + ": " + level)
+				: ["      contents: read"]),
 			"    steps:",
 		];
 		if (check.requiredCheckboxes.length > 0) {
