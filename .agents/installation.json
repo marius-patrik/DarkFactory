@@ -9,7 +9,7 @@
     "digest": "9b601ce17446348fbbac74597067855be7c05f004670cd14d9d77dd40ab545e0"
   },
   "fileHashes": {
-    "repo.dfconfig": "9cc46ce6de99c73a5e769ffd89d6a3fb35b1608e9dac9d26eaf3bf8b8fbe6b6c",
-    ".github/workflows/darkfactory-control.yml": "fe993145cb078cd9cfe1e79f288b27e14ba6cbfb8d8d39e4c36834ab2448dbdf"
+    "repo.dfconfig": "f193b9a4cd3bd37cb34ffa45d507583bee979ff1f3c65e426186b3180089613b",
+    ".github/workflows/darkfactory-control.yml": "af0da8501e8d8420fd8a7395f527850a25f86bf7a69bb4aa1114ee306f0ec9c3"
   }
 }

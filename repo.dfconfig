@@ -260,6 +260,8 @@
       "credentials": {
         "$comment": "Names of the repository secrets and variables this pipeline reads. These are *names*, not values - the values live in GitHub and this document never sees them. They are declared here because a name is a fact about the repository: the workflow that reads `vars.<name>`, the configuration issue that tells a person to create `<name>`, and the reinstaller that passes it into a caller all have to spell it the same way, and a disagreement is silent. `private_key_secret` above is itself one of these and is read from there rather than repeated.",
         "agent_enabled_variable": "AGENT_ENABLED",
+        "project_automation_enabled_variable": "DF_PROJECT_AUTOMATION_ENABLED",
+        "approval_automation_enabled_variable": "DF_APPROVAL_AUTOMATION_ENABLED",
         "project_token_secret": "GH_PROJECT_TOKEN"
       },
       "sweep": {

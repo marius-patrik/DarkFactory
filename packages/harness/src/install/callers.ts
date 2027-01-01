@@ -67,6 +67,17 @@ interface WorkflowSpec {
 	permissions: string;
 	/** Inputs forwarded verbatim rather than from the caller's `inputs` context. */
 	with?: Readonly<Record<string, string>>;
+	/**
+	 * Job-level `if` gate rendered on the caller job itself.
+	 *
+	 * GitHub evaluates `on:` triggers without the `vars` context, so a matching event always
+	 * creates a run record; the earliest point a repository variable can stop work is the caller
+	 * job's `if`. Gating there means a disabled automation queues no runner and never calls the
+	 * reusable workflow, instead of spawning a run whose first step checks the switch and exits.
+	 * The reusable workflow repeats the gate on its own job for direct triggers and hand-written
+	 * callers, but the caller gate is the one that keeps the queue empty.
+	 */
+	if?: string;
 	/** `workflow_dispatch` inputs the caller must declare itself. */
 	inputs?: Readonly<Record<string, DispatchInput>>;
 }
@@ -90,6 +101,11 @@ export const WORKFLOWS: Readonly<Record<string, WorkflowSpec>> = Object.freeze({
 			"  pull_request:\n    types: [opened, edited, closed, ready_for_review, reopened]\n" +
 			"  workflow_dispatch:",
 		permissions: "contents: read\n  issues: write\n  pull-requests: write\n" + "  repository-projects: write",
+		// Board automation has always run when installed, so unset preserves that and only an
+		// explicit `false` is the off switch. A staged installation (DockFlow) sets it `false`
+		// until its board mapping is ready, and then no issue/PR event queues a runner at all.
+		if: "vars.DF_PROJECT_AUTOMATION_ENABLED != 'false'",
+		with: { "project-enabled": expression("vars.DF_PROJECT_AUTOMATION_ENABLED") },
 	},
 	"report-failure": {
 		name: "Report Pipeline Failure",
@@ -117,7 +133,10 @@ export const WORKFLOWS: Readonly<Record<string, WorkflowSpec>> = Object.freeze({
 		permissions:
 			"contents: write\n  issues: write\n  pull-requests: write\n" + "  repository-projects: write\n  actions: write",
 		// `AGENT_ENABLED` is a repository variable rather than a manifest key: it is a switch a
-		// person flips to stop the agent, and a switch that needs a commit is not a switch.
+		// person flips to stop the agent, and a switch that needs a commit is not a switch. The
+		// agent is opt-in, so only `true` opens the gate; forwarding the value as well keeps the
+		// reusable workflow's own gate honest for callers that do not render this `if`.
+		if: "vars.AGENT_ENABLED == 'true'",
 		with: { "agent-enabled": expression("vars.AGENT_ENABLED") },
 	},
 	"verify-pr-issue": {
@@ -133,6 +152,10 @@ export const WORKFLOWS: Readonly<Record<string, WorkflowSpec>> = Object.freeze({
 			"  pull_request_target:\n    types: [closed]\n" +
 			"  workflow_dispatch:",
 		permissions: "pull-requests: write\n  contents: write\n  issues: write\n" + "  repository-projects: write",
+		// Approvals/automerge likewise ran whenever installed: unset preserves that, an explicit
+		// `DF_APPROVAL_AUTOMATION_ENABLED=false` stops every review/comment event queueing a runner.
+		if: "vars.DF_APPROVAL_AUTOMATION_ENABLED != 'false'",
+		with: { "approval-enabled": expression("vars.DF_APPROVAL_AUTOMATION_ENABLED") },
 	},
 	"open-pr": {
 		name: "Open Pull Request",
@@ -313,6 +336,7 @@ export function renderCaller(workflow: string, options: RenderCallerOptions): st
 		.map(([key, value]) => `      ${key}: ${value}\n`)
 		.join("");
 
+	const gate = spec.if === undefined ? "" : `    if: ${spec.if}\n`;
 	return (
 		`name: ${spec.name}\n\n` +
 		"# A caller, not a copy: every job body comes from the pinned pipeline commit, so adopting\n" +
@@ -321,6 +345,7 @@ export function renderCaller(workflow: string, options: RenderCallerOptions): st
 		`${renderDispatchInputs(spec, branch)}\n` +
 		`permissions:\n  ${spec.permissions}\n\n` +
 		`jobs:\n  ${workflow}:\n` +
+		gate +
 		`    uses: ${pipelineRepo}/.github/workflows/${workflow}.yml@${ref}\n` +
 		"    with:\n" +
 		`${extras}` +

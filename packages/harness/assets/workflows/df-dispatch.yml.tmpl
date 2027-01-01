@@ -24,8 +24,12 @@ on:
 
 jobs:
   dispatch:
+    # Gate on the caller job: a disabled agent queues no runner and never calls the reusable
+    # workflow, instead of spawning a run whose inner job then skips.
+    if: vars.AGENT_ENABLED == 'true'
     uses: {{pipeline_repo}}/.github/workflows/agent.yml@{{pipeline_ref}}
     with:
       pipeline-ref: "{{pipeline_ref}}"
       pipeline-repo: "{{pipeline_repo}}"
+      agent-enabled: ${{ vars.AGENT_ENABLED }}
     secrets: inherit

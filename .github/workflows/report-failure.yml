@@ -59,6 +59,10 @@ permissions:
 
 jobs:
   report:
+    # Only actionable conclusions spawn a runner: failure/timed_out/startup_failure report,
+    # success resolves. A skipped run (disabled automation gated at job level), a cancelled run
+    # and a neutral run are neither, so they queue nothing here instead of spawning a runner
+    # that re-reads the run and ignores it.
     # Only a default-branch failure is a repository-wide operational incident.
     # PR checks report on their own PR, and must never open/close main failures.
     # A reusable caller inherits its original workflow_run event context.
@@ -68,6 +72,10 @@ jobs:
     # Actions REST API before performing any incident issue mutations.
     if: >-
       github.event_name == 'workflow_run'
+        && (github.event.workflow_run.conclusion == 'failure'
+          || github.event.workflow_run.conclusion == 'timed_out'
+          || github.event.workflow_run.conclusion == 'startup_failure'
+          || github.event.workflow_run.conclusion == 'success')
         && !startsWith(github.event.workflow_run.event, 'pull_request')
         && (github.event.workflow_run.event == 'push'
           || github.event.workflow_run.event == 'schedule'
