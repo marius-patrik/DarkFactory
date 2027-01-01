@@ -157,6 +157,18 @@ describe("repository evidence and capability actions", () => {
 		).toBe(true);
 	});
 
+	test("a workspace member without its own test script is covered by the root test action", async () => {
+		const root = await fixture();
+		await mkdir(join(root, "packages", "member"), { recursive: true });
+		await writeFile(
+			join(root, "packages", "member", "package.json"),
+			JSON.stringify({ name: "member", scripts: { lint: "biome lint .", "format:check": "biome check ." } }),
+		);
+		const evidence = await detectRepositoryEvidence(root);
+		const resolution = resolveRepositoryActions(evidence, [codeCapability, paperCapability, mathCapability]);
+		expect(resolution.gaps.some((gap) => gap.packageId === "node:packages/member")).toBe(false);
+	});
+
 	test("an invalid system package name fails closed", async () => {
 		const root = await fixture();
 		await writeFile(

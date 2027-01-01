@@ -330,11 +330,26 @@ export function resolveRepositoryActions(
 		return { package: pkg, actions };
 	});
 	const every = packages.flatMap(({ actions }) => ACTION_KINDS.map((kind) => actions[kind]));
-	const gaps = every.filter(
-		(action) =>
-			REQUIRED_QUALITY_ACTIONS.includes(action.kind as QualityActionKind) &&
-			!action.notApplicable &&
-			(!action.supported || typeof action.command !== "string" || !action.command.trim()),
+	// A workspace member with no action of its own is covered when the workspace root package of
+	// the same ecosystem runs that action: a monorepo root test/typecheck command executes over
+	// its members, so demanding a per-member script would invent 29 duplicate jobs for one suite.
+	const coveredByWorkspaceRoot = (entry: (typeof packages)[number], kind: CapabilityActionKind): boolean =>
+		entry.package.packageManagerRoot !== entry.package.path &&
+		packages.some(
+			(candidate) =>
+				candidate.package.path === entry.package.packageManagerRoot &&
+				candidate.package.ecosystem === entry.package.ecosystem &&
+				candidate.actions[kind].supported &&
+				typeof candidate.actions[kind].command === "string" &&
+				candidate.actions[kind].command.trim().length > 0,
+		);
+	const gaps = packages.flatMap((entry) =>
+		REQUIRED_QUALITY_ACTIONS.map((kind) => entry.actions[kind]).filter(
+			(action) =>
+				!action.notApplicable &&
+				(!action.supported || typeof action.command !== "string" || !action.command.trim()) &&
+				!coveredByWorkspaceRoot(entry, action.kind),
+		),
 	);
 	return { packages, gaps, notApplicable: every.filter((action) => action.notApplicable) };
 }
