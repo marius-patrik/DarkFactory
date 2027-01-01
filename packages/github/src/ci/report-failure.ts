@@ -39,11 +39,24 @@ interface FailureOutcome {
 	duplicatesClosed: number[];
 }
 
+/**
+ * How many times a run whose jobs never got a runner is rerun before it becomes an incident.
+ *
+ * A hosted job GitHub cannot acquire is cancelled with no steps run (Release run 52546303226:
+ * `build darwin-arm64` on `macos-15` waited out the acquisition window under a macOS arm64
+ * capacity notice, `publish` was skipped, and the whole release failed without any code
+ * executing). Rerunning the failed jobs is the only retry GitHub offers, and it is safe exactly
+ * when nothing ran: no step executed, so no side effect can repeat and no real failure can be
+ * masked. The cap keeps a persistent capacity outage an incident instead of a rerun loop.
+ */
+export const MAX_RUNNER_ACQUISITION_RERUNS = 2;
+
 /** A completed Actions run as reported by GitHub's authenticated REST API. */
 export interface ObservedWorkflowRun {
 	id: number;
 	workflow_id: number;
 	run_number: number;
+	run_attempt?: number;
 	name: string;
 	html_url: string;
 	status: string;
@@ -195,11 +208,91 @@ export async function latestActionableWorkflowRun(
 	);
 }
 
+/** One job of a completed run, as reported by the Actions jobs API. */
+export interface ObservedWorkflowJob {
+	id: number;
+	name: string;
+	status: string;
+	conclusion: string | null;
+	runner_name?: string | null;
+	steps?: unknown[];
+}
+
+/**
+ * Whether a failed run failed only because GitHub never gave some job a runner.
+ *
+ * Every job must have succeeded, been skipped downstream of the unacquired job, or been
+ * cancelled before running a single step, and each cancelled job must carry GitHub's own
+ * runner-acquisition annotation. Any job that actually ran and failed makes this false, so a
+ * rerun can never paper over a code, test, or publish failure.
+ */
+export function isRunnerAcquisitionFailure(
+	jobs: readonly ObservedWorkflowJob[],
+	annotationsByJob: ReadonlyMap<number, readonly { message?: string }[]>,
+): boolean {
+	const cancelled = jobs.filter((job) => job.conclusion === "cancelled");
+	if (cancelled.length === 0) return false;
+	if (!jobs.every((job) => ["success", "skipped", "cancelled"].includes(job.conclusion ?? ""))) return false;
+	return cancelled.every(
+		(job) =>
+			(job.steps ?? []).length === 0 &&
+			!job.runner_name &&
+			(annotationsByJob.get(job.id) ?? []).some((annotation) =>
+				(annotation.message ?? "").includes("was not acquired by Runner"),
+			),
+	);
+}
+
+/**
+ * Rerun the failed jobs of a run that only failed runner acquisition, within the attempt cap.
+ *
+ * Returns false — leaving the caller to file the incident — when the run is not purely an
+ * acquisition failure, the cap is exhausted, or the evidence cannot be read. Never throws:
+ * an unreadable jobs list must not lose the incident.
+ */
+export async function rerunRunnerAcquisitionFailure(
+	repo: GitHubRepository,
+	actor: Pick<GitHubClient, "rest">,
+	run: ObservedWorkflowRun,
+	log: (message: string) => void = () => {},
+): Promise<boolean> {
+	if (run.conclusion !== "failure") return false;
+	const attempt = run.run_attempt ?? 1;
+	if (!Number.isSafeInteger(attempt) || attempt < 1 || attempt > MAX_RUNNER_ACQUISITION_RERUNS) return false;
+	const path = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`;
+	try {
+		const listed = await actor.rest<{ total_count: number; jobs: ObservedWorkflowJob[] }>(
+			"GET",
+			`${path}/actions/runs/${run.id}/jobs?per_page=100`,
+		);
+		if (!Array.isArray(listed.jobs) || listed.total_count !== listed.jobs.length) return false;
+		const annotationsByJob = new Map<number, { message?: string }[]>();
+		for (const job of listed.jobs.filter((entry) => entry.conclusion === "cancelled")) {
+			annotationsByJob.set(
+				job.id,
+				await actor.rest<{ message?: string }[]>("GET", `${path}/check-runs/${job.id}/annotations`),
+			);
+		}
+		if (!isRunnerAcquisitionFailure(listed.jobs, annotationsByJob)) return false;
+		await actor.rest("POST", `${path}/actions/runs/${run.id}/rerun-failed-jobs`);
+		log(
+			`Rerunning failed jobs of ${run.name} run ${run.id} (attempt ${attempt}): ` +
+				"every non-success job was cancelled before acquiring a runner, so nothing executed.",
+		);
+		return true;
+	} catch (error) {
+		log(`Could not rerun ${run.name} run ${run.id} after runner-acquisition failure: ${(error as Error).message}`);
+		return false;
+	}
+}
+
 /**
  * Apply the newest authoritative completed result, not whichever event arrived
  * last. This also recovers when GitHub replaces an older pending observer job.
  */
-export async function observeWorkflowCompletion(options: ObservedCompletion): Promise<"report" | "resolve" | "ignore"> {
+export async function observeWorkflowCompletion(
+	options: ObservedCompletion,
+): Promise<"report" | "resolve" | "ignore" | "rerun"> {
 	const observed = await verifyWorkflowCompletion(options);
 	const latest = await latestActionableWorkflowRun(options.repo, options.reader ?? options.repo.client, observed);
 	if (!latest) return "ignore";
@@ -208,6 +301,10 @@ export async function observeWorkflowCompletion(options: ObservedCompletion): Pr
 		await resolveFailure(options.repo, latest.workflow_id, latest.name, String(latest.id), options.log);
 		return action;
 	}
+	// A run whose jobs never acquired a runner executed nothing; rerunning its failed jobs is
+	// recovery, not an incident. Only when the rerun is refused or exhausted does it report.
+	if (await rerunRunnerAcquisitionFailure(options.repo, options.reader ?? options.repo.client, latest, options.log))
+		return "rerun";
 	const outcome = await reportFailure({
 		...options,
 		workflow: latest.name,

@@ -98,7 +98,9 @@ export const WORKFLOWS: Readonly<Record<string, WorkflowSpec>> = Object.freeze({
 		// it simply never fires, which is how agent failures went unreported for as long as the
 		// pipeline watched a workflow called "Agent" that had been renamed "Autonomous Agent".
 		on: "workflow_run:\n    workflows: [{watched}]\n    types: [completed]",
-		permissions: "actions: read\n  contents: read\n  issues: write",
+		// actions: write so the observer can rerun failed jobs that never acquired a runner;
+		// a reusable workflow's token is capped by its caller, so read here would refuse the rerun.
+		permissions: "actions: write\n  contents: read\n  issues: write",
 	},
 	"update-submodules": {
 		name: "Update Submodules",

@@ -28,11 +28,16 @@ function fakeRepo(
 	issues: FakeIssue[] = [],
 	overrides: Partial<ObservedWorkflowRun> = {},
 	listedRuns?: ObservedWorkflowRun[],
+	acquisition?: {
+		jobs: { id: number; name: string; status: string; conclusion: string; runner_name?: string; steps?: unknown[] }[];
+		annotations: Record<number, { message: string }[]>;
+	},
 ) {
 	const created: { title: string; body?: string; labels?: string[] }[] = [];
 	const comments: { issue: number; body: string }[] = [];
 	const closed: number[] = [];
 	const apiReads: string[] = [];
+	const reruns: string[] = [];
 	const run: ObservedWorkflowRun = {
 		id: 1,
 		workflow_id: 42,
@@ -52,12 +57,20 @@ function fakeRepo(
 		repo: "repo",
 		slug: "owner/repo",
 		client: {
-			async rest(_method: string, path: string) {
+			async rest(method: string, path: string) {
 				apiReads.push(path);
 				if (path === "/repos/owner/repo") return { full_name: "owner/repo", default_branch: "main" };
 				if (path === "/repos/owner/repo/actions/runs/1") return run;
 				if (path.startsWith("/repos/owner/repo/actions/workflows/42/runs?"))
 					return { workflow_runs: path.includes("page=1") ? (listedRuns ?? [run]) : [] };
+				if (acquisition && path === "/repos/owner/repo/actions/runs/1/jobs?per_page=100")
+					return { total_count: acquisition.jobs.length, jobs: acquisition.jobs };
+				const annotationJob = /^\/repos\/owner\/repo\/check-runs\/(\d+)\/annotations$/u.exec(path);
+				if (acquisition && annotationJob) return acquisition.annotations[Number(annotationJob[1])] ?? [];
+				if (method === "POST" && path === "/repos/owner/repo/actions/runs/1/rerun-failed-jobs") {
+					reruns.push(path);
+					return {};
+				}
 				throw new Error(`Unexpected GitHub API path: ${path}`);
 			},
 		},
@@ -86,7 +99,7 @@ function fakeRepo(
 			return {};
 		},
 	} as unknown as GitHubRepository;
-	return { repo, created, comments, closed, issues, apiReads, run };
+	return { repo, created, comments, closed, issues, apiReads, reruns, run };
 }
 
 const options = { workflow: "CI", workflowId: 42, runUrl: "https://run/1", runId: "1" };
@@ -297,8 +310,10 @@ describe("workflow conclusion classification", () => {
 		expect(gate?.run).toContain('"$DF_PIPELINE_REPO" != "marius-patrik/DarkFactory"');
 		expect(gate?.run).toContain("DF_PIPELINE_REF");
 		expect(gate?.run).toContain("{40}");
-		expect(observed?.ACTIONS_READ_TOKEN).toBe("${{ github.token }}");
+		expect(observed?.ACTIONS_TOKEN).toBe("${{ github.token }}");
 		expect(observed?.GH_TOKEN).toBe("${{ steps.app-token.outputs.token || github.token }}");
+		// The observer reruns failed jobs that never acquired a runner; read cannot.
+		expect((workflow as { permissions?: Record<string, string> }).permissions?.actions).toBe("write");
 	});
 });
 
@@ -480,6 +495,87 @@ describe("observed workflow result drives issue mutations", () => {
 			expect(comments).toEqual([]);
 			expect(closed).toEqual([]);
 		}
+	});
+});
+
+describe("runner-acquisition failure recovery", () => {
+	// Release run 52546303226: build darwin-arm64 cancelled with no steps after GitHub could
+	// not acquire a macos-15 runner, publish skipped, every other job green.
+	const acquisitionJobs = [
+		{ id: 11, name: "resolve", status: "completed", conclusion: "success", runner_name: "r1", steps: [{}] },
+		{ id: 12, name: "build darwin-arm64", status: "completed", conclusion: "cancelled", steps: [] },
+		{ id: 13, name: "publish", status: "completed", conclusion: "skipped", steps: [] },
+	];
+	const acquisitionAnnotations = {
+		12: [{ message: "The job was not acquired by Runner of type hosted even after multiple attempts" }],
+	};
+
+	test("reruns failed jobs instead of filing an incident when nothing executed", async () => {
+		const state = fakeRepo([], { run_attempt: 1 }, undefined, {
+			jobs: acquisitionJobs,
+			annotations: acquisitionAnnotations,
+		});
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("rerun");
+		expect(state.reruns).toEqual(["/repos/owner/repo/actions/runs/1/rerun-failed-jobs"]);
+		expect(state.created).toEqual([]);
+	});
+
+	test("files the incident once the rerun attempts are exhausted", async () => {
+		const state = fakeRepo([], { run_attempt: 3 }, undefined, {
+			jobs: acquisitionJobs,
+			annotations: acquisitionAnnotations,
+		});
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(state.reruns).toEqual([]);
+		expect(state.created).toHaveLength(1);
+	});
+
+	test("never reruns a run where a job actually ran and failed", async () => {
+		const state = fakeRepo([], { run_attempt: 1 }, undefined, {
+			jobs: [
+				...acquisitionJobs,
+				{ id: 14, name: "build linux-x64", status: "completed", conclusion: "failure", runner_name: "r2", steps: [{}] },
+			],
+			annotations: acquisitionAnnotations,
+		});
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(state.reruns).toEqual([]);
+		expect(state.created).toHaveLength(1);
+	});
+
+	test("never reruns a cancelled job without GitHub's acquisition annotation", async () => {
+		const state = fakeRepo([], { run_attempt: 1 }, undefined, { jobs: acquisitionJobs, annotations: {} });
+		expect(
+			await observeWorkflowCompletion({
+				...options,
+				repo: state.repo,
+				conclusion: "failure",
+				invocation: trustedInvocation,
+			}),
+		).toBe("report");
+		expect(state.reruns).toEqual([]);
+		expect(state.created).toHaveLength(1);
 	});
 });
 
