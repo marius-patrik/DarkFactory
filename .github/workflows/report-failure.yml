@@ -56,6 +56,13 @@ permissions:
 
 # Serial observers reconcile the latest completed default-branch run. GitHub can
 # coalesce pending jobs, so each surviving observer computes the current state.
+# The concurrency group is what makes that true (wave two, #2799): without it
+# every completed workflow spawned its own observer — 25 runs for one head SHA
+# measured 2027-01-01. One running + one pending per head; the pending observer
+# recomputes from the latest state, so coalescing loses nothing.
+concurrency:
+  group: report-pipeline-failure-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
 
 jobs:
   report:
