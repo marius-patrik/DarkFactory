@@ -306,11 +306,22 @@ export function parseDeclaredChecks(declared) {
 		const entry = checkObject(raw, label);
 		checkFields(
 			entry,
-			["type", "command", "quality_kinds", "required_checkboxes", "events", "provisioning", "permissions"],
+			[
+				"type",
+				"command",
+				"quality_kinds",
+				"required_checkboxes",
+				"events",
+				"provisioning",
+				"permissions",
+				"canonical_dir",
+				"canonical_issue",
+			],
 			label,
 		);
 		const type = entry.type ?? "command";
-		if (type !== "command" && type !== "up_to_date") throw new Error(label + '.type must be "command" or "up_to_date"');
+		if (type !== "command" && type !== "up_to_date" && type !== "screenshots")
+			throw new Error(label + '.type must be "command", "up_to_date" or "screenshots"');
 		const qualityKinds = checkStringList(entry.quality_kinds, label + ".quality_kinds");
 		for (const kind of qualityKinds) {
 			if (kind !== "test")
@@ -335,6 +346,64 @@ export function parseDeclaredChecks(declared) {
 			if (!CHECK_PERMISSION_SCOPES.includes(scope) || !["read", "write", "none"].includes(level))
 				throw new Error(label + ".permissions." + scope + " must be a known scope at read, write or none");
 		}
+		if (type === "screenshots") {
+			// Screenshots are DarkFactory-default evidence, not a repository workflow: the
+			// declaration names only the capture command and its provisioning. Events and
+			// permissions are derived least-privilege (PR job: contents read + comment write,
+			// never a commit to the PR head; canonical job: landing/dispatch only), so a
+			// declaration cannot widen them back into the head-resetting commit-back.
+			if (entry.events !== undefined || entry.permissions !== undefined || entry.required_checkboxes !== undefined)
+				throw new Error(
+					label + " is screenshots: events, permissions and required_checkboxes are derived, not declared",
+				);
+			if (qualityKinds.length > 0) throw new Error(label + " is screenshots and cannot claim quality kinds");
+			if (typeof entry.command !== "string" || !entry.command.trim())
+				throw new Error(
+					label + ".command must name the capture command writing <surface>.png into $DF_SCREENSHOTS_DIR",
+				);
+			const canonicalDir = entry.canonical_dir ?? ".dev/screenshots";
+			if (
+				typeof canonicalDir !== "string" ||
+				!canonicalDir ||
+				canonicalDir.startsWith("/") ||
+				canonicalDir.includes("\\") ||
+				canonicalDir.split("/").some((segment) => segment === "" || segment === "." || segment === "..") ||
+				canonicalDir.split("/")[0] === ".git"
+			)
+				throw new Error(label + ".canonical_dir must be a relative repository path");
+			if (
+				entry.canonical_issue !== undefined &&
+				(!Number.isSafeInteger(entry.canonical_issue) || entry.canonical_issue <= 0)
+			)
+				throw new Error(label + ".canonical_issue must be a positive issue number");
+			const provisioning = parseProvisioning(entry.provisioning, label + ".provisioning");
+			if (
+				provisioning.browsers.length > 0 &&
+				!provisioning.tools.includes("bun") &&
+				!provisioning.tools.includes("node")
+			)
+				throw new Error(label + ".provisioning.browsers needs a bun or node tool to install Playwright browsers");
+			if (entry.canonical_issue !== undefined) {
+				if (ids.has(id + "-canonical")) throw new Error(label + " does not derive a unique canonical job id");
+				ids.add(id + "-canonical");
+			}
+			checks.push({
+				name,
+				id,
+				type,
+				command: entry.command,
+				qualityKinds,
+				events: ["pull_request"],
+				permissions: { contents: "read", "pull-requests": "write" },
+				requiredCheckboxes: [],
+				provisioning,
+				canonicalDir,
+				canonicalIssue: entry.canonical_issue,
+			});
+			continue;
+		}
+		if (entry.canonical_dir !== undefined || entry.canonical_issue !== undefined)
+			throw new Error(label + ".canonical_dir and .canonical_issue belong to a screenshots check");
 		if (type === "up_to_date") {
 			if (entry.command !== undefined || entry.provisioning !== undefined || qualityKinds.length > 0)
 				throw new Error(
@@ -566,7 +635,7 @@ function provisioningSteps(provisioning) {
 	return steps;
 }
 
-function jobHeader(id, name, events, provisioning, permissions) {
+function jobHeader(id, name, events, provisioning, permissions, extraEnv = {}) {
 	const eventGate = events.map((event) => "github.event_name == '" + event + "'").join(" || ");
 	const lines = [
 		"  " + id + ":",
@@ -600,9 +669,10 @@ function jobHeader(id, name, events, provisioning, permissions) {
 			if (service.options) lines.push("        options: " + yamlScalar(service.options));
 		}
 	}
-	if (Object.keys(provisioning.env).length > 0) {
+	const env = { ...provisioning.env, ...extraEnv };
+	if (Object.keys(env).length > 0) {
 		lines.push("    env:");
-		for (const [key, value] of Object.entries(provisioning.env)) lines.push("      " + key + ": " + yamlScalar(value));
+		for (const [key, value] of Object.entries(env)) lines.push("      " + key + ": " + yamlScalar(value));
 	}
 	if (provisioning.workingDirectory) {
 		lines.push(
@@ -631,7 +701,77 @@ function qualityJobLines(id, name, kind, release, upstream) {
 	];
 }
 
-function declaredJobLines(check, release, upstream) {
+function screenshotJobLines(check, release, upstream, sourceBranch) {
+	const captureEnv = {
+		DF_SCREENSHOTS_DIR: "df-screenshots",
+		DF_SCREENSHOT_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.sha }}",
+		DF_SCREENSHOT_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.before }}",
+		DF_SCREENSHOT_PR_NUMBER: "${{ github.event.pull_request.number }}",
+	};
+	const captureSteps = [
+		...installDfSteps(release, upstream),
+		...provisioningSteps(check.provisioning),
+		"      - name: Capture UI screenshots",
+		"        run: " + yamlScalar(check.command),
+		"      - name: Upload screenshots artifact",
+		"        id: screenshots-artifact",
+		"        if: always() && hashFiles('df-screenshots/*.png') != ''",
+		"        uses: actions/upload-artifact@v4",
+		"        with:",
+		"          name: ui-screenshots-${{ github.event.pull_request.number || github.sha }}",
+		"          path: df-screenshots/",
+		"          if-no-files-found: ignore",
+	];
+	// PR evidence only: artifact + one upserted comment, contents read, no commit to the
+	// PR head, so exact-head checks keep the head they already proved.
+	const lines = [
+		...jobHeader(check.id, check.name, ["pull_request"], check.provisioning, check.permissions, captureEnv),
+		...captureSteps,
+		"      - name: Publish screenshots comment",
+		"        if: always()",
+		"        env:",
+		"          GH_TOKEN: ${{ github.token }}",
+		"        run: |",
+		'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci screenshots publish --repo "$GITHUB_WORKSPACE" --dir df-screenshots' +
+			" --canonical-dir " +
+			yamlScalar(check.canonicalDir) +
+			' --pr "${{ github.event.pull_request.number }}" --head "${{ github.event.pull_request.head.sha }}"' +
+			' --artifact-url "${{ steps.screenshots-artifact.outputs.artifact-url }}"' +
+			' --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"',
+	];
+	if (check.canonicalIssue !== undefined) {
+		// Canonical replacement only on default-branch landing (push) or explicit dispatch,
+		// through a dedicated branch and pull request the df command opens; the protected
+		// default branch and every PR head stay untouched by screenshots.
+		lines.push(
+			...jobHeader(
+				check.id + "-canonical",
+				check.name + " canonical",
+				["push", "workflow_dispatch"],
+				check.provisioning,
+				{ contents: "write", "pull-requests": "write" },
+				captureEnv,
+			),
+			...captureSteps,
+			"      - name: Replace canonical screenshots via pull request",
+			"        env:",
+			"          GH_TOKEN: ${{ github.token }}",
+			"        run: |",
+			'          "$RUNNER_TEMP/darkfactory/df-linux-x64" ci screenshots canonical --repo "$GITHUB_WORKSPACE" --dir df-screenshots' +
+				" --canonical-dir " +
+				yamlScalar(check.canonicalDir) +
+				" --base " +
+				yamlScalar(sourceBranch) +
+				" --issue " +
+				check.canonicalIssue +
+				' --head "${{ github.sha }}"',
+		);
+	}
+	return lines;
+}
+
+function declaredJobLines(check, release, upstream, sourceBranch = "main") {
+	if (check.type === "screenshots") return screenshotJobLines(check, release, upstream, sourceBranch);
 	if (check.type === "up_to_date") {
 		const lines = [
 			"  " + check.id + ":",
@@ -751,7 +891,7 @@ export function renderDefaultBridge(slug, sourceBranch = "main", options = null)
 	for (const job of NAMED_KIND_JOBS) lines.push(...qualityJobLines(job.id, job.name, job.kind, release, upstream));
 	if (!checks.some((check) => check.qualityKinds.includes("test")))
 		lines.push(...qualityJobLines("test", "Test", "test", release, upstream));
-	for (const check of checks) lines.push(...declaredJobLines(check, release, upstream));
+	for (const check of checks) lines.push(...declaredJobLines(check, release, upstream, sourceBranch));
 	lines.push("  governed:", "    uses: ./.github/workflows/darkfactory-control.yml", "    secrets: inherit");
 	return lines.join("\n") + "\n";
 }

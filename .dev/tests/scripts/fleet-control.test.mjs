@@ -407,3 +407,59 @@ test("declared checks fail closed on anything the template cannot derive exactly
 		/unsupported value/,
 	);
 });
+
+test("screenshots check derives artifact/comment PR evidence and landing-only canonical replacement", () => {
+	const bridge = renderDefaultBridge("marius-patrik/DockFlow", "dev", {
+		release,
+		checks: {
+			"UI screenshots": {
+				type: "screenshots",
+				command: "bun .dev/scripts/pr-screenshots.ts --out df-screenshots",
+				canonical_issue: 1012,
+				provisioning: { tools: ["bun"], browsers: ["chromium"], timeout_minutes: 25 },
+			},
+		},
+	});
+	const parsed = Bun.YAML.parse(bridge);
+	const pr = parsed.jobs["ui-screenshots"];
+	assert.equal(pr.name, "UI screenshots");
+	assert.match(pr.if, /github\.event_name == 'pull_request'/);
+	assert.deepEqual(pr.permissions, { contents: "read", "pull-requests": "write" });
+	assert.equal(pr.env.DF_SCREENSHOTS_DIR, "df-screenshots");
+	const prSteps = pr.steps.map((step) => step.run ?? step.uses ?? "").join("\n");
+	assert.match(prSteps, /actions\/upload-artifact@v4/);
+	assert.match(prSteps, /ci screenshots publish/);
+	assert.doesNotMatch(prSteps, /git (commit|push)|screenshots canonical/);
+	const canonical = parsed.jobs["ui-screenshots-canonical"];
+	assert.equal(canonical.name, "UI screenshots canonical");
+	assert.match(canonical.if, /github\.event_name == 'push'/);
+	assert.match(canonical.if, /github\.event_name == 'workflow_dispatch'/);
+	assert.doesNotMatch(canonical.if, /github\.event_name == 'pull_request'/);
+	assert.deepEqual(canonical.permissions, { contents: "write", "pull-requests": "write" });
+	const canonicalSteps = canonical.steps.map((step) => step.run ?? "").join("\n");
+	assert.match(
+		canonicalSteps,
+		/ci screenshots canonical .*--canonical-dir "\.dev\/screenshots" --base "dev" --issue 1012/,
+	);
+	// Without a bound canonical issue there is no canonical job, only PR evidence.
+	const publishOnly = Bun.YAML.parse(
+		renderDefaultBridge(slug, "main", {
+			release,
+			checks: { Shots: { type: "screenshots", command: "capture" } },
+		}),
+	);
+	assert.ok(publishOnly.jobs.shots);
+	assert.equal(publishOnly.jobs["shots-canonical"], undefined);
+	assert.throws(
+		() =>
+			parseDeclaredChecks({
+				Shots: { type: "screenshots", command: "capture", permissions: { contents: "write" } },
+			}),
+		/derived, not declared/,
+	);
+	assert.throws(() => parseDeclaredChecks({ Shots: { type: "screenshots" } }), /capture command/);
+	assert.throws(
+		() => parseDeclaredChecks({ Shots: { type: "screenshots", command: "x", canonical_dir: "../x" } }),
+		/relative repository path/,
+	);
+});
