@@ -1,7 +1,10 @@
 name: Verify Source-Free Candidate
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    # No `edited`: this workflow builds the head SHA only, so title/body
+    # edits and checklist ticks must not retrigger the full matrix
+    # (wave two job cost, #2799).
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     branches: [main]
   workflow_dispatch:
@@ -37,6 +40,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
       - run: bun install --frozen-lockfile
       - name: Build native source-free artifact
         run: bun run build --target=${{ matrix.target }}
