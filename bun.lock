@@ -17,6 +17,7 @@
         "react-dom": "^18.2.0",
         "typedoc": "0.28.20",
         "wouter": "^3.3.5",
+        "yaml": "2.9.0",
         "zod": "4.6.6",
       },
       "devDependencies": {
