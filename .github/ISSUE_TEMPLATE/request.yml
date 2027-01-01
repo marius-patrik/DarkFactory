@@ -16,8 +16,8 @@ body:
 
         Board status starts at `Backlog`. The canonical vocabulary is
         Backlog / Todo / In Progress / In Review / Draft / Done: `Todo` means approved and
-        ready to be worked on, a draft bound PR means `Draft`, a ready bound PR means
-        `In Review`. Delivery PRs bind this issue with `Advances #<issue>` for partial
+        ready to be worked on, `Draft` means human-decision gated and not dispatchable,
+        and a ready bound PR means `In Review`. Delivery PRs bind this issue with `Advances #<issue>` for partial
         delivery or `Closes #<issue>` only for terminal delivery.
 
   - type: textarea

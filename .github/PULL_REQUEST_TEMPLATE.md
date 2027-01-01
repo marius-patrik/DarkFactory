@@ -24,9 +24,9 @@
 
 ## Board status
 <!-- Canonical vocabulary: Backlog / Todo / In Progress / In Review / Draft / Done.
-     A draft PR puts its bound issue in `Draft`; marking this PR ready moves it to `In Review`;
-     merging a terminal (`Closes`) PR moves it to `Done`. -->
-- [ ] Bound issue status matches this PR's state (draft = `Draft`, ready = `In Review`).
+     `Draft` is human-decision gated, not a draft PR. Marking this PR ready moves its bound
+     issue to `In Review`; merging a terminal (`Closes`) PR moves it to `Done`. -->
+- [ ] Bound issue status matches this PR's state (ready PR = `In Review`; `Draft` only when human-decision gated).
 - [ ] Exactly one status label on each bound issue, spelled as declared in `repo.dfconfig`.
 
 ## Change classification

@@ -38,7 +38,7 @@ vocabulary (declared once in `repo.labels.statuses` in `repo.dfconfig`, in colum
 - `Todo` — approved and ready to be worked on (this spelling; the live label is `Todo`)
 - `In Progress` — actively being worked on, no bound PR yet
 - `In Review` — a ready bound PR is awaiting review/merge
-- `Draft` — a draft bound PR exists; implementation is not finished
+- `Draft` — human-decision gated; not dispatchable until the maintainer decision/action lands
 - `Done` — terminal evidence recorded
 
 `Blocked`, `Superseded`, `Dropped` and the legacy `ToDo` spelling remain on the boards after
