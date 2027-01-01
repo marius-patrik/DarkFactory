@@ -3,14 +3,27 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	applyScreenshotLabelOverrides,
 	listScreenshotCaptures,
 	openCanonicalScreenshotPullRequest,
+	parseScreenshotViewports,
 	publishScreenshotComment,
 	replaceCanonicalScreenshots,
+	resolveScreenshotViewport,
 	SCREENSHOT_COMMENT_MARKER,
 } from "../../../../../packages/github/src/ci/screenshots.ts";
 
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** Minimal PNG bytes carrying an IHDR chunk with the given pixel dimensions. */
+function png(width: number, height: number): Buffer {
+	const bytes = Buffer.alloc(33);
+	Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes, 0);
+	bytes.writeUInt32BE(13, 8);
+	bytes.write("IHDR", 12, "ascii");
+	bytes.writeUInt32BE(width, 16);
+	bytes.writeUInt32BE(height, 20);
+	return bytes;
+}
+const PNG = png(1600, 1000);
 
 async function captureDir(files: Record<string, Buffer | string>): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), "df-screenshots-"));
@@ -55,7 +68,15 @@ describe("screenshot comment publishing", () => {
 				return { id };
 			},
 		};
-		const capture = { surface: "shell", file: "shell.png", bytes: PNG.length, errors: [] };
+		const capture = {
+			surface: "shell",
+			viewport: "default",
+			file: "shell.png",
+			width: 1600,
+			height: 1000,
+			bytes: PNG.length,
+			errors: [],
+		};
 		const first = await publishScreenshotComment(store, 42, {
 			headSha: "a".repeat(40),
 			captures: [capture],
@@ -146,5 +167,74 @@ describe("canonical screenshot replacement", () => {
 		});
 		expect(commands.map((command) => command[1])).toEqual(["config", "config", "checkout", "add", "commit", "push"]);
 		expect(JSON.stringify(created)).toContain("Advances #1012");
+	});
+});
+
+describe("screenshot viewports", () => {
+	it("defaults to desktop plus mobile and resolves per-surface overrides", () => {
+		expect(parseScreenshotViewports(undefined)).toEqual({
+			default: { width: 1600, height: 1000 },
+			mobile: { width: 390, height: 844 },
+		});
+		const viewports = parseScreenshotViewports({
+			mobile: { width: 430, height: 932 },
+			surfaces: { shell: { mobile: { width: 360, height: 800 } }, settings: { mobile: false } },
+		});
+		expect(resolveScreenshotViewport(viewports, "explorer", "mobile")).toEqual({ width: 430, height: 932 });
+		expect(resolveScreenshotViewport(viewports, "shell", "mobile")).toEqual({ width: 360, height: 800 });
+		expect(resolveScreenshotViewport(viewports, "settings", "mobile")).toBeNull();
+		expect(parseScreenshotViewports({ mobile: false }).mobile).toBe(false);
+		expect(() => parseScreenshotViewports({ default: false })).toThrow(/cannot be disabled/);
+		expect(() => parseScreenshotViewports({ mobile: { width: 0, height: 844 } })).toThrow(/between 1 and 10000/);
+		expect(() => parseScreenshotViewports({ mobile: { width: 390, height: 844, scale: 2 } })).toThrow(/unknown fields/);
+	});
+
+	it("validates exact PNG dimensions per viewport and fails closed on mismatch", async () => {
+		const viewports = parseScreenshotViewports({
+			surfaces: { shell: { mobile: { width: 430, height: 932 } } },
+		});
+		const dir = await captureDir({
+			"shell.png": png(1600, 1000),
+			"shell@mobile.png": png(430, 932),
+			"explorer@mobile.png": png(390, 844),
+		});
+		const captures = await listScreenshotCaptures(dir, viewports);
+		expect(captures.map((c) => `${c.file} ${c.width}x${c.height}`)).toEqual([
+			"explorer@mobile.png 390x844",
+			"shell.png 1600x1000",
+			"shell@mobile.png 430x932",
+		]);
+		// Desktop-sized bytes under a mobile name, an unconfigured viewport, and
+		// a disabled viewport all fail closed instead of publishing evidence.
+		await expect(
+			listScreenshotCaptures(await captureDir({ "shell@mobile.png": png(1600, 1000) }), viewports),
+		).rejects.toThrow(/is 1600x1000; viewport "mobile" .* configured 430x932/);
+		await expect(
+			listScreenshotCaptures(await captureDir({ "shell@tablet.png": png(820, 1180) }), viewports),
+		).rejects.toThrow(/not configured/);
+		await expect(
+			listScreenshotCaptures(
+				await captureDir({ "shell@mobile.png": png(390, 844) }),
+				parseScreenshotViewports({ mobile: false }),
+			),
+		).rejects.toThrow(/not configured/);
+	});
+
+	it("applies per-PR label overrides and rejects malformed ones", () => {
+		const viewports = applyScreenshotLabelOverrides(parseScreenshotViewports(undefined), [
+			"enhancement",
+			"screenshots:mobile=430x932",
+			"screenshots:shell@mobile=360x800",
+			"screenshots:settings@mobile=off",
+		]);
+		expect(resolveScreenshotViewport(viewports, "explorer", "mobile")).toEqual({ width: 430, height: 932 });
+		expect(resolveScreenshotViewport(viewports, "shell", "mobile")).toEqual({ width: 360, height: 800 });
+		expect(resolveScreenshotViewport(viewports, "settings", "mobile")).toBeNull();
+		expect(() => applyScreenshotLabelOverrides(viewports, ["screenshots:mobile=big"])).toThrow(
+			/not a screenshot viewport override/,
+		);
+		expect(() => applyScreenshotLabelOverrides(viewports, ["screenshots:default=off"])).toThrow(
+			/cannot disable the default/,
+		);
 	});
 });

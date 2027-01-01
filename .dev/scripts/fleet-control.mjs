@@ -281,6 +281,61 @@ function parseProvisioning(value, label) {
 	};
 }
 
+// Mirror of parseScreenshotViewports in packages/github/src/ci/screenshots.ts:
+// this generator is standalone and cannot import the TypeScript runtime, so
+// the declaration rules are validated here and re-validated by `df ci
+// screenshots` at run time. DarkFactory defaults: desktop 1600x1000 plus
+// mobile 390x844; the declaration overrides either, adds named viewports,
+// disables mobile with false, or overrides/disables per surface.
+export const DEFAULT_SCREENSHOT_VIEWPORTS = {
+	default: { width: 1600, height: 1000 },
+	mobile: { width: 390, height: 844 },
+};
+
+function parseScreenshotViewport(value, label) {
+	checkObject(value, label);
+	checkFields(value, ["width", "height"], label);
+	for (const field of ["width", "height"]) {
+		if (!Number.isSafeInteger(value[field]) || value[field] < 1 || value[field] > 10000)
+			throw new Error(label + "." + field + " must be an integer between 1 and 10000");
+	}
+	return { width: value.width, height: value.height };
+}
+
+export function parseScreenshotViewports(raw, label) {
+	const resolved = JSON.parse(JSON.stringify(DEFAULT_SCREENSHOT_VIEWPORTS));
+	if (raw === undefined) return resolved;
+	checkObject(raw, label);
+	for (const [name, value] of Object.entries(raw)) {
+		if (name === "surfaces") continue;
+		if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(label + "." + name + " is not a valid viewport name");
+		if (value === false) {
+			if (name === "default") throw new Error(label + ".default cannot be disabled");
+			resolved[name] = false;
+		} else resolved[name] = parseScreenshotViewport(value, label + "." + name);
+	}
+	if (raw.surfaces !== undefined) {
+		checkObject(raw.surfaces, label + ".surfaces");
+		const surfaces = {};
+		for (const [surface, overrides] of Object.entries(raw.surfaces)) {
+			if (!/^[a-z0-9][a-z0-9-]*$/.test(surface))
+				throw new Error(label + ".surfaces." + surface + " is not a valid surface id");
+			checkObject(overrides, label + ".surfaces." + surface);
+			surfaces[surface] = {};
+			for (const [name, value] of Object.entries(overrides)) {
+				if (!/^[a-z][a-z0-9-]*$/.test(name))
+					throw new Error(label + ".surfaces." + surface + "." + name + " is not a valid viewport name");
+				if (value === false) {
+					if (name === "default") throw new Error(label + ".surfaces." + surface + ".default cannot be disabled");
+					surfaces[surface][name] = false;
+				} else surfaces[surface][name] = parseScreenshotViewport(value, label + ".surfaces." + surface + "." + name);
+			}
+		}
+		resolved.surfaces = surfaces;
+	}
+	return resolved;
+}
+
 /**
  * Normalize the canonical `repo.environment.checks` declaration (the raw object keyed by
  * exact check name, or undefined) into the checks the bridge generator derives jobs from.
@@ -316,6 +371,7 @@ export function parseDeclaredChecks(declared) {
 				"permissions",
 				"canonical_dir",
 				"canonical_issue",
+				"viewports",
 			],
 			label,
 		);
@@ -376,6 +432,7 @@ export function parseDeclaredChecks(declared) {
 				(!Number.isSafeInteger(entry.canonical_issue) || entry.canonical_issue <= 0)
 			)
 				throw new Error(label + ".canonical_issue must be a positive issue number");
+			const viewports = parseScreenshotViewports(entry.viewports, label + ".viewports");
 			const provisioning = parseProvisioning(entry.provisioning, label + ".provisioning");
 			if (
 				provisioning.browsers.length > 0 &&
@@ -399,11 +456,12 @@ export function parseDeclaredChecks(declared) {
 				provisioning,
 				canonicalDir,
 				canonicalIssue: entry.canonical_issue,
+				viewports,
 			});
 			continue;
 		}
-		if (entry.canonical_dir !== undefined || entry.canonical_issue !== undefined)
-			throw new Error(label + ".canonical_dir and .canonical_issue belong to a screenshots check");
+		if (entry.canonical_dir !== undefined || entry.canonical_issue !== undefined || entry.viewports !== undefined)
+			throw new Error(label + ".canonical_dir, .canonical_issue and .viewports belong to a screenshots check");
 		if (type === "up_to_date") {
 			if (entry.command !== undefined || entry.provisioning !== undefined || qualityKinds.length > 0)
 				throw new Error(
@@ -704,6 +762,7 @@ function qualityJobLines(id, name, kind, release, upstream) {
 function screenshotJobLines(check, release, upstream, sourceBranch) {
 	const captureEnv = {
 		DF_SCREENSHOTS_DIR: "df-screenshots",
+		DF_SCREENSHOT_VIEWPORTS: JSON.stringify(check.viewports),
 		DF_SCREENSHOT_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.sha }}",
 		DF_SCREENSHOT_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.before }}",
 		DF_SCREENSHOT_PR_NUMBER: "${{ github.event.pull_request.number }}",
@@ -711,6 +770,18 @@ function screenshotJobLines(check, release, upstream, sourceBranch) {
 	const captureSteps = [
 		...installDfSteps(release, upstream),
 		...provisioningSteps(check.provisioning),
+		// Resolve this PR's label overrides (screenshots:mobile=430x932,
+		// screenshots:shell@mobile=off) into $GITHUB_ENV before capture, so the
+		// capture command and the publish/canonical validation that follow all
+		// use the same effective dimensions. On landing/dispatch there is no PR
+		// and the declared viewports stand. This writes no commit anywhere.
+		"      - name: Resolve screenshot viewports",
+		"        env:",
+		"          GH_TOKEN: ${{ github.token }}",
+		"        run: " +
+			yamlScalar(
+				'"$RUNNER_TEMP/darkfactory/df-linux-x64" ci screenshots viewports --repo "$GITHUB_WORKSPACE" --pr "${{ github.event.pull_request.number }}"',
+			),
 		"      - name: Capture UI screenshots",
 		"        run: " + yamlScalar(check.command),
 		"      - name: Upload screenshots artifact",

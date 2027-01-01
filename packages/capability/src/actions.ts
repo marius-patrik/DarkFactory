@@ -562,6 +562,8 @@ export function declaredChecksFromEnvironment(
 			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] is up_to_date and cannot claim quality kinds`);
 		if (type === "screenshots" && qualityKinds.length > 0)
 			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] is screenshots and cannot claim quality kinds`);
+		if (type !== "screenshots" && entry.viewports !== undefined)
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}].viewports belongs to a screenshots check`);
 		checks.push({ name, type, qualityKinds });
 	}
 	return checks;

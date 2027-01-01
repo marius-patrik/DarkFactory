@@ -426,8 +426,14 @@ test("screenshots check derives artifact/comment PR evidence and landing-only ca
 	assert.match(pr.if, /github\.event_name == 'pull_request'/);
 	assert.deepEqual(pr.permissions, { contents: "read", "pull-requests": "write" });
 	assert.equal(pr.env.DF_SCREENSHOTS_DIR, "df-screenshots");
+	// Mobile dimensions are a DarkFactory default alongside desktop.
+	assert.deepEqual(JSON.parse(pr.env.DF_SCREENSHOT_VIEWPORTS), {
+		default: { width: 1600, height: 1000 },
+		mobile: { width: 390, height: 844 },
+	});
 	const prSteps = pr.steps.map((step) => step.run ?? step.uses ?? "").join("\n");
 	assert.match(prSteps, /actions\/upload-artifact@v4/);
+	assert.match(prSteps, /ci screenshots viewports/);
 	assert.match(prSteps, /ci screenshots publish/);
 	assert.doesNotMatch(prSteps, /git (commit|push)|screenshots canonical/);
 	const canonical = parsed.jobs["ui-screenshots-canonical"];
@@ -461,5 +467,45 @@ test("screenshots check derives artifact/comment PR evidence and landing-only ca
 	assert.throws(
 		() => parseDeclaredChecks({ Shots: { type: "screenshots", command: "x", canonical_dir: "../x" } }),
 		/relative repository path/,
+	);
+});
+
+test("screenshots viewports: declared override, per-surface override, mobile off, invalid rejected", () => {
+	const bridge = renderDefaultBridge(slug, "dev", {
+		release,
+		checks: {
+			"UI screenshots": {
+				type: "screenshots",
+				command: "capture",
+				viewports: {
+					default: { width: 1440, height: 900 },
+					mobile: { width: 430, height: 932 },
+					surfaces: { shell: { mobile: { width: 360, height: 800 } }, settings: { mobile: false } },
+				},
+			},
+		},
+	});
+	const pr = Bun.YAML.parse(bridge).jobs["ui-screenshots"];
+	assert.deepEqual(JSON.parse(pr.env.DF_SCREENSHOT_VIEWPORTS), {
+		default: { width: 1440, height: 900 },
+		mobile: { width: 430, height: 932 },
+		surfaces: { shell: { mobile: { width: 360, height: 800 } }, settings: { mobile: false } },
+	});
+	const off = parseDeclaredChecks({ Shots: { type: "screenshots", command: "x", viewports: { mobile: false } } });
+	assert.equal(off[0].viewports.mobile, false);
+	assert.throws(
+		() => parseDeclaredChecks({ Shots: { type: "screenshots", command: "x", viewports: { default: false } } }),
+		/cannot be disabled/,
+	);
+	assert.throws(
+		() =>
+			parseDeclaredChecks({
+				Shots: { type: "screenshots", command: "x", viewports: { mobile: { width: 390.5, height: 844 } } },
+			}),
+		/between 1 and 10000/,
+	);
+	assert.throws(
+		() => parseDeclaredChecks({ Verify: { command: "x", viewports: { mobile: false } } }),
+		/belong to a screenshots check/,
 	);
 });

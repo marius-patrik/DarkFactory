@@ -93,6 +93,9 @@ describe("required checks for detected quality", () => {
 				checks: { "UI screenshots": { type: "screenshots", command: "x", quality_kinds: ["test"] } },
 			}),
 		).toThrow(/cannot claim quality kinds/);
+		expect(() =>
+			declaredChecksFromEnvironment({ checks: { Verify: { command: "x", viewports: { mobile: false } } } }),
+		).toThrow(/viewports belongs to a screenshots check/);
 	});
 
 	it("reports Test when no declared check claims the test kind", () => {

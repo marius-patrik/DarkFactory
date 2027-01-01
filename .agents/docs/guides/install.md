@@ -252,14 +252,35 @@ generator cannot derive exactly is a configuration error.
 #### PR screenshots: `type: "screenshots"` declared check
 
 UI screenshots are a DarkFactory default, not a repository workflow. A
-repository declares one `screenshots` check naming only its capture command
-and provisioning; DarkFactory derives everything after capture. The capture
-command writes one `<surface>.png` per captured surface into
-`$DF_SCREENSHOTS_DIR` (the `df-screenshots` directory in the workspace), plus an optional
-`manifest.json` (`{ "surfaces": [{ "id": "shell", "errors": [] }] }`). It
-receives `DF_SCREENSHOT_HEAD_SHA`, `DF_SCREENSHOT_BASE_SHA` and
-`DF_SCREENSHOT_PR_NUMBER`. An empty directory means the change touched no UI
-surface and is a successful no-op.
+repository declares one `screenshots` check naming only its capture command,
+its provisioning and optionally its viewports; DarkFactory derives everything
+after capture. The capture command writes one `<surface>.png` per captured
+surface at the default viewport and one `<surface>@mobile.png` per surface at
+the mobile viewport into `$DF_SCREENSHOTS_DIR` (the `df-screenshots`
+directory in the workspace), plus an optional `manifest.json`
+(`{ "surfaces": [{ "id": "shell", "errors": [] }] }`, mobile entries use the
+`shell@mobile` id). It receives `DF_SCREENSHOT_HEAD_SHA`,
+`DF_SCREENSHOT_BASE_SHA`, `DF_SCREENSHOT_PR_NUMBER` and
+`DF_SCREENSHOT_VIEWPORTS`: the resolved viewport JSON it must capture at.
+An empty directory means the change touched no UI surface and is a
+successful no-op.
+
+Viewports are a DarkFactory default with a declared override. With no
+`viewports` key a check captures desktop `default` 1600x1000 plus `mobile`
+390x844 for every surface. The declaration overrides either dimension set,
+adds further named viewports (`<surface>@<name>.png`), disables mobile
+(`"mobile": false`), or overrides/disables one viewport for one surface
+under `viewports.surfaces`. Dimensions are exact PNG pixel dimensions:
+DarkFactory reads each PNG's IHDR and fails the job closed when a capture is
+not exactly its configured viewport (per-surface override included), is an
+unconfigured or disabled viewport, or is not PNG bytes, and the PR comment
+table names every surface's viewport and dimensions as proof. A single pull
+request overrides dimensions for that PR only with labels, resolved before
+capture so the capture command and the validation agree:
+`screenshots:mobile=430x932`, `screenshots:default=1440x900`,
+`screenshots:shell@mobile=360x800`, or `=off` to disable a non-default
+viewport for the PR or one surface. A malformed `screenshots:` label is a
+configuration error, never silently ignored.
 
 ```json
 "environment": {
@@ -269,6 +290,11 @@ surface and is a successful no-op.
       "command": "bun .dev/scripts/pr-screenshots.ts --out df-screenshots",
       "canonical_dir": ".dev/screenshots",
       "canonical_issue": 1012,
+      "viewports": {
+        "default": { "width": 1600, "height": 1000 },
+        "mobile": { "width": 390, "height": 844 },
+        "surfaces": { "shell": { "mobile": { "width": 430, "height": 932 } }, "settings": { "mobile": false } }
+      },
       "provisioning": {
         "tools": ["bun"],
         "browsers": ["chromium"],
@@ -309,7 +335,8 @@ Derived behaviour, none of it declarable:
   pull request.
 - `events`, `permissions`, `quality_kinds` and `required_checkboxes` on a
   `screenshots` declaration are configuration errors: widening any of them is
-  how the old commit-back workflow reset PR heads.
+  how the old commit-back workflow reset PR heads. `viewports` on a
+  non-screenshots check is likewise a configuration error.
 
 The capture command owns starting whatever it screenshots (dev servers,
 seeding, sign-in with a test account): DarkFactory derives provisioning

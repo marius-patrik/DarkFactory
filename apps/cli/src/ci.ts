@@ -13,9 +13,12 @@ import {
 	verifyBranchProtection,
 } from "../../../packages/github/src/ci/protection.ts";
 import {
+	applyScreenshotLabelOverrides,
 	listScreenshotCaptures,
 	openCanonicalScreenshotPullRequest,
+	parseScreenshotViewports,
 	publishScreenshotComment,
+	type ScreenshotViewports,
 } from "../../../packages/github/src/ci/screenshots.ts";
 import {
 	getCheckStatus,
@@ -45,6 +48,19 @@ function hasFlag(args: string[], ...names: string[]): boolean {
 
 function nativeConfigDriftMessage(drift: readonly NativeConfigStatus[]): string {
 	return "Native tool config drift: " + drift.map((item) => `${item.file} (${item.state})`).join(", ");
+}
+
+/** Resolved screenshot viewports from --viewports JSON, else $DF_SCREENSHOT_VIEWPORTS, else defaults. */
+function screenshotViewportsOption(args: string[]): ScreenshotViewports {
+	const raw = getOption(args, "--viewports") ?? process.env.DF_SCREENSHOT_VIEWPORTS;
+	if (!raw) return parseScreenshotViewports(undefined);
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw) as unknown;
+	} catch {
+		throw new Error("--viewports / DF_SCREENSHOT_VIEWPORTS must be JSON");
+	}
+	return parseScreenshotViewports(parsed);
 }
 
 function resolveRepoClient(_repoPath: string, explicitRepo?: GitHubRepository): GitHubRepository | undefined {
@@ -420,6 +436,29 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 			const canonicalDir = getOption(args, "--canonical-dir") ?? ".dev/screenshots";
 			const headSha = getOption(args, "--head") ?? process.env.DF_SCREENSHOT_HEAD_SHA ?? process.env.GITHUB_SHA ?? "";
 			try {
+				if (action === "viewports") {
+					// Resolve declared viewports plus this PR's label overrides before capture,
+					// and hand the result to every later step (capture command, publish) through
+					// $GITHUB_ENV, so all of them agree on the exact dimensions for this PR.
+					let viewports = screenshotViewportsOption(args);
+					const pr = Number(getOption(args, "--pr") ?? process.env.DF_SCREENSHOT_PR_NUMBER);
+					if (Number.isSafeInteger(pr) && pr > 0) {
+						const repo = resolveRepoClient(repoPath, context.repo);
+						if (!repo) error("No GitHub client configured; PR label viewport overrides not read.");
+						if (repo) {
+							const issue = await repo.getIssue(pr);
+							const labels = issue.labels.map((label) => (typeof label === "string" ? label : label.name));
+							viewports = applyScreenshotLabelOverrides(viewports, labels);
+						}
+					}
+					const json = JSON.stringify(viewports);
+					if (process.env.GITHUB_ENV) {
+						const { appendFile } = await import("node:fs/promises");
+						await appendFile(process.env.GITHUB_ENV, `DF_SCREENSHOT_VIEWPORTS=${json}\n`);
+					}
+					log(json);
+					return 0;
+				}
 				if (action === "publish") {
 					const repo = resolveRepoClient(repoPath, context.repo);
 					if (!repo) {
@@ -431,7 +470,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						error("--pr must be a positive integer.");
 						return 2;
 					}
-					const captures = await listScreenshotCaptures(dir);
+					const captures = await listScreenshotCaptures(dir, screenshotViewportsOption(args));
 					const result = await publishScreenshotComment(repo, pr, {
 						headSha,
 						captures,
@@ -466,6 +505,7 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 						issue,
 						headSha,
 						eventName: process.env.GITHUB_EVENT_NAME ?? "",
+						viewports: screenshotViewportsOption(args),
 						store: repo,
 					});
 					log(
@@ -475,7 +515,9 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
 					);
 					return 0;
 				}
-				error("Usage: df ci screenshots publish|canonical [--dir <path>] [--canonical-dir <path>]");
+				error(
+					"Usage: df ci screenshots viewports|publish|canonical [--dir <path>] [--canonical-dir <path>] [--viewports <json>]",
+				);
 				return 2;
 			} catch (cause) {
 				error(cause instanceof Error ? cause.message : String(cause));
@@ -518,8 +560,9 @@ export async function runCiCli(args: string[], context: CiCliContext = {}): Prom
   df ci logs <run-id> [--failed] [--job <id>] [--repo <path>]
   df ci rerun <run-id> [--failed] [--repo <path>]
   df ci protect [--repo <path>] [--branch <branch>] [--dry-run] [--verify]
-  df ci screenshots publish --pr <n> --head <sha> [--dir <path>] [--artifact-url <url>] [--run-url <url>]
-  df ci screenshots canonical --base <branch> --issue <n> --head <sha> [--dir <path>] [--canonical-dir <path>]
+  df ci screenshots viewports [--pr <n>] [--viewports <json>]
+  df ci screenshots publish --pr <n> --head <sha> [--dir <path>] [--artifact-url <url>] [--run-url <url>] [--viewports <json>]
+  df ci screenshots canonical --base <branch> --issue <n> --head <sha> [--dir <path>] [--canonical-dir <path>] [--viewports <json>]
   df ci doctor  [--repo <path>] [--offline] [--json]`);
 			return 0;
 	}
