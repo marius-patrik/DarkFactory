@@ -12,7 +12,7 @@ import {
 
 /**
  * Account ids CI carries as `DF_ACCOUNT_*` secrets and feeds to `df account load <id> --from-env`,
- * as declared by `DF_ACCOUNT_LOAD_MAP` in `.dev/scripts/agent_runner.py`.
+ * as declared by `DF_ACCOUNT_LOAD_MAP` in `.dev/scripts/.github/scripts/agent_runner.py`.
  */
 const CI_ACCOUNT_IDS = ["openai-codex:pipeline", "grok-sub:pipeline"] as const;
 

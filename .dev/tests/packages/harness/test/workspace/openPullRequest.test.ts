@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GitHubPullRequest } from "../../../../../../packages/harness/src/github/types.ts";
+import type { GitHubPullRequest } from "../../../../../../packages/github/src/types.ts";
 import { openPullRequest } from "../../../../../../packages/harness/src/workspace/openPullRequest.ts";
 
 describe("openPullRequest", () => {

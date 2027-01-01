@@ -24,7 +24,7 @@ describe("Unix df wrapper", () => {
 		await mkdir(systemDir, { recursive: true });
 		await Bun.write(
 			join(wrapperDir, "df"),
-			Bun.file(join(import.meta.dir, "..", "..", "..", "..", "..", ".dev/scripts", "df-wrapper.sh")),
+			Bun.file(join(import.meta.dir, "..", "..", "..", "..", "scripts", "df-wrapper.sh")),
 		);
 		await Bun.write(join(root, "df-bin"), "#!/bin/sh\nprintf 'dark:%s\\n' \"$*\"\n");
 		await Bun.write(join(systemDir, "df"), "#!/bin/sh\nprintf 'system:%s\\n' \"$*\"\n");
@@ -64,7 +64,7 @@ describe("Unix df wrapper", () => {
 		await mkdir(systemDir, { recursive: true });
 		await Bun.write(
 			join(wrapperDir, "df"),
-			Bun.file(join(import.meta.dir, "..", "..", "..", "..", "..", ".dev/scripts", "df-wrapper.sh")),
+			Bun.file(join(import.meta.dir, "..", "..", "..", "..", "scripts", "df-wrapper.sh")),
 		);
 		await Bun.write(join(systemDir, "df"), "#!/bin/sh\nprintf 'system:%s\\n' \"$*\"\n");
 		await chmod(join(wrapperDir, "df"), 0o755);

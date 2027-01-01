@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BINARY_NAME, stage, WRAPPER_NAME } from "../../../../scripts/packages/harness/scripts/install";
 
+const binaryName = process.platform === "win32" ? `${BINARY_NAME}.exe` : BINARY_NAME;
+const wrapperName = process.platform === "win32" ? `${WRAPPER_NAME}.cmd` : WRAPPER_NAME;
+
 const roots: string[] = [];
 afterEach(async () => {
 	for (const path of roots.splice(0)) await rm(path, { recursive: true, force: true });
@@ -17,12 +20,16 @@ async function harnessFixture(): Promise<string> {
 	await mkdir(join(root, "dist", "assets", "skills"), { recursive: true });
 	await mkdir(join(root, "dist", "native", "darwin", "prebuilds"), { recursive: true });
 	await mkdir(join(root, "scripts"), { recursive: true });
-	await writeFile(join(root, "dist", "df"), "#!/bin/sh\nprintf 'runtime:%s\\n' \"$*\"\n");
-	await chmod(join(root, "dist", "df"), 0o755);
+	await writeFile(
+		join(root, "dist", process.platform === "win32" ? "df.exe" : "df"),
+		"#!/bin/sh\nprintf 'runtime:%s\\n' \"$*\"\n",
+	);
+	await chmod(join(root, "dist", process.platform === "win32" ? "df.exe" : "df"), 0o755);
 	await writeFile(join(root, "dist", "assets", "graph.darkfactory.json"), "{}");
 	await writeFile(join(root, "dist", "native", "darwin", "prebuilds", "darwin-platform.node"), "");
 	await mkdir(join(root, ".dev", "scripts"), { recursive: true });
 	await writeFile(join(root, ".dev/scripts", "df-wrapper.sh"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
+	await writeFile(join(root, ".dev/scripts", "df-wrapper.cmd"), "#!/bin/sh\nprintf 'wrapper:%s\\n' \"$*\"\n");
 	return root;
 }
 
@@ -33,8 +40,8 @@ describe("staging the df runtime", () => {
 		const result = await stage({ root, prefix });
 
 		expect(result.bin).toBe(join(prefix, "bin"));
-		expect(result.installed).toEqual([BINARY_NAME, WRAPPER_NAME, "assets", "native"]);
-		for (const entry of [WRAPPER_NAME, BINARY_NAME, "assets", "native"]) {
+		expect(result.installed).toEqual([binaryName, wrapperName, "assets", "native"]);
+		for (const entry of [wrapperName, binaryName, "assets", "native"]) {
 			expect(existsSync(join(result.bin, entry))).toBe(true);
 		}
 		expect(await readFile(join(result.bin, "assets", "graph.darkfactory.json"), "utf8")).toBe("{}");
@@ -44,12 +51,15 @@ describe("staging the df runtime", () => {
 	test("the staged wrapper and binary are both executable", async () => {
 		const root = await harnessFixture();
 		const { bin } = await stage({ root, prefix: join(root, "prefix") });
-		for (const entry of [WRAPPER_NAME, BINARY_NAME]) {
+		for (const entry of [wrapperName, binaryName]) {
 			expect(existsSync(join(bin, entry))).toBe(true);
 		}
-		// A staged runtime that is not executable fails at exec, not at install.
-		const { mode } = await Bun.file(join(bin, WRAPPER_NAME)).stat();
-		expect(mode! & 0o111).not.toBe(0);
+		// A staged runtime that is not executable fails at exec, not at install. Windows
+		// has no executable mode bits; there the .cmd/.exe names are the exec contract.
+		if (process.platform !== "win32") {
+			const { mode } = await Bun.file(join(bin, wrapperName)).stat();
+			expect(mode! & 0o111).not.toBe(0);
+		}
 	});
 
 	test("an unbuilt harness fails at install rather than staging a broken runtime", async () => {
@@ -63,9 +73,10 @@ describe("staging the df runtime", () => {
 		// Derived from this file, not process.cwd(). The wrapper moved with the harness workspace, and a
 		// test that reads the repository through the working directory passes or fails depending on
 		// where it was launched from.
-		const repositoryWrapper = join(import.meta.dir, "..", "..", "..", "..", "..", ".dev/scripts", "df-wrapper.sh");
-		await cp(repositoryWrapper, join(root, ".dev/scripts", "df-wrapper.sh"));
+		const wrapperFile = process.platform === "win32" ? "df-wrapper.cmd" : "df-wrapper.sh";
+		const repositoryWrapper = join(import.meta.dir, "..", "..", "..", "..", "scripts", wrapperFile);
+		await cp(repositoryWrapper, join(root, ".dev/scripts", wrapperFile));
 		const { bin } = await stage({ root, prefix: join(root, "prefix") });
-		expect(await readFile(join(bin, WRAPPER_NAME), "utf8")).toBe(await readFile(repositoryWrapper, "utf8"));
+		expect(await readFile(join(bin, wrapperName), "utf8")).toBe(await readFile(repositoryWrapper, "utf8"));
 	});
 });

@@ -21,7 +21,7 @@ function graph(): DocsContentGraph {
 					"---\nid: DF-RULE-001\ntitle: Test\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Test\n\n## Requirement\n\nTest.\n\n## Rationale\n\nTest.\n\n## Enforcement\n\nTest.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nTest.\n",
 			},
 			{
-				id: "darkfactory-adrs-md-adr-0001-test",
+				id: "agents-adrs-md-adr-0001-test",
 				kind: "adr",
 				title: "ADR-0001 — Test",
 				source: ".agents/ADRs.md",
@@ -44,12 +44,13 @@ function withRepo(run: (repoRoot: string) => void): void {
 
 function writeCurrentAliases(repoRoot: string): void {
 	mkdirSync(join(repoRoot, ".agents"), { recursive: true });
-	// The root README is the canonical product document itself, so the fixture lays down a real file
-	// there rather than a projection.
+	// The canonical documents live under .agents; the root README.md and CONTRIBUTING.md are
+	// symlinks to them, exactly as the repository does.
 	writeFileSync(join(repoRoot, ".agents/PRD.md"), "# product\n");
-	// The ADRs are authored once and symlinked at the root, so the fixture lays down the document
-	// and then the alias, exactly as the repository does.
+	writeFileSync(join(repoRoot, ".agents", "AGENTS.md"), "# rules\n");
 	writeFileSync(join(repoRoot, ".agents", "ADRs.md"), "# Architecture decision records\n");
+	symlinkSync(".agents/PRD.md", join(repoRoot, "README.md"));
+	symlinkSync(".agents/AGENTS.md", join(repoRoot, "CONTRIBUTING.md"));
 }
 
 describe("current documentation truth", () => {
@@ -89,6 +90,7 @@ describe("current documentation truth", () => {
 				join("docs", "home.md"),
 				"tsconfig.docs.json",
 				".claude",
+				join(".agents", "README.md"),
 				join(".agents", "CLAUDE.md"),
 				join(".agents", "notes"),
 				join(".agents", "adr"),
@@ -108,6 +110,7 @@ describe("current documentation truth", () => {
 				"docs/home.md",
 				"tsconfig.docs.json",
 				".claude",
+				".agents/README.md",
 				".agents/CLAUDE.md",
 				".agents/notes",
 				".agents/adr",

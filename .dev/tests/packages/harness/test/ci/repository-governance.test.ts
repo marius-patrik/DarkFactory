@@ -80,6 +80,9 @@ const NOT_CALLABLE = [
 	// Self-hosted event bridges are producer-only, not reusable consumer workflows.
 	"darkfactory-self.yml",
 	"self-install.yml",
+	// Source-free candidate, interpreter verification and temporary integration checks run in this repository only.
+	"candidate-release.yml",
+	"quality-python-versions.yml",
 	// The Nix container verification matrix tests producer source and is not a consumer workflow.
 ];
 
@@ -200,14 +203,19 @@ describe("workflow inventory", () => {
 describe("ci.yml", () => {
 	const ci = parseWorkflow("ci.yml");
 
-	it("test_ci_quality_matrix_is_detector_driven: quality comes from repository evidence", () => {
-		const detect = steps(ci, "detect").map((step) => step.name);
-		expect(detect).toContain("Resolve detected quality matrix");
-		expect(ci.jobs["quality-run"]?.strategy).toEqual({
-			"fail-fast": false,
-			matrix: { include: expression("fromJSON(needs.detect.outputs.matrix)") },
-		});
-		expect(steps(ci, "quality-run").map((step) => step.name)).toContain("Run detected quality action");
+	it("executes all detected quality actions in one bounded runner, without a GitHub matrix", () => {
+		const quality = steps(ci, "quality");
+		const names = quality.map((step) => step.name);
+		expect(names).toContain("Resolve complete detected quality plan");
+		expect(names).toContain("Execute quality actions in one runner");
+		expect(ci.jobs["detect"]).toBeUndefined();
+		expect(ci.jobs["quality-run"]).toBeUndefined();
+		expect(ci.jobs.quality?.strategy).toBeUndefined();
+		const scripts = jobScripts(ci, "quality");
+		expect(scripts).toContain("ci matrix");
+		expect(scripts).toContain("ci quality");
+		expect(scripts).toContain("--workers 4");
+		expect(scripts).toContain("set -euo pipefail");
 		const serialized = JSON.stringify(ci);
 		expect(serialized).not.toContain("hashFiles('Cargo.toml')");
 		for (const handwritten of ["rust", "harness", "pipeline", "paper", "math", "web", "docs"]) {
@@ -215,10 +223,11 @@ describe("ci.yml", () => {
 		}
 	});
 
-	it("test_ci_has_one_aggregate_quality_context: branch protection consumes one stable result", () => {
+	it("has one aggregate quality context that rejects failed or skipped companion checks", () => {
 		expect(ci.jobs.quality).toBeDefined();
 		expect(ci.jobs.quality?.name).toBe("quality");
-		expect(ci.jobs.quality?.needs).toEqual(["detect", "quality-run", "docs-check", "nix-agent"]);
+		expect(ci.jobs.quality?.needs).toEqual(["docs-check", "nix-agent"]);
+		expect(jobScripts(ci, "quality")).toContain('test "$DF_DOCS_RESULT" = "success"');
 	});
 
 	it("test_production_nix_image_is_in_aggregate_quality_on_both_architectures", () => {
@@ -239,8 +248,8 @@ describe("ci.yml", () => {
 	it("test_python_actions_and_docs_have_separate_final_owners: capability actions versus the native compiler", () => {
 		const scripts = workflowScripts(ci);
 		expect(scripts).not.toContain("pytest -v tests");
-		expect(steps(ci, "quality-run").find((step) => step.name === "Run detected quality action")?.env).toHaveProperty(
-			"DF_ACTION_COMMAND",
+		expect(steps(ci, "quality").find((step) => step.name === "Execute quality actions in one runner")?.run).toContain(
+			"ci quality",
 		);
 		expect(workflowSource("ci.yml")).toContain("repo.dfconfig");
 		expect(scripts).toContain('bun "$ROOT/.dev/scripts/build-docs.ts"');
@@ -260,7 +269,7 @@ describe("ci.yml", () => {
 	});
 
 	it("test_consumer_ci_uses_a_pinned_darkfactory_runtime_checkout: detector code from the pinned checkout", () => {
-		const runtime = steps(ci, "detect").find((step) => step.with?.path === ".darkfactory-runtime");
+		const runtime = steps(ci, "quality").find((step) => step.with?.path === ".darkfactory-runtime");
 		expect(runtime?.with?.repository).toBe(declaredSlug());
 		expect(workflowSource("ci.yml")).not.toContain("PYTHONPATH");
 	});
@@ -423,6 +432,36 @@ describe("agent.yml", () => {
 		}
 	});
 
+	it("pins credentialed agent, approval and incident workflows to immutable commits", () => {
+		for (const name of ["agent.yml", "pr-approval-automerge.yml", "report-failure.yml"]) {
+			const refs = allSteps(parseWorkflow(name))
+				.map(({ step }) => step.uses)
+				.filter((value): value is string => value !== undefined);
+			expect(refs.length, `${name} must actually use externally maintained actions`).toBeGreaterThan(0);
+			for (const ref of refs) {
+				expect(ref, `${name} has a mutable action reference`).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/u);
+			}
+		}
+	});
+
+	it("does not execute unreviewed PR code in a privileged agent build", () => {
+		const jobSteps = steps(agent, "run-agent");
+		const resolverIndex = jobSteps.findIndex((step) => step.name === "Resolve trusted target default branch");
+		const checkoutIndex = jobSteps.findIndex((step) => step.name === "Checkout repository");
+		const nixIndex = jobSteps.findIndex((step) => step.name === "Build and load Nix agent image");
+		const resolver = jobSteps[resolverIndex];
+		const checkout = jobSteps[checkoutIndex];
+		expect(resolverIndex).toBeGreaterThan(-1);
+		expect(checkoutIndex).toBeGreaterThan(resolverIndex);
+		expect(nixIndex).toBeGreaterThan(checkoutIndex);
+		expect(resolver?.run).toContain('gh api "repos/$TARGET_REPOSITORY"');
+		expect(resolver?.run).toContain("git check-ref-format --branch");
+		expect(resolver?.env?.TARGET_REPOSITORY).toBe("${{ steps.target-env.outputs.repo }}");
+		expect(checkout?.with?.ref).toBe("${{ steps.trusted-target.outputs.ref }}");
+		expect(checkout?.with?.repository).toBe("${{ steps.target-env.outputs.repo }}");
+		expect(checkout?.with?.["fetch-depth"]).toBe(0);
+	});
+
 	it("test_the_agent_image_is_built_from_the_pipeline: consumers run the same Nix image", () => {
 		const build = steps(agent, "run-agent").find((step) => step.name === "Build and load Nix agent image");
 		expect(build?.run).toContain('CONTEXT="./.darkfactory-pipeline"');
@@ -523,7 +562,7 @@ describe("issue templates", () => {
 
 describe("ignored runtime state", () => {
 	it("test_gitignore_excludes_generated_documentation_data: generated JSON is a CI output", () => {
-		const lines = readFileSync(join(repoRoot, ".gitignore"), "utf8").split("\n");
+		const lines = readFileSync(join(repoRoot, ".gitignore"), "utf8").split(/\r?\n/u);
 		expect(lines).toContain(".agents/generated/");
 	});
 });
@@ -560,11 +599,19 @@ describe("documentation publishing", () => {
 		}
 	});
 
-	it("test_the_deploy_workflow_is_main_actions_release: production documentation is a direct main deploy", () => {
+	it("production Pages requires explicit immutable release promotion, never a bare main push", () => {
 		const declared = triggers(deploy);
+		expect(declared.push).toBeUndefined();
 		expect(Object.keys(declared)).not.toContain("workflow_call");
-		expect((declared.push as { branches: string[] }).branches).toEqual(["main"]);
 		expect(Object.keys(declared)).toContain("workflow_dispatch");
+		const source = workflowSource("deploy-docs.yml");
+		expect(source).toContain("web_build_run_id");
+		expect(source).toContain("candidate_sha");
+		expect(source).toContain("promote:");
+		expect(source).toContain("build-web.yml");
+		expect(source).toContain("darkfactory-web-candidate");
+		expect(source).toContain("refs/tags/v");
+		expect(source).toContain("github-pages");
 	});
 
 	it("test_native_docs_owners_are_present: the current compiler, renderer and configuration exist", () => {
@@ -579,9 +626,14 @@ describe("documentation publishing", () => {
 		expect(existsSync(join(repoRoot, "apps", "web", "src", "docs.ts"))).toBe(true);
 	});
 
-	it("test_preview_validates_without_publishing: production Pages remains main-only", () => {
+	it("test_preview_validates_without_publishing: preview cannot deploy live Pages", () => {
 		const source = workflowSource("preview-docs.yml");
-		expect(steps(preview, "validate").map((step) => step.name)).toContain("Validate documentation projections");
+		expect(steps(preview, "validate").map((step) => step.name)).toContain(
+			"Strict documentation graph and reference verification",
+		);
+		expect(steps(preview, "validate").map((step) => step.name)).toContain(
+			"All documentation and artifact security tests",
+		);
 		expect(workflowScripts(preview)).toContain("bun .dev/scripts/build-docs.ts");
 		expect(source).not.toContain("deploy-pages");
 		expect(source).not.toContain("gh-pages");
@@ -612,7 +664,7 @@ describe("release.yml", () => {
 		expect(declared).toContain(0);
 	});
 
-	it("test_release_workflow_is_idempotent_on_an_existing_tag: push and dispatch can both fire", () => {
+	it("rejects an already-used immutable tag on repeated manual or reusable invocations", () => {
 		expect(workflowScripts(release)).toContain("git rev-parse");
 	});
 
@@ -622,6 +674,23 @@ describe("release.yml", () => {
 		// The step used to be a Python heredoc and this read for its `sys.exit(1)`. It is a shell
 		// `exit 1` beside the same field now; the claim is unchanged and only the language moved.
 		expect(scripts).toContain("exit 1");
+	});
+
+	it("requires authorized manual promotion for the producer; ordinary main pushes never release", () => {
+		const declared = triggers(release);
+		expect(declared.push).toBeUndefined();
+		const dispatched = (declared.workflow_dispatch as { inputs: { bump: { required: boolean } } }).inputs.bump;
+		expect(dispatched.required).toBe(true);
+		const producerGuard = steps(release, "publish").find(
+			(step) => step.name === "Require explicit producer release promotion",
+		);
+		expect(producerGuard?.run).toContain('if [ "$DF_EVENT" != "workflow_dispatch" ]');
+		expect(producerGuard?.run).toContain('"1.0.0"');
+		const promotionIndex = steps(release, "publish").indexOf(producerGuard as never);
+		const tagIndex = steps(release, "publish").findIndex(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
+		expect(tagIndex).toBeGreaterThan(promotionIndex);
 	});
 
 	it("test_release_workflow_offers_an_explicit_bump: PrideVer's PROUD cannot be derived", () => {
@@ -686,7 +755,9 @@ describe("release.yml", () => {
 		// The App credential is used for the tag and release, not an obsolete
 		// post-publication version-record pull request.
 		const publish = steps(release, "publish");
-		const create = publish.find((step) => step.name === "Create the tag and the release");
+		const create = publish.find(
+			(step) => step.name === "Create a complete DRAFT release, verify remote asset digests, then explicitly promote",
+		);
 		expect(create?.env?.GH_TOKEN, "the App token must be preferred").toContain("steps.app-token.outputs.token");
 		expect(publish.some((step) => step.name === "Record the released version")).toBe(false);
 
@@ -712,10 +783,13 @@ describe("branch roles", () => {
 		const identity = repoConfig().identity;
 		expect(identity.default_branch).toBe("main");
 		expect(identity.development_branch).toBe("main");
-		for (const name of ["ci.yml", "project-automation.yml", "deploy-docs.yml", "release.yml"]) {
+		for (const name of ["ci.yml", "project-automation.yml"]) {
 			const push = triggers(parseWorkflow(name)).push as { branches: string[] };
 			expect(push.branches, `${name} must follow the trunk`).toEqual(["main"]);
 		}
+		// Pages is intentionally stricter than ordinary quality automation:
+		// even a successful main push is not release publication authority.
+		expect(triggers(parseWorkflow("deploy-docs.yml")).push).toBeUndefined();
 		const mergeGroup = triggers(parseWorkflow("ci.yml")).merge_group as { branches: string[] };
 		expect(mergeGroup.branches).toEqual(["main"]);
 	});
@@ -738,7 +812,7 @@ describe("branch roles", () => {
 
 describe("shared workflow contracts", () => {
 	it("test_agent_job_has_a_single_if_condition: duplicate YAML job keys invalidate workflow_call", () => {
-		const job = workflowSource("agent.yml").split("\n  run-agent:\n")[1] ?? "";
+		const job = workflowSource("agent.yml").replaceAll("\r\n", "\n").split("\n  run-agent:\n")[1] ?? "";
 		expect(job).not.toBe("");
 		expect([...job.matchAll(/^ {4}if:/gm)]).toHaveLength(1);
 	});

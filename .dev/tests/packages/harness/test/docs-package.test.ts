@@ -17,7 +17,6 @@ async function fixture(withApi = false): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), "darkfactory-docs-"));
 	roots.push(root);
 	await mkdir(join(root, ".agents", "plugins", "df-rules", "skills", "001-test"), { recursive: true });
-	await mkdir(join(root, ".agents"), { recursive: true });
 	await mkdir(join(root, ".github", "workflows"), { recursive: true });
 	const config: any = { version: 1, site: { name: "Fixture", description: "Fixture docs" }, home: ".agents/PRD.md" };
 	if (withApi) {
@@ -42,7 +41,7 @@ async function fixture(withApi = false): Promise<string> {
 		join(root, ".agents", "plugins", "df-rules", "skills", "001-test", "SKILL.md"),
 		"---\nname: 001-test\ndescription: Use when a change must satisfy DF-RULE-001, Fixture rule.\nid: DF-RULE-001\ntitle: Fixture rule\nstatus: normative\napplies_to: [agents]\nactivation: always\nowners: [docs]\n---\n# Rule 1 — Fixture rule\n\n## Requirement\n\nFixture requirement.\n\n## Rationale\n\nFixture rationale.\n\n## Enforcement\n\nFixture enforcement.\n\n## Exceptions\n\nNone.\n\n## Change control\n\nDeliberate.\n",
 	);
-	// One document of decisions, split into records by heading, symlinked at the root.
+	// One document of decisions, split into records by heading, at .agents/ADRs.md.
 	await writeFile(
 		join(root, ".agents", "ADRs.md"),
 		"# Architecture decision records\n\n## ADR-0001 — Test\n\n**Status**: Accepted\n\n**Related rules**: `DF-RULE-001`\n\n### Decision\n\nFixture decision.\n\n### Consequences\n\nFixture consequence.\n",
@@ -91,7 +90,9 @@ describe("@darkfactory/docs", () => {
 			"home",
 			"agents-plugins-df-rules-skills-001-test",
 			"agents-adrs-md-adr-0001-test",
+			"architecture-decisions",
 		]);
+		expect(graph.pages.find((page) => page.id === "architecture-decisions")?.markdown).toContain("ADR-0001");
 		expect(graph.pages[0]?.source).toBe(".agents/PRD.md");
 		expect(graph.workflows).toEqual([{ source: ".github/workflows/ci.yml", name: "CI", jobs: ["test"] }]);
 	});
@@ -117,6 +118,21 @@ describe("@darkfactory/docs", () => {
 		expect(graph.api?.name).toBe("Fixture API");
 		expect(JSON.stringify(graph.api)).toContain("FixtureApi");
 	}, 30_000);
+
+	test("does not emit executable schemes from Markdown hyperlinks", async () => {
+		const root = await fixture();
+		await writeFile(
+			join(root, ".agents", "PRD.md"),
+			"# Home\n\n[unsafe](javascript:alert) [data](data:text/html) [spaced]( javascript:alert ) [valid](https://github.com)\n",
+		);
+		const site = join(root, "site");
+		await renderDocsSite(compileDocsContentGraph(root), site);
+		const html = await readFile(join(site, "index.html"), "utf8");
+		expect(html).not.toContain('href="javascript:');
+		expect(html).not.toContain('href="data:');
+		expect(html).toContain("unsafe");
+		expect(html).toContain('href="https://github.com"');
+	});
 
 	test("renders the content graph through @darkfactory/web", async () => {
 		const root = await fixture(true);

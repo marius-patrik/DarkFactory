@@ -4,14 +4,15 @@ import { join } from "node:path";
 import { RUNNER_COMMANDS } from "../../../../../packages/harness/src/pipeline/main.ts";
 
 // Paths come from this file, never from process.cwd(): the suite runs from packages/harness/ and from the repository root.
-const harnessDir = join(import.meta.dir, "..", "..", "..", "..", "..", "packages", "harness");
+const harnessDir = join(import.meta.dir, "..", "..", "..");
 const repoDir = join(harnessDir, "..", "..");
 
 /** Directories whose markdown is a canonical source or ships to consumers. */
 // `.agents` is the canonical directory;
 // directories are named on the real path.
-const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins")];
-// CONTRIBUTING.md is a symlink to the product document, which is the root README itself.
+const CANONICAL_DIRECTORIES = [join(".agents"), join(".agents", "plugins"), join("docs")];
+// Root README.md and CONTRIBUTING.md are symlinks to .agents/PRD.md and .agents/AGENTS.md,
+// which the .agents scan already covers; the guides under docs/ are canonical too.
 const CANONICAL_FILES = [".agents/PRD.md"];
 
 /** Code spans that are a claim about the tree rather than a name, pattern or placeholder. */

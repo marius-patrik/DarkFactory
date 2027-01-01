@@ -19,12 +19,14 @@ const workflowPath = join(import.meta.dir, "..", "..", "..", "..", "..", ".githu
 const source = await readFile(workflowPath, "utf8");
 interface WorkflowStep {
 	name: string;
+	env?: Record<string, string>;
 	id?: string;
 	uses?: string;
 	run?: string;
 	if?: string;
 }
 interface WorkflowJob {
+	permissions?: Record<string, string>;
 	needs?: string | string[];
 	if?: string;
 	"runs-on"?: string;
@@ -32,7 +34,11 @@ interface WorkflowJob {
 	strategy?: { matrix: unknown; failFast?: boolean };
 	steps: WorkflowStep[];
 }
-const workflow = Bun.YAML.parse(source) as { permissions: Record<string, string>; jobs: Record<string, WorkflowJob> };
+const workflow = Bun.YAML.parse(source) as {
+	permissions: Record<string, string>;
+	concurrency: { group: string; "cancel-in-progress": boolean };
+	jobs: Record<string, WorkflowJob>;
+};
 
 /** One `uses: owner/repo@ref # version` reference, split into its parts. */
 const ACTION_REFERENCE = /uses:\s*(?<action>[\w.-]+\/[\w.-]+)@(?<ref>\S+)/gu;
@@ -48,11 +54,54 @@ function actionReferences(text: string): { action: string; ref: string }[] {
 describe("release workflow", () => {
 	test("parses as YAML and keeps its write permission and its single concurrency group", () => {
 		expect(Object.keys(workflow.jobs).sort()).toEqual(["build", "publish", "resolve"]);
-		expect(workflow.permissions).toEqual({ contents: "write" });
+		expect(workflow.concurrency).toEqual({ group: "release", "cancel-in-progress": false });
+		expect(workflow.permissions).toEqual({
+			contents: "read",
+			actions: "read",
+			checks: "read",
+			"pull-requests": "read",
+		});
+		expect(workflow.jobs.resolve?.permissions).toBeUndefined();
+		expect(workflow.jobs.build?.permissions).toBeUndefined();
+		expect(workflow.jobs.publish?.permissions).toEqual({
+			contents: "write",
+			actions: "read",
+			checks: "read",
+			"pull-requests": "read",
+		});
 	});
 
 	// A floating `@v4` is a tag the action's owner can repoint at new code. In the job that creates
 	// a tag and a release that is a supply-chain hole, so every reference names a commit id.
+	test("checks protected producer source before executing any release implementation", () => {
+		const steps = workflow.jobs.resolve?.steps ?? [];
+		const checkout = steps.findIndex((step) => step.name === "Checkout repository");
+		const gateIndex = steps.findIndex(
+			(step) => step.name === "Require trusted producer source before executing release code",
+		);
+		const runtime = steps.findIndex((step) => step.name === "Resolve the next release version");
+		const gate = steps[gateIndex];
+		expect(gateIndex).toBeGreaterThan(checkout);
+		expect(runtime).toBeGreaterThan(gateIndex);
+		expect(gate?.env?.DF_REF).toBe("${{ github.ref }}");
+		expect(gate?.env?.DF_COMMIT).toBe("${{ github.sha }}");
+		expect(gate?.run).toContain('"$DF_REF" != "refs/heads/$DF_DEFAULT_BRANCH"');
+		expect(gate?.run).toContain('"$(git rev-parse HEAD)" != "$DF_COMMIT"');
+	});
+
+	test("authorizes producer publication only from the exact protected default-branch SHA", () => {
+		const gate = workflow.jobs.publish?.steps.find(
+			(step) => step.name === "Require explicit producer release promotion",
+		);
+		expect(gate).toBeDefined();
+		expect(gate?.env?.DF_REF).toBe("${{ github.ref }}");
+		expect(gate?.env?.DF_COMMIT).toBe("${{ github.sha }}");
+		expect(gate?.env?.DF_DEFAULT_BRANCH).toBe("${{ github.event.repository.default_branch }}");
+		expect(gate?.run).toContain('"$DF_REF" != "refs/heads/$DF_DEFAULT_BRANCH"');
+		expect(gate?.run).toContain('"$(git rev-parse HEAD)" != "$DF_COMMIT"');
+		expect(gate?.run).toContain('"$DF_EVENT" != "workflow_dispatch"');
+	});
+
 	test("pins every action to a full commit id", () => {
 		const references = actionReferences(source);
 		expect(references.length).toBeGreaterThan(0);
@@ -105,11 +154,32 @@ describe("release workflow", () => {
 		expect(upload).toBeGreaterThan(verify);
 	});
 
-	test("gates every publishing job on a release being warranted", () => {
-		for (const job of ["build", "publish"]) {
-			expect(workflow.jobs[job]?.if).toBe("needs.resolve.outputs.warranted == 'true'");
-		}
+	test("skips producer rebuild, gates publication on verified resolve and consumer builds", () => {
+		expect(workflow.jobs.build?.if).toBe(
+			"needs.resolve.outputs.warranted == 'true' && github.repository != 'marius-patrik/DarkFactory'",
+		);
+		expect(workflow.jobs.publish?.if).toContain("needs.resolve.result == 'success'");
+		expect(workflow.jobs.publish?.if).toContain("needs.build.result == 'success'");
+		expect(workflow.jobs.publish?.if).toContain("github.repository == 'marius-patrik/DarkFactory'");
 		expect(workflow.jobs.publish?.needs).toEqual(["resolve", "build"]);
+	});
+
+	test("keeps Stage A immutable and seals Stage B only after protected approval", () => {
+		const resolve = workflow.jobs.resolve?.steps ?? [];
+		const publish = workflow.jobs.publish?.steps ?? [];
+		expect(resolve.find((step) => step.name?.includes("Retrieve immutable DF-17"))?.run).toContain(
+			"-n technical-candidate",
+		);
+		expect(resolve.some((step) => step.run?.includes("--phase=resolve"))).toBe(true);
+		const seal = publish.findIndex((step) => step.run?.includes("--phase=seal"));
+		const immutableDownload = publish.findIndex((step) => step.run?.includes('gh run download "$DF_CANDIDATE_RUN"'));
+		const draft = publish.findIndex((step) => step.run?.includes("gh release create"));
+		expect(seal).toBeGreaterThan(-1);
+		expect(immutableDownload).toBeGreaterThan(seal);
+		expect(draft).toBeGreaterThan(immutableDownload);
+		expect(publish[seal]?.run).toContain("--phase=publish");
+		expect(publish[draft]?.run).toContain("--phase=finalize");
+		expect(publish[draft]?.run).toContain("--published");
 	});
 
 	// One `gh release create` with every asset, so the tag and the complete asset set become public
@@ -163,6 +233,43 @@ describe("release workflow", () => {
 		for (const job of ["resolve", "publish"]) {
 			const sets = (workflow.jobs[job]?.steps ?? []).filter((step) => step.run?.includes("PIPELINE_SCRIPTS="));
 			expect(sets).toHaveLength(0);
+		}
+	});
+});
+
+describe("source-free candidate gate", () => {
+	const candidatePath = join(
+		import.meta.dir,
+		"..",
+		"..",
+		"..",
+		"..",
+		"..",
+		".github",
+		"workflows",
+		"candidate-release.yml",
+	);
+
+	test("executes for every final PR and merge queue revision without path-filter omissions", async () => {
+		const doc = Bun.YAML.parse(await readFile(candidatePath, "utf8")) as {
+			on: { pull_request?: { paths?: string[] }; merge_group?: unknown };
+		};
+		expect(doc.on.pull_request).toBeDefined();
+		expect(doc.on.pull_request?.paths).toBeUndefined();
+		expect(doc.on.merge_group).toBeDefined();
+	});
+
+	test("provides one fail-closed aggregate candidate check for every native target and Docker", async () => {
+		const doc = Bun.YAML.parse(await readFile(candidatePath, "utf8")) as {
+			jobs: Record<string, { name?: string; needs?: string[]; if?: string; steps?: WorkflowStep[] }>;
+		};
+		const gate = doc.jobs.candidate;
+		expect(gate?.name).toBe("candidate");
+		expect(gate?.needs).toEqual(["targets", "build", "docker-agent-smoke"]);
+		expect(gate?.if).toBe("always()");
+		const checks = gate?.steps?.[0]?.run ?? "";
+		for (const value of ["DF_TARGETS_RESULT", "DF_BUILD_RESULT", "DF_DOCKER_RESULT"]) {
+			expect(checks).toContain(`test "$${value}" = "success"`);
 		}
 	});
 });

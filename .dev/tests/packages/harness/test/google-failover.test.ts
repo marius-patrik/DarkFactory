@@ -70,7 +70,7 @@ describe("Google Gemini free-tier real fixtures classification", () => {
 	});
 
 	test("real-04: per-minute requests limit is rate_limited", async () => {
-		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-04.json"), "utf8"));
+		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-01.json"), "utf8"));
 		const classification = classifyFailure(
 			{ message: fauxAssistantMessage([], { stopReason: "error", errorMessage: raw.errorMessage }), now },
 			{ rules: googleRules, model: raw.model },
@@ -90,7 +90,7 @@ describe("Google Gemini free-tier real fixtures classification", () => {
 	});
 
 	test("real-06: 503 UNAVAILABLE is transient with 30s cooldown", async () => {
-		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-06.json"), "utf8"));
+		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-02.json"), "utf8"));
 		const classification = classifyFailure(
 			{ message: fauxAssistantMessage([], { stopReason: "error", errorMessage: raw.errorMessage }), now },
 			{ rules: googleRules, model: raw.model },
@@ -110,7 +110,7 @@ describe("Google Gemini free-tier real fixtures classification", () => {
 	});
 
 	test("real-08: 503 UNAVAILABLE is transient with 30s cooldown", async () => {
-		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-08.json"), "utf8"));
+		const raw = JSON.parse(await readFile(join(__dirname, "fixtures/google-errors/real-03.json"), "utf8"));
 		const classification = classifyFailure(
 			{ message: fauxAssistantMessage([], { stopReason: "error", errorMessage: raw.errorMessage }), now },
 			{ rules: googleRules, model: raw.model },

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
-import { GitHubError } from "../../../../../../packages/harness/src/github/errors.ts";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
+import { GitHubError } from "../../../../../../packages/github/src/errors.ts";
 import { json, scripted } from "./helpers.ts";
 
 describe("GitHubClient", () => {
@@ -68,6 +68,100 @@ describe("GitHubClient", () => {
 		expect(await client.rest<Array<{ id: number }>>("GET", "/cached")).toEqual([{ id: 1 }]);
 		expect(new Headers(mock.calls[1]?.init?.headers).get("if-none-match")).toBe('"v1"');
 		expect(await client.collectRest<{ id: number }>("/items")).toEqual([{ id: 1 }, { id: 2 }]);
+	});
+
+	test("rejects absolute URLs outside the configured GitHub API origin before sending credentials", async () => {
+		const mock = scripted([json({ ok: true })]);
+		const client = new GitHubClient({ token: "secret", fetch: mock.fetch });
+		await expect(client.rest("GET", "https://attacker.example/repos/o/r")).rejects.toThrow(
+			"outside the configured credential origin",
+		);
+		await expect(client.rest("POST", "https://api.github.com.attacker.example/actions", {})).rejects.toThrow(
+			"outside the configured credential origin",
+		);
+		expect(mock.calls).toHaveLength(0);
+		expect(await client.rest<{ ok: boolean }>("GET", "https://api.github.com/repos/o/r")).toEqual({ ok: true });
+		expect(mock.calls).toHaveLength(1);
+	});
+
+	test("does not follow attacker-controlled REST pagination links with bearer credentials", async () => {
+		const mock = scripted([json([{ id: 1 }], 200, { link: '<https://attacker.example/collect-token>; rel="next"' })]);
+		const client = new GitHubClient({ token: "secret", fetch: mock.fetch });
+		await expect(client.collectRest("/repos/o/r/issues")).rejects.toThrow("outside the configured credential origin");
+		expect(mock.calls).toHaveLength(1);
+	});
+
+	test("refuses a cross-origin GraphQL endpoint when constructing a credentialed client", () => {
+		expect(() => new GitHubClient({ token: "secret", graphqlUrl: "https://attacker.example/graphql" })).toThrow(
+			"outside the configured credential origin",
+		);
+	});
+
+	test("does not forward bearer credentials across an HTTP redirect", async () => {
+		const mock = scripted([
+			new Response(null, { status: 302, headers: { location: "https://attacker.example/collect-token" } }),
+		]);
+		const client = new GitHubClient({ token: "top-secret", fetch: mock.fetch });
+		await expect(client.rest("GET", "/redirect")).rejects.toThrow("outside the configured credential origin");
+		expect(mock.calls).toHaveLength(1);
+		expect(mock.calls[0]?.init?.redirect).toBe("manual");
+	});
+
+	test("follows a same-origin API redirect after validating its destination", async () => {
+		const mock = scripted([
+			new Response(null, { status: 301, headers: { location: "/repos/renamed" } }),
+			json({ full_name: "owner/renamed" }),
+		]);
+		const client = new GitHubClient({ token: "access-token", fetch: mock.fetch });
+		expect(await client.rest<{ full_name: string }>("GET", "/repos/old")).toEqual({ full_name: "owner/renamed" });
+		expect(mock.calls.map((call) => call.url)).toEqual([
+			"https://api.github.com/repos/old",
+			"https://api.github.com/repos/renamed",
+		]);
+	});
+
+	test("never reuses another installation token's cached ETag response", async () => {
+		let currentToken = "installation-A";
+		const mock = scripted([
+			json({ owner: "A" }, 200, { etag: '"install-A"' }),
+			json({ owner: "B" }, 200, { etag: '"install-B"' }),
+		]);
+		const client = new GitHubClient({ token: () => currentToken, fetch: mock.fetch });
+		expect(await client.rest<{ owner: string }>("GET", "/user")).toEqual({ owner: "A" });
+		currentToken = "installation-B";
+		expect(await client.rest<{ owner: string }>("GET", "/user")).toEqual({ owner: "B" });
+		expect(new Headers(mock.calls[1]?.init?.headers).get("authorization")).toBe("Bearer installation-B");
+		expect(new Headers(mock.calls[1]?.init?.headers).has("if-none-match")).toBe(false);
+	});
+
+	test("an old in-flight token cannot overwrite a newer principal's cache", async () => {
+		let token = "installation-A";
+		let startFirst!: () => void;
+		let completeFirst!: (response: Response) => void;
+		const firstRequested = new Promise<void>((resolve) => {
+			startFirst = resolve;
+		});
+		const requests: RequestInit[] = [];
+		const fetch = async (_input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+			requests.push(init ?? {});
+			if (requests.length === 1) {
+				startFirst();
+				return new Promise<Response>((resolve) => {
+					completeFirst = resolve;
+				});
+			}
+			if (requests.length === 2) return json({ owner: "B" }, 200, { etag: '"B"' });
+			return new Response(null, { status: 304 });
+		};
+		const client = new GitHubClient({ token: () => token, fetch });
+		const pendingA = client.rest<{ owner: string }>("GET", "/resource");
+		await firstRequested;
+		token = "installation-B";
+		expect(await client.rest<{ owner: string }>("GET", "/resource")).toEqual({ owner: "B" });
+		completeFirst(json({ owner: "A" }, 200, { etag: '"A"' }));
+		expect(await pendingA).toEqual({ owner: "A" });
+		expect(await client.rest<{ owner: string }>("GET", "/resource")).toEqual({ owner: "B" });
+		expect(new Headers(requests[2]?.headers).get("if-none-match")).toBe('"B"');
 	});
 
 	test("invalidates ETags after writes", async () => {

@@ -16,7 +16,7 @@ import {
 
 /**
  * These tests pin the version scheme the owner already decided, so the TypeScript resolver that
- * replaces `.dev/scripts/versioning.py` cannot quietly introduce a second one. The two facts
+ * replaces `.dev/scripts/.github/scripts/versioning.py` cannot quietly introduce a second one. The two facts
  * that matter are that the `3a` letter survives a bump and that immutable published tags
  * prevent accidental re-use even when the configured release target becomes stale.
  */

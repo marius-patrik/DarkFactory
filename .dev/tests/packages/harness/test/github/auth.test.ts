@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { exportPKCS8, generateKeyPair } from "jose";
-import { GitHubClient } from "../../../../../../packages/harness/src/github/client.ts";
+import { GitHubClient } from "../../../../../../packages/github/src/client.ts";
 import {
 	AppInstallationTokenProvider,
 	appIdentityFromManifest,

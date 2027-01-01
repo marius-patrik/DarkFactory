@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { $ } from "bun";
+import { countedVersion } from "../../../../../packages/harness/src/release/versioning.ts";
 import { packageAssets } from "./package-assets.ts";
 import { releaseAssetName, requireReleaseTarget, resolveHostTarget } from "./release-targets.ts";
 
@@ -30,11 +31,18 @@ const asset = releaseAssetName(target.name);
 // stray directory was invisible either way.
 // One root, one dist: `packageAssets` below derives the same directory from the root it is given,
 // and this script used `process.cwd()` twice for two different purposes, which is how they drifted.
-const root = process.cwd();
+const root = resolve(import.meta.dir, "../../../../..");
+const version = countedVersion(root);
+if (!/^\d+\.\d+\.\d+$/u.test(version)) throw new Error(`Invalid counted release version: ${version}`);
+// The 0.0.0 sentinel means no tags were available to count from (shallow CI, Nix source
+// copy): omit the stamp so --version reports development/unmanaged, not a fake release.
+const versionDefine = version === "0.0.0" ? [] : ["--define", `DF_BUILD_VERSION=${JSON.stringify(version)}`];
 const dist = join(root, "packages", "harness", "dist");
 // Bun appends `.exe` for a Windows target, so the requested and produced names have to be compared
 // rather than assumed. A name that drifts would publish an asset no installer resolves.
-await $`bun build ./apps/cli/src/cli.ts ./apps/cli/src/image-resize-worker.ts --compile --target=${target.bunTarget} --outfile ${join(dist, asset)}`;
+await $`bun build ./apps/cli/src/cli.ts ./apps/cli/src/image-resize-worker.ts --compile ${versionDefine} --target=${target.bunTarget} --outfile ${join(dist, asset)}`.cwd(
+	root,
+);
 if (!existsSync(join(dist, asset))) {
 	throw new Error(`bun build reported success but produced no dist/${asset} for target ${target.name}.`);
 }
