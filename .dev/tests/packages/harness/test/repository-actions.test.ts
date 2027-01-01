@@ -144,11 +144,17 @@ describe("repository evidence and capability actions", () => {
 		expect(node.actions.setup.command).toBeDefined();
 		expect(node.actions.setup.metadata).toEqual({ system_packages: ["ffmpeg"] });
 		const matrix = qualityMatrix(resolution);
-		expect(matrix.filter((entry) => entry.packageId === "node:.").every((entry) => entry.systemPackages === "ffmpeg")).toBe(true);
 		expect(
-			matrix.filter((entry) => entry.packageId === "python:python").every((entry) => entry.systemPackages === "libglib2.0-dev"),
+			matrix.filter((entry) => entry.packageId === "node:.").every((entry) => entry.systemPackages === "ffmpeg"),
 		).toBe(true);
-		expect(matrix.filter((entry) => entry.packageId === "typst:paper").every((entry) => entry.systemPackages === undefined)).toBe(true);
+		expect(
+			matrix
+				.filter((entry) => entry.packageId === "python:python")
+				.every((entry) => entry.systemPackages === "libglib2.0-dev"),
+		).toBe(true);
+		expect(
+			matrix.filter((entry) => entry.packageId === "typst:paper").every((entry) => entry.systemPackages === undefined),
+		).toBe(true);
 	});
 
 	test("an invalid system package name fails closed", async () => {

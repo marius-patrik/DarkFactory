@@ -171,7 +171,8 @@ const SYSTEM_PACKAGE_NAME = /^[a-z0-9][a-z0-9+.-]*$/;
 function declaredSystemPackages(override: ActionOverride | undefined, ecosystem: string): readonly string[] {
 	const declared = override?.system_packages;
 	if (declared === undefined) return [];
-	if (!Array.isArray(declared)) throw new Error(`setup.${ecosystem}.system_packages must be a list of apt package names`);
+	if (!Array.isArray(declared))
+		throw new Error(`setup.${ecosystem}.system_packages must be a list of apt package names`);
 	const packages: string[] = [];
 	for (const entry of declared) {
 		if (typeof entry !== "string" || !SYSTEM_PACKAGE_NAME.test(entry))
@@ -234,8 +235,7 @@ function resolveOne(
 	// System packages ride on the setup action's metadata so the quality matrix can provision every
 	// job of this ecosystem, whether the setup command itself is declared or capability-detected.
 	const systemPackages = kind === "setup" ? declaredSystemPackages(override, pkg.ecosystem) : [];
-	const provisioning: Record<string, unknown> =
-		systemPackages.length > 0 ? { system_packages: systemPackages } : {};
+	const provisioning: Record<string, unknown> = systemPackages.length > 0 ? { system_packages: systemPackages } : {};
 	if (override) {
 		if (override.enabled === false) {
 			return {
