@@ -255,7 +255,7 @@ UI screenshots are a DarkFactory default, not a repository workflow. A
 repository declares one `screenshots` check naming only its capture command
 and provisioning; DarkFactory derives everything after capture. The capture
 command writes one `<surface>.png` per captured surface into
-`$DF_SCREENSHOTS_DIR` (`df-screenshots/` in the workspace), plus an optional
+`$DF_SCREENSHOTS_DIR` (the `df-screenshots` directory in the workspace), plus an optional
 `manifest.json` (`{ "surfaces": [{ "id": "shell", "errors": [] }] }`). It
 receives `DF_SCREENSHOT_HEAD_SHA`, `DF_SCREENSHOT_BASE_SHA` and
 `DF_SCREENSHOT_PR_NUMBER`. An empty directory means the change touched no UI
