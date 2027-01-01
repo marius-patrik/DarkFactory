@@ -495,8 +495,12 @@ export function checkJobId(name: string): string {
 export interface DeclaredCheck {
 	/** Exact GitHub check name; the declaration key. */
 	name: string;
-	/** `command` runs the declared command; `up_to_date` is the base-ancestor/checkbox gate. */
-	type: "command" | "up_to_date";
+	/**
+	 * `command` runs the declared command; `up_to_date` is the base-ancestor/checkbox gate;
+	 * `screenshots` captures UI surfaces and publishes them as an artifact plus one PR comment,
+	 * never committing to the PR head, so it is evidence and never a required check.
+	 */
+	type: "command" | "up_to_date" | "screenshots";
 	/**
 	 * Quality kinds this job also executes via `df ci quality --kind`. Only `test` may be
 	 * claimed: typecheck/lint/format_check already have dedicated named bridge jobs, while
@@ -534,8 +538,10 @@ export function declaredChecksFromEnvironment(
 			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] must be an object`);
 		const entry = value as Record<string, unknown>;
 		const type = entry.type ?? "command";
-		if (type !== "command" && type !== "up_to_date")
-			throw new Error(`repo.environment.checks[${JSON.stringify(name)}].type must be "command" or "up_to_date"`);
+		if (type !== "command" && type !== "up_to_date" && type !== "screenshots")
+			throw new Error(
+				`repo.environment.checks[${JSON.stringify(name)}].type must be "command", "up_to_date" or "screenshots"`,
+			);
 		const rawKinds = entry.quality_kinds ?? [];
 		if (!Array.isArray(rawKinds))
 			throw new Error(`repo.environment.checks[${JSON.stringify(name)}].quality_kinds must be a list`);
@@ -554,6 +560,8 @@ export function declaredChecksFromEnvironment(
 		}
 		if (type === "up_to_date" && qualityKinds.length > 0)
 			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] is up_to_date and cannot claim quality kinds`);
+		if (type === "screenshots" && qualityKinds.length > 0)
+			throw new Error(`repo.environment.checks[${JSON.stringify(name)}] is screenshots and cannot claim quality kinds`);
 		checks.push({ name, type, qualityKinds });
 	}
 	return checks;
@@ -562,7 +570,9 @@ export function declaredChecksFromEnvironment(
 /**
  * Required GitHub checks for one detected repository: exactly the names the flattened bridge
  * jobs report — Typecheck, Lint and Format from the quality matrix, every declared check
- * under its declared name, and Test when no declared check claims the test kind. The former
+ * under its declared name except `screenshots` (non-required evidence; requiring it would let
+ * a capture failure block landing and tempt a commit back to the PR head), and Test when no
+ * declared check claims the test kind. The former
  * aggregate `quality` / `verify-bound-issue` names are not reported by the bridge (the
  * bound-issue gate reports nested under the governed caller), so they are not listed here.
  */
@@ -578,8 +588,10 @@ export function requiredChecksForDetectedQuality(
 	const checks: { name: string; required: true; workflow: string; job: string }[] = (
 		Object.entries(NAMED_KIND_CHECKS) as [Exclude<QualityActionKind, "test">, string][]
 	).map(([kind, name]) => ({ name, required: true, workflow: BRIDGE_WORKFLOW, job: kindJobIds[kind] }));
-	for (const declared of declaredChecks)
+	for (const declared of declaredChecks) {
+		if (declared.type === "screenshots") continue;
 		checks.push({ name: declared.name, required: true, workflow: BRIDGE_WORKFLOW, job: checkJobId(declared.name) });
+	}
 	if (!declaredChecks.some((declared) => declared.qualityKinds.includes("test")))
 		checks.push({ name: TEST_REQUIRED_CHECK, required: true, workflow: BRIDGE_WORKFLOW, job: "test" });
 	return checks;
