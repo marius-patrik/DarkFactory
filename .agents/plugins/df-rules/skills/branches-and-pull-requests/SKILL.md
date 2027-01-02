@@ -16,7 +16,7 @@ license: MIT
 All product changes MUST reach the protected canonical branch through a reviewed delivery branch and GitHub pull request. Direct mutation of canonical is prohibited. A bootstrap/emergency exception may change who authors the delivery branch when df itself is unavailable, but it never bypasses the PR, checks, review or merge gate.
 
 - Branch names are lowercase, descriptive and do not depend on issue numbers.
-- The repository's actual canonical/default branch is resolved dynamically; `main` is never assumed.
+- The repository's actual canonical/default branch is resolved dynamically; `main` is never assumed. In this repository that branch is `dev`, which is both the default and the integration branch; there is no `main` branch, and governance, workflows and `repo.dfconfig` must name `dev`, not `main`.
 - Automation-authored PRs use the canonical DarkFactory GitHub App/bot identity so the human maintainer can independently review them.
 - PRs remain draft while implementation/review is active and become merge-ready only through the governed gate.
 - Required checks and current-base requirements must pass before merge.

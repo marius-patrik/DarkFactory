@@ -255,11 +255,31 @@ UI screenshots are a DarkFactory default, not a repository workflow. A
 repository declares one `screenshots` check naming only its capture command
 and provisioning; DarkFactory derives everything after capture. The capture
 command writes one `<surface>.png` per captured surface into
-`$DF_SCREENSHOTS_DIR` (the `df-screenshots` directory in the workspace), plus an optional
+`$DF_SCREENSHOTS_DIR` (the `df-screenshots` directory in the workspace), plus
+one `<surface>-mobile.png` per captured surface at the resolved mobile
+viewport (below), plus an optional
 `manifest.json` (`{ "surfaces": [{ "id": "shell", "errors": [] }] }`). It
-receives `DF_SCREENSHOT_HEAD_SHA`, `DF_SCREENSHOT_BASE_SHA` and
-`DF_SCREENSHOT_PR_NUMBER`. An empty directory means the change touched no UI
-surface and is a successful no-op.
+receives `DF_SCREENSHOT_HEAD_SHA`, `DF_SCREENSHOT_BASE_SHA`,
+`DF_SCREENSHOT_PR_NUMBER` and `DF_SCREENSHOT_VIEWPORTS`. An empty directory
+means the change touched no UI surface and is a successful no-op.
+
+Mobile dimension: every captured surface is also captured at a mobile
+viewport. The named default is `mobile` at 390x844 CSS pixels, defined once
+in the canonical viewport resolver
+(`packages/github/src/ci/screenshot-viewports.mjs`); the generated job
+environment, the capture contract and publish/canonical validation all
+derive from that one definition. `DF_SCREENSHOT_VIEWPORTS` carries the
+resolved viewports as JSON (`{"mobile":{"name":"mobile","width":390,"height":844},"surfaces":{}}`
+with no override), and the capture command must write each
+`<surface>-mobile.png` at exactly its surface's resolved dimension: the
+publisher reads the PNG's actual IHDR dimensions and fails the job closed on
+a missing mobile capture or a dimension that is not the resolved one
+(including the default dimension when an override was declared). A
+repository overrides the dimension per repository with `viewports.mobile`,
+and per surface with `viewports.surfaces.<surface>`; `false` disables mobile
+capture repository-wide or for that one surface, and a partial dimension
+merges over the dimension it overrides. Surface ids must not end in
+`-mobile`, which is reserved for the mobile capture file.
 
 ```json
 "environment": {
@@ -269,6 +289,10 @@ surface and is a successful no-op.
       "command": "bun .dev/scripts/pr-screenshots.ts --out df-screenshots",
       "canonical_dir": ".dev/screenshots",
       "canonical_issue": 1012,
+      "viewports": {
+        "mobile": { "width": 430, "height": 932 },
+        "surfaces": { "shell": { "width": 412, "height": 915 }, "explorer": false }
+      },
       "provisioning": {
         "tools": ["bun"],
         "browsers": ["chromium"],
@@ -291,7 +315,8 @@ Derived behaviour, none of it declarable:
   surface table and any manifest errors. It never commits to the PR head, so
   exact-head checks are never reset by screenshots and no CI re-dispatch is
   needed. Draft and `edited` runs skip it; a head that stops touching UI
-  updates the existing comment instead of leaving stale evidence, and a
+  updates the existing comment instead of leaving stale evidence (the comment
+  table names each capture's viewport and actual dimensions), and a
   non-UI PR with no earlier evidence gets no comment. Fork PRs get the
   artifact; the comment write simply fails there and is named in the job log.
 - **Canonical job** (`UI screenshots canonical`, only when `canonical_issue`
@@ -309,7 +334,11 @@ Derived behaviour, none of it declarable:
   pull request.
 - `events`, `permissions`, `quality_kinds` and `required_checkboxes` on a
   `screenshots` declaration are configuration errors: widening any of them is
-  how the old commit-back workflow reset PR heads.
+  how the old commit-back workflow reset PR heads. `viewports` on any other
+  check type, and any malformed mobile dimension (non-integer, out of range,
+  or landscape), are configuration errors too; the derived
+  `DF_SCREENSHOT_VIEWPORTS` job environment wins over provisioning `env`, so
+  the declared dimension cannot be widened around the declaration.
 
 The capture command owns starting whatever it screenshots (dev servers,
 seeding, sign-in with a test account): DarkFactory derives provisioning

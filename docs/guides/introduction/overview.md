@@ -1,6 +1,6 @@
 # What DarkFactory is
 
-**Product contract:** [README](../../../.agents/PRD.md). **Decisions:** [ADRs](../../../.agents/ADRs.md). **Delivery status:** [finish master #2070](https://github.com/marius-patrik/DarkFactory/issues/2070).
+**Product contract:** [README](../../../.agents/PRD.md). **Decisions:** [ADRs](../../../.agents/ADRs.md). **Delivery status:** the bound Requests and boards. [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070) is the stale v1.0.0 programme issue, pending a restate-against-`dev`-or-close decision.
 
 DarkFactory is a TypeScript/Bun software-delivery system designed to turn governed GitHub Requests into planned, reviewed, verifiable changes. GitHub holds durable work records and authorization; the runtime executes the graph and owns effects. Capabilities contribute domain-specific work.
 
@@ -10,7 +10,7 @@ Start with [installation](../getting-started/installation.md) and [the first Req
 
 ## Implementation maturity
 
-**Target, not accepted release:** v1.0.0. Until the exact-head candidate and deployment gates in #2070 pass, feature descriptions are contracts, not independently verified shipped behavior. Individual commands below are transcribed from source definitions; their presence does not prove successful live operation.
+**Target, not accepted release:** v1.0.0. Until the exact-head candidate and deployment gates for v1.0.0 pass on `dev`, feature descriptions are contracts, not independently verified shipped behavior. Individual commands below are transcribed from source definitions; their presence does not prove successful live operation.
 
 ## Components
 

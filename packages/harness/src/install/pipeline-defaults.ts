@@ -24,4 +24,4 @@ export const DEFAULT_PIPELINE_REPO = "marius-patrik/DarkFactory";
  * `ref: "darkfactory"`. Neither resolves: the dispatch job cannot find the workflow and the pinned
  * runtime checkout fails.
  */
-export const DEFAULT_PIPELINE_REF = "main";
+export const DEFAULT_PIPELINE_REF = "dev";

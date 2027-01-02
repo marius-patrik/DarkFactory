@@ -1,7 +1,7 @@
 name: "Configure the pipeline"
 description: "Change what installation could not decide: areas, credentials, publishing, protection."
 title: "Configure the DarkFactory pipeline"
-labels: ["Request", "area:ci", "ToDo"]
+labels: ["Request", "area:ci", "Todo"]
 body:
   - type: markdown
     attributes:
@@ -36,6 +36,7 @@ body:
         - label: "**Credentials** — secrets and the variables that switch the agent on"
         - label: "**Publishing** — GitHub Pages and its deployment branch policy"
         - label: "**Branch protection** — the required checks on the default branch"
+        - label: "**Board vocabulary** — the status columns declared in `repo.labels.statuses`"
     validations:
       required: true
 
@@ -141,5 +142,19 @@ body:
         Turn it on only once CI has reported green at least once, so the required contexts are ones
         that actually exist. Protection requiring a check nothing reports blocks every merge.
       placeholder: "Ready to lock down; CI has been green since <run link>."
+    validations:
+      required: false
+
+  - type: textarea
+    id: board
+    attributes:
+      label: "Board vocabulary"
+      description: >
+        Status columns in order, declared once in `repo.labels.statuses` in `repo.dfconfig`.
+        The canonical vocabulary is Backlog, Todo, In Progress, In Review, Draft, Done.
+        A repository declaring a different vocabulary states it here in full; the declaration,
+        the board options and the status labels must spell every status identically.
+      placeholder: |
+        Backlog, Todo, In Progress, In Review, Draft, Done
     validations:
       required: false

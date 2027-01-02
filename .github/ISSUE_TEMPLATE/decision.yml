@@ -8,14 +8,16 @@ body:
       value: |
         Decisions are resolved by discussion, not by code. Closing this issue requires a numbered
         ADR in `.agents/ADRs.md` and, where the decision changes the normative product
-        requirements, an update to `PRD.md`.
+        requirements, an update to `.agents/PRD.md`. Status starts at `Backlog`; move it to
+        `Todo` only when the decision is approved to be taken, and bind the resolving PR with
+        `Advances #<this issue>` (partial) or `Closes #<this issue>` (terminal).
 
   - type: input
     id: decision_id
     attributes:
       label: "Decision ID"
-      description: "The identifier from `PRD.md` §13 (e.g. D4)."
-      placeholder: "D4"
+      description: "The next free ADR number in `.agents/ADRs.md` (e.g. ADR-0030), claimed when the decision is recorded."
+      placeholder: "ADR-0030"
     validations:
       required: true
 
@@ -32,7 +34,7 @@ body:
     attributes:
       label: "What This Blocks"
       description: "Epics and requests that cannot start until this is settled."
-      placeholder: "E2 (quota fallback ladder), E3 (sandbox verification)"
+      placeholder: "#123 (request that cannot start), #124 (epic gated on this)"
     validations:
       required: true
 

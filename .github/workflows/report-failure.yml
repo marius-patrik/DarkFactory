@@ -35,7 +35,7 @@ on:
     # 2027-01-01, 73 skipped (issue #2804). The filter matches
     # the upstream run's head branch and applies only to this
     # file's workflow_run trigger, not to workflow_call consumers.
-    branches: [dev, main]
+    branches: [dev]
 
   # Consumers call this with their original workflow_run event: GitHub preserves the caller event
   # context, while the runtime independently re-reads the run through authenticated Actions API.
@@ -79,7 +79,7 @@ jobs:
     # and a neutral run are neither, so they queue nothing here instead of spawning a runner
     # that re-reads the run and ignores it.
     # Only a default-branch failure is a repository-wide operational incident.
-    # PR checks report on their own PR, and must never open/close main failures.
+    # PR checks report on their own PR, and must never open/close dev failures.
     # A reusable caller inherits its original workflow_run event context.
     # Only workflow_run contexts qualify, and the runtime binds claimed
     # run metadata to the original triggering run ID.

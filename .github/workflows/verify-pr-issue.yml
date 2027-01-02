@@ -24,6 +24,13 @@ on:
         type: string
         default: "marius-patrik/DarkFactory"
 
+# Least privilege for a required check: it reads the tree and the PR body from
+# the event, and writes nothing. Without this block it inherited the
+# repository default token permissions.
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   verify-bound-issue:
     runs-on: ubuntu-latest

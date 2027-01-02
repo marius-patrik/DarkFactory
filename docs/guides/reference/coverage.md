@@ -1,6 +1,6 @@
 # Documentation coverage and acceptance
 
-This is an acceptance inventory, **not** a second product specification. README defines requirements, accepted ADRs explain decisions, `repo.dfconfig` declares repository policy, and #2070 owns release readiness. “Source-backed” means the named source was inspected; it does **not** mean an external workflow has passed. No first-party end-to-end production user journey is accepted by this table.
+This is an acceptance inventory, **not** a second product specification. README defines requirements, accepted ADRs explain decisions, `repo.dfconfig` declares repository policy, and the bound release Request owns release readiness (#2070 is the stale v1.0.0 programme issue, pending a restate-against-`dev`-or-close decision). “Source-backed” means the named source was inspected; it does **not** mean an external workflow has passed. No first-party end-to-end production user journey is accepted by this table.
 
 ## Classification
 
@@ -13,7 +13,7 @@ This is an acceptance inventory, **not** a second product specification. README 
 
 | Guide | Classification | Missing acceptance or verified scope |
 | --- | --- | --- |
-| [Overview](../introduction/overview.md) | Guidance (incomplete) | #2070 final release/installed-product proof |
+| [Overview](../introduction/overview.md) | Guidance (incomplete) | final release/installed-product proof on `dev` |
 | [Installation](../getting-started/installation.md) | Requirement (blocked) | #2709 clean native/Node/container installer, update and digest |
 | [First Request](../getting-started/first-request.md) | Requirement (blocked) | #2698/#2699/#2703 live App identity and governed end-to-end Request |
 | [Request lifecycle](../operator/lifecycle.md) | Requirement (blocked) | #2698/#2699/#2706 state transitions and authorized merge receipts |

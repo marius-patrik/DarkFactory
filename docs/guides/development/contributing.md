@@ -1,6 +1,6 @@
 # Contributing to DarkFactory
 
-Use an isolated feature branch, retain exclusive file ownership and keep `main` protected. The active [finish master](https://github.com/marius-patrik/DarkFactory/issues/2070) tracks current release dependencies. Historical merged PRs are provenance, not active implementation plans.
+Use an isolated feature branch, retain exclusive file ownership and keep `dev` protected: `dev` is the default and integration branch and there is no `main` branch. Release readiness is tracked on the bound release Request; [#2070](https://github.com/marius-patrik/DarkFactory/issues/2070) is the stale v1.0.0 programme issue, written against branches that no longer exist, and is pending a restate-against-`dev`-or-close decision — it is not an authority for the branch model. Historical merged PRs are provenance, not active implementation plans.
 
 ## Repository checks
 
