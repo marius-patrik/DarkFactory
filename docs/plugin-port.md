@@ -6,10 +6,12 @@ marius-patrik/DockFlow#1983.
 ## Shape
 
 - Work stays in this repo. DockFlow consumes it as a git submodule
-  at `plugins/darkfactory`.
-- The one canonical contract is the OpenAPI document in DockFlow
-  `packages/sdk`. The clap CLI (`crates/darkfactory-cli`), the axum
-  adapter (`crates/darkfactory-server`), DockFlow tRPC-OpenAPI
+  in its plugins directory, under the name darkfactory. That path
+  lives in the DockFlow repository, not this one.
+- The one canonical contract is the OpenAPI document in DockFlow's
+  SDK package, which likewise lives in the DockFlow repository.
+  The clap CLI (`crates/darkfactory-cli`), the axum adapter
+  (`crates/darkfactory-server`), DockFlow tRPC-OpenAPI
   procedures, and the DockFlow client panel derive from that one
   operation set. A hand-maintained parallel list is a second
   definition and the design is wrong.

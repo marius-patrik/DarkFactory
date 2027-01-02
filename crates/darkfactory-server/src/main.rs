@@ -2,7 +2,12 @@
 //! operations to the DockFlow server. Unported operations return a
 //! named 501 refusal, never a silent stub success.
 
-use axum::{extract::Path, http::StatusCode, routing::{get, post}, Json, Router};
+use axum::{
+    extract::Path,
+    http::StatusCode,
+    routing::{get, post},
+    Json, Router,
+};
 use darkfactory_core::{operation, NotPorted, OPERATIONS};
 use serde_json::{json, Value};
 

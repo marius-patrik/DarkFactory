@@ -26,16 +26,56 @@ pub struct Operation {
 /// `df` capability must land here as exactly one operation, or be
 /// named as a loss in `docs/plugin-port.md`.
 pub const OPERATIONS: &[Operation] = &[
-    Operation { id: "health", summary: "Service health", ts_owner: "packages/harness" },
-    Operation { id: "operations.list", summary: "List operations", ts_owner: "packages/protocol" },
-    Operation { id: "ci.matrix", summary: "Resolve CI matrix for a repo", ts_owner: "packages/harness/src/ci" },
-    Operation { id: "ci.run", summary: "Run one CI action", ts_owner: "packages/harness/src/ci" },
-    Operation { id: "board.sync", summary: "Sync project board state", ts_owner: "packages/harness/src/board" },
-    Operation { id: "pipeline.run", summary: "Run a pipeline", ts_owner: "packages/harness/src/pipeline" },
-    Operation { id: "release.cut", summary: "Cut a release", ts_owner: "packages/harness/src/release" },
-    Operation { id: "config.materialize", summary: "Materialize dfconfig projections", ts_owner: "packages/protocol" },
-    Operation { id: "keychain.sign", summary: "Sign a challenge with a keychain handle", ts_owner: "packages/keychain" },
-    Operation { id: "keychain.verify", summary: "Verify a signature for a keychain handle", ts_owner: "packages/keychain" },
+    Operation {
+        id: "health",
+        summary: "Service health",
+        ts_owner: "packages/harness",
+    },
+    Operation {
+        id: "operations.list",
+        summary: "List operations",
+        ts_owner: "packages/protocol",
+    },
+    Operation {
+        id: "ci.matrix",
+        summary: "Resolve CI matrix for a repo",
+        ts_owner: "packages/harness/src/ci",
+    },
+    Operation {
+        id: "ci.run",
+        summary: "Run one CI action",
+        ts_owner: "packages/harness/src/ci",
+    },
+    Operation {
+        id: "board.sync",
+        summary: "Sync project board state",
+        ts_owner: "packages/harness/src/board",
+    },
+    Operation {
+        id: "pipeline.run",
+        summary: "Run a pipeline",
+        ts_owner: "packages/harness/src/pipeline",
+    },
+    Operation {
+        id: "release.cut",
+        summary: "Cut a release",
+        ts_owner: "packages/harness/src/release",
+    },
+    Operation {
+        id: "config.materialize",
+        summary: "Materialize dfconfig projections",
+        ts_owner: "packages/protocol",
+    },
+    Operation {
+        id: "keychain.sign",
+        summary: "Sign a challenge with a keychain handle",
+        ts_owner: "packages/keychain",
+    },
+    Operation {
+        id: "keychain.verify",
+        summary: "Verify a signature for a keychain handle",
+        ts_owner: "packages/keychain",
+    },
 ];
 
 pub fn operation(id: &str) -> Option<&'static Operation> {
