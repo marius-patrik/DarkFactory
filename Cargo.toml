@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/darkfactory-core",
+    "crates/darkfactory-cli",
+    "crates/darkfactory-server",
+]
+
+[workspace.package]
+edition = "2021"
+license = "AGPL-3.0-only"

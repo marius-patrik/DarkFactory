@@ -90,7 +90,14 @@ function usageCommands(): Set<string> {
 /** `df` subcommands the CLI dispatches, for the commands usage() does not advertise. */
 function dispatchedCommands(): Set<string> {
 	const source = readFileSync(join(repoDir, "apps", "cli", "src", "cli.ts"), "utf8");
-	return new Set([...source.matchAll(/^\t\tcase "([a-z][a-z-]*)":/gmu)].map((match) => match[1] as string));
+	// The main switch, plus the pre-switch dispatch in main()
+	// (operator, tui, version, install, update, graph), which the
+	// switch alone misses.
+	const main = source.slice(source.indexOf("export async function main"));
+	return new Set([
+		...[...source.matchAll(/^\t\tcase "([a-z][a-z-]*)":/gmu)].map((match) => match[1] as string),
+		...[...main.matchAll(/args\[0\] === "([a-z][a-z-]*)"/gu)].map((match) => match[1] as string),
+	]);
 }
 
 /** The `df` commands a document tells the reader to run, from inline spans and fenced blocks. */
